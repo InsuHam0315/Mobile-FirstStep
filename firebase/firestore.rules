@@ -50,6 +50,21 @@ service cloud.firestore {
       allow create: if owner(uid) && studentHistoryOwner(uid) && validStudentHistory(id);
       allow update, delete: if false;
     }
+    function validOfficeVisit() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['schemaVersion','visitedAtMillis'])
+        && d.keys().hasOnly(['schemaVersion','visitedAtMillis'])
+        && d.schemaVersion is int && d.schemaVersion == 1
+        && d.visitedAtMillis is int && d.visitedAtMillis > 0
+        && d.visitedAtMillis <= 253402300799999;
+    }
+    match /users/{uid}/fieldVisits/software-office {
+      allow get: if studentHistoryOwner(uid);
+      allow create: if studentHistoryOwner(uid) && validOfficeVisit();
+      allow update: if studentHistoryOwner(uid) && validOfficeVisit()
+        && request.resource.data.visitedAtMillis < resource.data.visitedAtMillis;
+      allow list, delete: if false;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

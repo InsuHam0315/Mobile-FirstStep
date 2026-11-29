@@ -121,3 +121,50 @@ test('Kakao history is isolated by UID and requires the exact configured provide
     await assertFails(setDoc(doc(other, history(uid), software), course()));
   }
 });
+
+const visitPath = uid => `users/${uid}/fieldVisits/software-office`;
+const visit = (extra = {}) => ({schemaVersion:1, visitedAtMillis:1000, ...extra});
+
+test('office visit requires a complete profile and exact provider, with owner-only fixed-document access', async () => {
+  const uid = 'visit-owner', account = student(uid), ref = doc(account, visitPath(uid));
+  await assertFails(getDoc(ref));
+  await assertFails(setDoc(ref, visit()));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users', uid), {schemaVersion:1, uid}));
+  await assertFails(getDoc(ref));
+  await assertFails(setDoc(ref, visit()));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users', uid), profile(uid)));
+  assert.equal((await assertSucceeds(getDoc(ref))).exists(), false);
+  await assertSucceeds(setDoc(ref, visit()));
+  for (const other of [db(), db(uid), student('another-owner'), student(uid, 'anonymous'), student(uid, 'oidc.other')]) {
+    await assertFails(getDoc(doc(other, visitPath(uid))));
+    await assertFails(setDoc(doc(other, visitPath(uid)), visit({visitedAtMillis:900})));
+  }
+  await assertFails(getDocs(collection(account, `users/${uid}/fieldVisits`)));
+  await assertFails(getDoc(doc(account, `users/${uid}/fieldVisits/other-office`)));
+  await assertFails(setDoc(doc(account, `users/${uid}/fieldVisits/other-office`), visit()));
+  await assertFails(deleteDoc(ref));
+  assert.deepEqual((await assertSucceeds(getDoc(doc(student(uid, 'oidc.kakao'), visitPath(uid))))).data(), visit());
+});
+
+test('office visit validates exact schema and only accepts an earlier valid time', async () => {
+  const uid = 'visit-validation', account = student(uid, 'oidc.kakao');
+  await setDoc(doc(account, 'users', uid), profile(uid));
+  const ref = doc(account, visitPath(uid));
+  for (const invalid of [
+    {schemaVersion:2}, {schemaVersion:'1'}, {visitedAtMillis:0}, {visitedAtMillis:-1},
+    {visitedAtMillis:1.5}, {visitedAtMillis:'1000'}, {visitedAtMillis:253402300800000},
+    {answers:[1]}, {uid},
+  ]) await assertFails(setDoc(ref, visit(invalid)));
+  await assertFails(setDoc(ref, {schemaVersion:1}));
+  await assertFails(setDoc(ref, {visitedAtMillis:1000}));
+  await assertSucceeds(setDoc(ref, visit({visitedAtMillis:253402300799999})));
+  await assertSucceeds(updateDoc(ref, {visitedAtMillis:1000}));
+  for (const invalid of [
+    {visitedAtMillis:1000}, {visitedAtMillis:1001}, {visitedAtMillis:0},
+    {visitedAtMillis:1.5}, {schemaVersion:2, visitedAtMillis:999},
+    {visitedAtMillis:999, extra:true},
+  ]) await assertFails(updateDoc(ref, invalid));
+  await assertSucceeds(setDoc(ref, visit({visitedAtMillis:1})));
+  assert.deepEqual((await getDoc(ref)).data(), visit({visitedAtMillis:1}));
+  await assertFails(deleteDoc(ref));
+});
