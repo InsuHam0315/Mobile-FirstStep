@@ -20,7 +20,7 @@ import com.example.firststep.game.composition.home.account.AccountHomeTestRuntim
 import com.example.firststep.game.presentation.home.account.AccountHomeController;
 import com.example.firststep.game.presentation.home.account.AccountHomeState;
 import com.example.firststep.game.ui.authored.AuthoredEpisodeActivity;
-import com.example.firststep.game.ui.guide.GuideActivity;
+import com.example.firststep.game.ui.tours.StudentTourActivity;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -54,7 +54,7 @@ public final class CampusHomeActivity extends AppCompatActivity {
     findViewById(R.id.game_campus_home_facilities)
         .setOnClickListener(v -> startActivity(new Intent(this, FacilityDirectoryActivity.class)));
     findViewById(R.id.game_campus_home_guide)
-        .setOnClickListener(v -> startActivity(new Intent(this, GuideActivity.class)));
+        .setOnClickListener(v -> startActivity(StudentTourActivity.intent(this)));
     Runnable openEpisode = () -> startActivity(AuthoredEpisodeActivity.intent(this));
     AccountHomeTestRuntime.Binding test = AccountHomeTestRuntime.current();
     if (test == null) {
