@@ -1,5 +1,13 @@
 {
   "schemaVersion": 1,
+  "kakaoLogin": {
+    "branch": "kakao-login",
+    "baseMain": "f54a5d1fd3d3b4693ccccd0634fb06188cfc460a",
+    "status": "pending_live_provider",
+    "firebaseProvider": "oidc.kakao",
+    "operatorGate": "Firebase project has basic Authentication and no oidc.kakao provider. Kakao console setup, Identity Platform activation, server provider configuration and rules deployment are pending.",
+    "scope": "Google and Kakao launcher entry, confirmed UID-scoped profiles and learning history, no implicit account linking."
+  },
   "studentToursIntegration": {
     "branch": "student-tours",
     "baseMain": "cf777b6b79e2080261a955e0c04dcb649659cf9d",

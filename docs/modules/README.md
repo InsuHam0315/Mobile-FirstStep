@@ -6,6 +6,7 @@ This index is management-owned. Each implementation owner maintains its own `doc
 
 | Module | Responsibility | Contract-page owner / state |
 | --- | --- | --- |
+| [kakao-login](kakao-login/README.md) | Google and Kakao launcher, OIDC setup and UID-scoped learning history | Android routes and operator configuration. |
 | [student-tours](student-tours/README.md) | Seven academic learning tours and per-account first completion | Official course content, shared navigation, device queue and Firestore restore. |
 | [foundation](foundation/README.md) | Replaceable Java/XML screen and port boundaries | Source-based contract recorded; implementation evidence/limits in linked page |
 | [progress](progress/README.md) | Local progress, timing, quiz scoring and reward rules | Source-based contract recorded; implementation evidence/limits in linked page |
