@@ -3,9 +3,9 @@
   "studentHome": {
     "branch": "student-home",
     "baseMain": "f88fffe439f2388a7464624295e68e4ac409860f",
-    "applicationCommit": "5302ba5",
-    "debugApkSha256": "8521896C6086B8DCE339A903A99D8E3F153555C385CEDA57DD78D1D2FC8432B8",
-    "checks": "Tour intro update: 247 JVM and 7 Android tests passed, including all seven departments, character, quiz, guide return and draft isolation. Lint 0 errors, 197 warnings. Earlier four-tab checkpoint: 8 route checks passed and seven map checks passed in both orientations.",
+    "applicationCommit": "1510e42",
+    "debugApkSha256": "88AD93B7C0631BA99266AA27C92A6D03A9D66BA0877FF843C2E710B2989D19B0",
+    "checks": "251 JVM tests; 4 Android cases (foreground expiry, task removal/SDK reauthentication, cross-client learning-history restore and independent tabs) passed. Android/Firebase emulators, synthetic identities, advanced elapsed clock. Lint 0 errors, 197 warnings.",
     "productionLearningHistoryRules": {
       "project": "firststep-a952f",
       "previousRuleset": "9f2efc52-23ee-4ac5-9b79-11d10d412f7d",
