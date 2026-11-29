@@ -1,0 +1,221 @@
+package com.example.firststep.game.ui.tours;
+
+import android.app.Application;
+import android.os.Bundle;
+import android.util.Log;
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.MutableLiveData;
+import com.example.firststep.game.composition.identity.FirebaseIdentityRuntime;
+import com.example.firststep.game.composition.identity.StudentLearningHistory;
+import com.example.firststep.game.content.AssetStudentTours;
+import com.example.firststep.game.content.StudentTourCatalog;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public final class StudentTourViewModel extends AndroidViewModel {
+  enum Page { CHOOSER, INTRO, KANGRIN, DISCOVERY, DESK, QUIZ, RESULT }
+  enum History { UNAVAILABLE, READY, PENDING, SAVED, FAILED }
+
+  final MutableLiveData<Boolean> loaded = new MutableLiveData<>();
+  final MutableLiveData<History> history = new MutableLiveData<>(History.UNAVAILABLE);
+  private final ExecutorService worker = Executors.newSingleThreadExecutor();
+  private StudentLearningHistory.Recording recording;
+  StudentTourCatalog catalog;
+  StudentTourCatalog.Tour tour;
+  Page page = Page.CHOOSER;
+  int section;
+  int question;
+  int caption;
+  boolean discovered;
+  int[] observations = new int[0];
+  int[] answers = new int[0];
+  boolean directEntry;
+  private boolean submitted;
+  private boolean initialized;
+
+  public StudentTourViewModel(@NonNull Application application) {
+    super(application);
+  }
+
+  void initialize(String initialDepartment, Bundle saved) {
+    if (initialized) return;
+    initialized = true;
+    FirebaseIdentityRuntime.get(getApplication()).learningHistory().ifPresent(store -> {
+      String savedOwner = saved == null ? null : saved.getString("history_owner");
+      if (saved == null) recording = store.begin();
+      else if (savedOwner != null) recording = store.begin(savedOwner);
+    });
+    history.setValue(recording == null ? History.UNAVAILABLE : History.READY);
+    worker.execute(() -> {
+      try {
+        catalog = AssetStudentTours.load(getApplication());
+        loaded.postValue(true);
+      } catch (IOException invalid) {
+        Log.w("StudentTour", "Bundled tour catalog unavailable", invalid);
+        loaded.postValue(false);
+      }
+    });
+    pendingDepartment = initialDepartment;
+    pendingState = saved;
+  }
+
+  private String pendingDepartment;
+  private Bundle pendingState;
+  private boolean routeRestored;
+
+  void restoreRoute() {
+    if (routeRestored) return;
+    routeRestored = true;
+    Bundle saved = pendingState;
+    String name = saved == null ? pendingDepartment : saved.getString("department");
+    pendingDepartment = null;
+    pendingState = null;
+    StudentTourCatalog.Tour selected = catalog.byName(name);
+    if (selected == null) return;
+    open(selected);
+    directEntry = saved == null || saved.getBoolean("direct_entry");
+    if (saved == null) return;
+    submitted = saved.getBoolean("submitted");
+    discovered = saved.getBoolean("discovered");
+    section = validPosition(saved.getInt("section"), tour.sections.size());
+    question = validPosition(saved.getInt("question"), tour.quiz.size());
+    caption = validPosition(saved.getInt("caption"), captionCount());
+    int[] savedObservations = saved.getIntArray("observations");
+    if (savedObservations != null && savedObservations.length == observations.length) {
+      for (int index = 0; index < observations.length; index++) {
+        observations[index] = validSelection(savedObservations[index],
+            tour.sections.get(index).observations.size());
+      }
+    }
+    int[] savedAnswers = saved.getIntArray("answers");
+    if (savedAnswers != null && savedAnswers.length == answers.length) {
+      for (int index = 0; index < answers.length; index++) {
+        answers[index] = validSelection(savedAnswers[index], tour.quiz.get(index).options.size());
+      }
+    }
+    page = Page.valueOf(saved.getString("page", Page.INTRO.name()));
+    if (page == Page.RESULT && !tour.hasAllAnswers(answers)) page = Page.QUIZ;
+    if (page == Page.RESULT && recording != null) {
+      History previous = History.valueOf(saved.getString("history_state", History.READY.name()));
+      history.setValue(previous == History.SAVED ? History.SAVED : History.FAILED);
+    }
+  }
+
+  void save(Bundle out) {
+    if (!routeRestored) {
+      if (pendingState != null) out.putAll(pendingState);
+      else out.putString("department", pendingDepartment);
+      if (recording != null) out.putString("history_owner", recording.sessionKey());
+      else out.remove("history_owner");
+      return;
+    }
+    out.putString("department", tour == null ? null : tour.name);
+    out.putString("page", page.name());
+    out.putInt("section", section);
+    out.putInt("question", question);
+    out.putInt("caption", caption);
+    out.putIntArray("observations", observations);
+    out.putIntArray("answers", answers);
+    out.putBoolean("direct_entry", directEntry);
+    out.putBoolean("submitted", submitted);
+    out.putBoolean("discovered", discovered);
+    out.putString("history_state", history.getValue().name());
+    if (recording != null) out.putString("history_owner", recording.sessionKey());
+  }
+
+  void open(StudentTourCatalog.Tour selected) {
+    tour = selected;
+    section = 0;
+    question = 0;
+    caption = 0;
+    discovered = false;
+    observations = new int[tour.sections.size()];
+    answers = new int[tour.quiz.size()];
+    Arrays.fill(observations, -1);
+    Arrays.fill(answers, -1);
+    submitted = false;
+    page = Page.INTRO;
+    resetHistory();
+  }
+
+  void chooseDepartment() {
+    tour = null;
+    directEntry = false;
+    page = Page.CHOOSER;
+    resetHistory();
+  }
+
+  void beginKangrin() {
+    caption = 0;
+    page = Page.KANGRIN;
+  }
+
+  int captionCount() {
+    return tour.sections.size() + 1;
+  }
+
+  void chooseObservation(int choice) {
+    observations[section] = validSelection(choice, tour.sections.get(section).observations.size());
+  }
+
+  void answer(int choice) {
+    answers[question] = validSelection(choice, tour.quiz.get(question).options.size());
+  }
+
+  void retryQuiz() {
+    Arrays.fill(answers, -1);
+    submitted = false;
+    question = 0;
+    page = Page.QUIZ;
+    resetHistory();
+  }
+
+  void beginQuiz() {
+    if (submitted) retryQuiz();
+    else {
+      question = 0;
+      page = Page.QUIZ;
+    }
+  }
+
+  void complete() {
+    if (page != Page.QUIZ || !tour.hasAllAnswers(answers)) return;
+    page = Page.RESULT;
+    submitted = true;
+    recordResult();
+  }
+
+  void recordResult() {
+    if (recording == null || page != Page.RESULT || history.getValue() == History.PENDING
+        || history.getValue() == History.SAVED) return;
+    final long request = ++recordRequest;
+    history.setValue(History.PENDING);
+    recording.complete(tour.id, StudentTourCatalog.VERSION, tour.score(answers), answers.length,
+        saved -> {
+          if (request == recordRequest) history.setValue(saved ? History.SAVED : History.FAILED);
+        });
+  }
+
+  private long recordRequest;
+
+  private void resetHistory() {
+    recordRequest++;
+    history.setValue(recording == null ? History.UNAVAILABLE : History.READY);
+  }
+
+  private static int validPosition(int index, int size) {
+    return Math.max(0, Math.min(index, size - 1));
+  }
+
+  private static int validSelection(int index, int size) {
+    return index >= 0 && index < size ? index : -1;
+  }
+
+  @Override
+  protected void onCleared() {
+    worker.shutdownNow();
+  }
+}

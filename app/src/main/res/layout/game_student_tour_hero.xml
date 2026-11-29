@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.example.firststep.game.ui.visual.ArtworkGlassLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/game_space_medium">
+
+    <ImageView
+        android:id="@+id/game_student_tour_character"
+        android:layout_width="match_parent"
+        android:layout_height="156dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:src="@drawable/game_narration_kangrin" />
+
+    <TextView
+        android:id="@+id/game_student_tour_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
+        android:textColor="@color/game_color_text"
+        android:textSize="@dimen/game_text_title"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/game_student_tour_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textColor="@color/game_reskin_muted"
+        android:textSize="@dimen/game_text_body" />
+</com.example.firststep.game.ui.visual.ArtworkGlassLayout>

@@ -39,6 +39,7 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
   private final GoogleCredentialSource credentials;
   private final AccountProgressSession progressSession;
   private final AccountProgressAccess progress;
+  private final StudentLearningHistory history;
 
   private FirebaseIdentityRuntime(Context c) {
     FirebaseOptions options =
@@ -80,6 +81,7 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
             new FirestoreSyncBackend(db, registry, progressSession),
             worker);
     progress = new AccountProgressAccess(registry, progressSession, sync, worker);
+    history = new StudentLearningHistory(c, firebaseAuth, db, app.getOptions().getProjectId());
   }
 
   public AuthPort auth() {
@@ -92,12 +94,20 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
 
   @Override
   public ConfirmedOwnerObserver confirmedOwnerObserver() {
-    return progressSession::onConfirmedOwner;
+    return uid -> {
+      progressSession.onConfirmedOwner(uid);
+      history.confirm(uid);
+    };
   }
 
   @Override
   public Optional<AccountProgressAccess> accountProgress() {
     return Optional.of(progress);
+  }
+
+  @Override
+  public Optional<StudentLearningHistory> learningHistory() {
+    return Optional.of(history);
   }
 
   public Kind kind() {

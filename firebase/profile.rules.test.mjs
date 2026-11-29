@@ -2,11 +2,11 @@ import {readFile} from 'node:fs/promises';
 import {test,before,after,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,serverTimestamp,Timestamp,getFirestore,connectFirestoreEmulator} from 'firebase/firestore';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,serverTimestamp,Timestamp,getFirestore,connectFirestoreEmulator,runTransaction} from 'firebase/firestore';
 import {initializeApp,deleteApp} from 'firebase/app';
 import {getAuth,connectAuthEmulator,createUserWithEmailAndPassword,signOut} from 'firebase/auth';
 let env;const projectId='demo-firststep-h07';
-before(async()=>{env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1',port:18080,rules:await readFile(new URL('./firestore.rules',import.meta.url),'utf8')}});});
+before(async()=>{env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1',port:Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':').at(-1) ?? 18080),rules:await readFile(new URL('./firestore.rules',import.meta.url),'utf8')}});});
 after(async()=>{await env.cleanup();});beforeEach(async()=>{await env.clearFirestore();});
 const db=uid=>uid?env.authenticatedContext(uid).firestore():env.unauthenticatedContext().firestore();
 const profile=(uid,extra={})=>({schemaVersion:1,uid,name:'테스트 이름',studentNumber:'00123',department:'직접 입력 예시 학과',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),...extra});
@@ -35,12 +35,71 @@ test('deny unrelated/progress/subcollections even owner',async()=>{
 });
 test('actual local Auth emulator identity reaches Firestore owner rules (not Google)',async()=>{
  const app=initializeApp({projectId,apiKey:'local-emulator-only'},'rules-auth-fixture');
- try{const auth=getAuth(app);connectAuthEmulator(auth,'http://127.0.0.1:19099',{disableWarnings:true});
+ try{const auth=getAuth(app);connectAuthEmulator(auth,'http://' + (process.env.FIREBASE_AUTH_EMULATOR_HOST ?? '127.0.0.1:19099'),{disableWarnings:true});
  const account=await createUserWithEmailAndPassword(auth,`fixture-${Date.now()}@example.invalid`,'local-fixture-password'),uid=account.user.uid;
- const store=getFirestore(app);connectFirestoreEmulator(store,'127.0.0.1',18080);
+ const store=getFirestore(app);connectFirestoreEmulator(store,'127.0.0.1',Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':').at(-1) ?? 18080));
  await assertSucceeds(setDoc(doc(store,'users',uid),profile(uid)));await assertFails(setDoc(doc(store,'users','different-fixture-owner'),profile('different-fixture-owner')));
  await signOut(auth);await assertFails(getDoc(doc(store,'users',uid)));
  }finally{await deleteApp(app);}
 });
 
 test('supplementary characters respect UTF16 field bounds',async()=>{for(const [field,limit] of [['name',80],['studentNumber',40],['department',120]]){for(const count of [limit/2,limit/2+1]){const uid='utf16-'+field+'-'+count,ref=doc(db(uid),'users',uid);const write=setDoc(ref,profile(uid,{[field]:'😀'.repeat(count)}));if(count*2<=limit)await assertSucceeds(write);else await assertFails(write);}}});
+
+const student = uid => env.authenticatedContext(uid, {firebase: {sign_in_provider:'google.com'}}).firestore();
+const history = uid => `users/${uid}/studentLearningHistory`;
+const course = (extra = {}) => ({
+  schemaVersion:1, tourId:'software', contentVersion:'student_tours_v1',
+  score:2, total:3, completedAtMillis:1000, ...extra,
+});
+const software = 'software_student_tours_v1';
+
+test('history requires Google and a complete owner profile for creation and restore', async () => {
+  const uid = 'history-student';
+  const account = student(uid);
+  const ref = doc(account, history(uid), software);
+  await assertFails(getDoc(ref));
+  await assertFails(getDocs(collection(account, history(uid))));
+  await assertFails(setDoc(ref, course()));
+  await env.withSecurityRulesDisabled(c =>
+    setDoc(doc(c.firestore(), 'users', uid), {schemaVersion:1, uid}));
+  await assertFails(setDoc(ref, course()));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users', uid), profile(uid)));
+  assert.equal((await assertSucceeds(getDoc(ref))).exists(), false);
+  await assertSucceeds(setDoc(ref, course()));
+  for (const outsider of [db(), db(uid), student('other-owner')]) {
+    await assertFails(getDoc(doc(outsider, history(uid), software)));
+    await assertFails(getDocs(collection(outsider, history(uid))));
+    await assertFails(setDoc(doc(outsider, history(uid), software), course()));
+  }
+  const otherDevice = student(uid);
+  const restored = await assertSucceeds(getDocs(collection(otherDevice, history(uid))));
+  assert.deepEqual(restored.docs.map(row => row.data()), [course()]);
+});
+
+test('history allowlist, exact schema, immutability and concurrent idempotence', async () => {
+  const uid = 'history-idempotence';
+  const a = student(uid), b = student(uid);
+  await setDoc(doc(a, 'users', uid), profile(uid));
+  const ref = doc(a, history(uid), software);
+  for (const invalid of [
+    {tourId:'software_demo'}, {tourId:null}, {contentVersion:'legacy'},
+    {score:4}, {score:-1}, {score:1.5}, {total:4}, {completedAtMillis:0},
+    {completedAtMillis:253402300800000}, {studentNumber:'0001'}, {answers:[1, 2, 3]},
+  ]) await assertFails(setDoc(ref, course(invalid)));
+  await assertFails(setDoc(doc(a, history(uid), 'wrong_key'), course()));
+  const record = (store, score) => runTransaction(store, async transaction => {
+    const target = doc(store, history(uid), software);
+    const existing = await transaction.get(target);
+    if (existing.exists()) return existing.data().score;
+    transaction.set(target, course({score}));
+    return score;
+  });
+  const scores = await Promise.all([record(a, 0), record(b, 3)]);
+  assert.equal(scores[0], scores[1]);
+  assert.equal((await getDocs(collection(a, history(uid)))).size, 1);
+  await assertFails(updateDoc(ref, {score:(scores[0] + 1) % 4}));
+  await assertFails(deleteDoc(ref));
+  for (const tourId of ['korean','child_studies','marine_bio_resources','civil_engineering','nursing','graduate_education'])
+    await assertSucceeds(setDoc(doc(a, history(uid), `${tourId}_student_tours_v1`), course({tourId})));
+  assert.equal((await getDocs(collection(b, history(uid)))).size, 7);
+});

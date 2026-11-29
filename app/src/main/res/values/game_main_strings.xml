@@ -8,9 +8,9 @@
     <string name="game_main_my">마이페이지</string>
     <string name="game_main_greeting">오늘의 캠퍼스, 함께 걸어볼까요?</string>
     <string name="game_main_choose">단과대학·학과 선택하기</string>
-    <string name="game_main_choice_empty">마이페이지에서 단과대학과 학과를 선택해 주세요.</string>
+    <string name="game_main_choice_empty">일곱 전공 중 관심 있는 곳부터 둘러보세요.</string>
     <string name="game_main_choice">%1$s\n%2$s</string>
-    <string name="game_main_guide">선택한 학과 안내·연습</string>
+    <string name="game_main_guide">학과 자료 더 보기</string>
     <string name="game_main_unsupported">이 조합의 학과 안내는 아직 준비되지 않았어요. 다른 학과로 이동하지 않습니다.</string>
     <string name="game_main_browse">캠퍼스 둘러보기</string>
     <string name="game_main_college">단과대학</string>
@@ -25,4 +25,15 @@
     <string name="game_main_local_failed">이 기기에 저장하지 못했어요. 다시 시도해 주세요.</string>
     <string name="game_main_profile_help">이름·학번·학과를 입력한 뒤 계정 프로필을 저장할 수 있어요.</string>
     <string name="game_main_unconfigured">지금은 Google 로그인을 사용할 수 없어요. 로그인 없이 시작할 수 있어요.</string>
+    <string name="student_tour_selected">%1$s 체험 시작</string>
+    <string name="student_tour_browse_all">전공 탐방 둘러보기</string>
+    <string name="student_tour_history_heading">내 체험 기록</string>
+    <string name="student_tour_history_guest">로그인하면 내 체험 기록을 다른 기기에서도 볼 수 있어요.</string>
+    <string name="student_record_refresh">기록 다시 불러오기</string>
+    <string name="student_record_empty">첫 학과 체험을 마치면 이곳에 기록돼요.</string>
+    <string name="student_record_loading">기록을 불러오는 중이에요.</string>
+    <string name="student_record_offline">계정 기록을 확인하지 못했어요. 연결 후 다시 시도해 주세요.</string>
+    <string name="student_record_pending">기기에 저장했어요. 계정 동기화를 기다리는 중이에요.</string>
+    <string name="student_record_done">학과별 첫 완료 기록</string>
+    <string name="student_record_row">%1$s · 퀴즈 %2$d/%3$d</string>
 </resources>

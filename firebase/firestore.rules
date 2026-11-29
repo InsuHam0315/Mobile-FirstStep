@@ -24,6 +24,32 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','studentNumber','department','updatedAt']);
     }
+    function studentHistoryOwner(uid) {
+      let profile = get(/databases/$(database)/documents/users/$(uid)).data;
+      return owner(uid) && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && !uid.matches('(?i)^(guest|anonymous)$')
+        && profile.keys().hasAll(['schemaVersion','uid','name','studentNumber','department','createdAt','updatedAt'])
+        && profile.keys().hasOnly(['schemaVersion','uid','name','studentNumber','department','createdAt','updatedAt'])
+        && profile.schemaVersion == 1 && profile.uid == uid
+        && text(profile.name,80) && text(profile.studentNumber,40) && text(profile.department,120)
+        && profile.createdAt is timestamp && profile.updatedAt is timestamp;
+    }
+    function validStudentHistory(id) {
+      let d = request.resource.data;
+      let fields = ['schemaVersion','tourId','contentVersion','score','total','completedAtMillis'];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && d.schemaVersion is int && d.schemaVersion == 1
+        && d.tourId in ['software','korean','child_studies','marine_bio_resources',
+          'civil_engineering','nursing','graduate_education']
+        && d.contentVersion == 'student_tours_v1' && id == d.tourId + '_' + d.contentVersion
+        && d.total is int && d.total == 3 && d.score is int && d.score >= 0 && d.score <= d.total
+        && d.completedAtMillis is int && d.completedAtMillis > 0 && d.completedAtMillis <= 253402300799999;
+    }
+    match /users/{uid}/studentLearningHistory/{id} {
+      allow get, list: if owner(uid) && studentHistoryOwner(uid);
+      allow create: if owner(uid) && studentHistoryOwner(uid) && validStudentHistory(id);
+      allow update, delete: if false;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

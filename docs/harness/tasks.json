@@ -1,5 +1,13 @@
 {
   "schemaVersion": 1,
+  "studentToursIntegration": {
+    "branch": "student-tours",
+    "baseMain": "cf777b6b79e2080261a955e0c04dcb649659cf9d",
+    "status": "verified",
+    "checks": "243 JVM tests, 28 portrait Android checks including SDK restore, 5 enlarged landscape course checks, 9 Firestore rules tests. Configured APK signature matches the registered Android OAuth client.",
+    "productionRules": "9f2efc52-23ee-4ac5-9b79-11d10d412f7d",
+    "deviceScope": "Seven online learning tours. Physical motion, campus arrival and live Google sign-in on the two student phones require field testing."
+  },
   "koreanGuideIntegration": {
     "branch": "korean-guide",
     "integratedSha": "dab8fdcb8d10db21726d34990bc98179fa91973d",

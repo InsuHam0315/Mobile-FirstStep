@@ -45,7 +45,7 @@ public final class CampusHomeRouteTest {
     assertFalse(context.getPackageManager().getActivityInfo(intent.getComponent(), 0).exported);
     try (ActivityScenario<CampusHomeActivity> scenario =
         ActivityScenario.launch(CampusHomeRoute.intent(context))) {
-      verifyDestination(R.id.game_campus_home_authored, AuthoredEpisodeActivity.class);
+      scenario.onActivity(activity -> assertFalse(activity.findViewById(R.id.game_campus_home_authored).isShown()));
     }
   }
 
