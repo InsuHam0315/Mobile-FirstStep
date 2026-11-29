@@ -79,6 +79,11 @@ public final class SessionController {
 
   public void resume() {
     if (active) return;
+    if (auth.isConfigured() && authAttempt == null && auth.isKakaoConfigured()) {
+      AuthAttempt recovered = new AuthAttempt();
+      authAttempt = recovered;
+      if (!auth.resumeKakaoSignIn(failure -> finishSignIn(recovered, failure))) authAttempt = null;
+    }
     active = true;
     final long g = ++generation;
     if (!auth.isConfigured()) {
@@ -126,7 +131,21 @@ public final class SessionController {
             false);
   }
 
+  public boolean isKakaoConfigured() {
+    return auth.isKakaoConfigured();
+  }
+
+  public void signInKakao() {
+    if (!isKakaoConfigured() || state.getStage() != SessionState.Stage.LOGGED_OUT
+        || auth.currentUid() != null) return;
+    beginSignIn(auth::signInKakao);
+  }
+
   public void signIn(boolean reselect) {
+    beginSignIn(callback -> auth.signIn(reselect, callback));
+  }
+
+  private void beginSignIn(java.util.function.Consumer<AuthPort.Completion> start) {
     if (!active
         || !auth.isConfigured()
         || state.getStage() == SessionState.Stage.AUTH_BUSY
@@ -142,19 +161,19 @@ public final class SessionController {
     final AuthAttempt attempt = new AuthAttempt();
     authAttempt = attempt;
     publish(SessionState.Stage.AUTH_BUSY, null, false);
-    auth.signIn(
-        reselect,
-        failure -> {
-          if (authAttempt != attempt || attempt.failure != null || signingOut) return;
-          String current = auth.currentUid();
-          if (current != null) {
-            if (active) reconcile(current);
-            else authAttempt = null;
-            return;
-          }
-          attempt.failure = failure == null ? Failure.UNKNOWN : failure;
-          if (active) publish(SessionState.Stage.LOGGED_OUT, attempt.failure, false);
-        });
+    start.accept(failure -> finishSignIn(attempt, failure));
+  }
+
+  private void finishSignIn(AuthAttempt attempt, Failure failure) {
+    if (authAttempt != attempt || attempt.failure != null || signingOut) return;
+    String current = auth.currentUid();
+    if (current != null) {
+      if (active) reconcile(current);
+      else authAttempt = null;
+      return;
+    }
+    attempt.failure = failure == null ? Failure.UNKNOWN : failure;
+    if (active) publish(SessionState.Stage.LOGGED_OUT, attempt.failure, false);
   }
 
   public void logout() {

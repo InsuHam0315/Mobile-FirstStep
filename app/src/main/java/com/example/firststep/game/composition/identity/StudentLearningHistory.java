@@ -168,12 +168,12 @@ public final class StudentLearningHistory {
     };
     auth.addAuthStateListener(ignored -> {
       Owner captured = owner;
-      if (captured != null && !isGoogleOwner(captured.uid)) confirm(null);
+      if (captured != null && !isSupportedOwner(captured.uid)) confirm(null);
     });
   }
 
   void confirm(String uid) {
-    if (uid != null && !isGoogleOwner(uid)) uid = null;
+    if (uid != null && !isSupportedOwner(uid)) uid = null;
     if (owner == null && uid == null || owner != null && owner.uid.equals(uid)) return;
     Owner next = uid == null ? null : new Owner(uid, ownerKey(uid));
     owner = next;
@@ -215,14 +215,13 @@ public final class StudentLearningHistory {
     });
   }
 
-  private boolean isGoogleOwner(String uid) {
+  private boolean isSupportedOwner(String uid) {
     FirebaseUser user = auth.getCurrentUser();
-    if (user == null || user.isAnonymous() || !user.getUid().equals(uid)) return false;
-    return user.getProviderData().stream().anyMatch(info -> "google.com".equals(info.getProviderId()));
+    return SupportedIdentityProviders.isSupported(user) && user.getUid().equals(uid);
   }
 
   private boolean current(Owner captured) {
-    return captured != null && owner == captured && isGoogleOwner(captured.uid);
+    return captured != null && owner == captured && isSupportedOwner(captured.uid);
   }
 
   private String ownerKey(String uid) {
