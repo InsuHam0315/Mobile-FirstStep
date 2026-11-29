@@ -174,9 +174,7 @@ public final class RouteMapActivity extends SessionActivity {
             findViewById(R.id.map_building_actions).setVisibility(View.VISIBLE);
             findViewById(R.id.map_building_lookup).setOnClickListener(v -> showBuildingSearch());
             findViewById(R.id.map_official_tour).setOnClickListener(v ->
-                    openLink(building == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL
-                            ? CampusBuildingDirectory.OFFICIAL_CAMPUS_PLAN
-                            : CampusBuildingDirectory.OFFICIAL_TOUR));
+                    openLink(CampusBuildingDirectory.OFFICIAL_TOUR));
             showBuildingContext();
             showFacilityContext();
         }

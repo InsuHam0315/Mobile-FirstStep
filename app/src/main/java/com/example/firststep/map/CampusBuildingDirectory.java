@@ -10,8 +10,6 @@ import java.util.Locale;
 /** Public building and office references for browsing. This directory has no location data. */
 public final class CampusBuildingDirectory {
     public static final String OFFICIAL_TOUR = "https://www.kunsan.ac.kr/vrtour/miryong/index.html";
-    public static final String OFFICIAL_CAMPUS_PLAN =
-            "https://www.kunsan.ac.kr/images/003iphak/file/part0605.pdf";
 
     public enum Category { ALL, LIBRARY, DINING }
 

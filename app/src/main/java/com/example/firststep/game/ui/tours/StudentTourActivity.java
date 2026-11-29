@@ -248,7 +248,7 @@ public final class StudentTourActivity extends SessionActivity {
     officeDetails();
     body(content, getString(R.string.student_tour_no_destination_map));
     button(content, R.string.student_tour_campus_plan, true,
-        () -> openSource(CampusBuildingDirectory.OFFICIAL_CAMPUS_PLAN));
+        () -> openSource(CampusBuildingDirectory.OFFICIAL_TOUR));
     button(content, R.string.student_tour_campus_map, false,
         () -> startActivity(RouteMapActivity.browseIntent(this)));
     button(content, R.string.student_tour_previous, false, this::back);

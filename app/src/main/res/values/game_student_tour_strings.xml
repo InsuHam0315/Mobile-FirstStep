@@ -20,8 +20,8 @@
     <string name="student_tour_disclosure">학과를 알아보는 온라인 퀴즈 결과예요.</string>
     <string name="student_tour_visit">탐방 시작</string>
     <string name="student_tour_visit_title">방문 안내</string>
-    <string name="student_tour_no_destination_map">학교 배치도에서 건물을 찾고 위의 층과 사무실 안내를 확인하세요.</string>
-    <string name="student_tour_campus_plan">학교 캠퍼스 배치도 보기</string>
+    <string name="student_tour_no_destination_map">학교 캠퍼스 투어에서 건물 주변을 살펴볼 수 있어요.</string>
+    <string name="student_tour_campus_plan">학교 캠퍼스 투어 보기</string>
     <string name="student_tour_campus_map">캠퍼스 지도 보기</string>
     <string name="student_tour_learning">학과 퀴즈</string>
     <string name="student_tour_resources">학과 자료</string>
