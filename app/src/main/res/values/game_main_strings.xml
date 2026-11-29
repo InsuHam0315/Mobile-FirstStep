@@ -38,4 +38,14 @@
     <string name="student_record_pending">기기에 저장했어요. 계정 동기화를 기다리는 중이에요.</string>
     <string name="student_record_done">학과별 첫 완료 기록</string>
     <string name="student_record_row">%1$s · 퀴즈 %2$d/%3$d</string>
+    <string name="student_home_default_title">나의 캠퍼스</string>
+    <string name="student_home_office">학과 사무실 위치 보기</string>
+    <string name="student_home_software_tour">강린과 소프트웨어학과 탐방</string>
+    <string name="student_home_resume_tour">소프트웨어학과 탐방 이어하기</string>
+    <string name="student_home_saved_one">저장한 시설 · %1$s</string>
+    <string name="student_home_saved_many">저장한 시설 · %1$s 외 %2$d곳</string>
+    <string name="student_nav_tour">탐방</string>
+    <string name="student_nav_my">마이</string>
+    <string name="student_explore_intro">강린을 만나 학과 이야기를 듣고 퀴즈를 풀어 보세요.</string>
+    <string name="student_explore_catalog">전체 전공 보기</string>
 </resources>

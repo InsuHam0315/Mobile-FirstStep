@@ -40,6 +40,7 @@
                 </LinearLayout>
             </ScrollView>
             <include layout="@layout/game_main_dashboard" />
+            <include layout="@layout/student_explore_tab" />
             <ScrollView android:id="@+id/game_identity_root" android:layout_width="match_parent"
                 android:layout_height="match_parent" android:fillViewport="true" android:visibility="gone">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"

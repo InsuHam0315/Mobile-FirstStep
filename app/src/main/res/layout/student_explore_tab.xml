@@ -1,0 +1,28 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/student_explore_tab" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:visibility="gone" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="24dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:baselineAligned="false" android:gravity="center_vertical">
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="@string/student_nav_tour"
+                    android:textSize="32sp" android:textStyle="bold" android:accessibilityHeading="true" />
+                <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                    android:text="@string/student_explore_intro" android:textSize="16sp" />
+            </LinearLayout>
+            <ImageView android:layout_width="88dp" android:layout_height="104dp"
+                android:layout_marginStart="12dp" android:src="@drawable/game_narration_kangrin"
+                android:scaleType="fitCenter" android:importantForAccessibility="no" />
+        </LinearLayout>
+        <Button android:id="@+id/student_explore_selected" style="@style/GameCampusGlassPrimary"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:visibility="gone" />
+        <Button android:id="@+id/student_explore_catalog" style="@style/GameCampusGlassQuiet"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="@string/student_explore_catalog" />
+    </LinearLayout>
+</ScrollView>

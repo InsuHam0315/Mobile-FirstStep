@@ -6,6 +6,43 @@
     android:background="@color/game_campus_map_background"
     android:orientation="vertical">
 
+
+        <LinearLayout
+            android:id="@+id/map_building_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:visibility="gone">
+            <Button
+                android:id="@+id/map_building_lookup"
+                style="@style/GameCampusMapLocation"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/map_building_lookup" />
+            <Button
+                android:id="@+id/map_official_tour"
+                style="@style/GameCampusMapControl"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/map_official_tour" />
+            <Button
+                android:id="@+id/map_facility_lookup"
+                style="@style/GameCampusMapControl"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/map_facility_lookup"
+                android:visibility="gone" />
+        </LinearLayout>
+        <Button
+            android:id="@+id/map_building_selection"
+            style="@style/GameCampusMapControl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
     <com.example.firststep.game.ui.visual.ArtworkGlassLayout
         android:layout_width="match_parent"
         android:layout_height="68dp"
@@ -75,6 +112,12 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
                 <Button
+                    android:id="@+id/map_location"
+                    style="@style/GameCampusMapLocation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/game_campus_map_location" />
+                <Button
                     android:id="@+id/map_zoom_in"
                     style="@style/GameCampusMapControl"
                     android:layout_width="wrap_content"
@@ -93,12 +136,6 @@
                     android:layout_height="wrap_content"
                     android:text="@string/game_campus_map_campus" />
                 <Button
-                    android:id="@+id/map_location"
-                    style="@style/GameCampusMapLocation"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/game_campus_map_location" />
-                <Button
                     android:id="@+id/map_retry"
                     style="@style/GameCampusMapControl"
                     android:layout_width="wrap_content"
@@ -110,13 +147,6 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/game_campus_map_route" />
-                <Button
-                    android:id="@+id/map_facility_lookup"
-                    style="@style/GameCampusMapControl"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/map_facility_lookup"
-                    android:visibility="gone" />
                 <Button
                     android:id="@+id/map_back"
                     style="@style/GameCampusMapControl"

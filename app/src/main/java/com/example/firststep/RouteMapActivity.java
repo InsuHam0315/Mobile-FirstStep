@@ -1,21 +1,36 @@
 package com.example.firststep;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.util.AttributeSet;
 import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.firststep.data.Mission;
 import com.example.firststep.data.MissionRepository;
 import com.example.firststep.facility.Facility;
 import com.example.firststep.facility.FacilityRepository;
+import com.example.firststep.game.ui.identity.IdentityActivity;
+import com.example.firststep.map.CampusBuildingDirectory;
+import com.example.firststep.map.CampusBuildingDirectory.Building;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -25,6 +40,16 @@ public final class RouteMapActivity extends AppCompatActivity {
     private static final String EXTRA_BROWSE_ONLY = "firststep.campus_map.browse_only";
     private static final String EXTRA_FACILITY_ID = "firststep.campus_map.facility_id";
     private static final String EXTRA_MAIN_NAV = "firststep.campus_map.main_navigation";
+
+    private static final String EXTRA_BUILDING_ID = "firststep.campus_map.building_id";
+    private static final String STATE_BUILDING_DIALOG = "building_dialog";
+    private static final String STATE_BUILDING_QUERY = "building_query";
+    private static final String STATE_MAP_VIEWPORT = "map_viewport";
+
+    public static Intent digitalInformationHallIntent(Context context) {
+        return browseIntent(context)
+                .putExtra(EXTRA_BUILDING_ID, CampusBuildingDirectory.DIGITAL_INFORMATION_HALL.id);
+    }
 
     /** Main tab uses the approved browse-only map without constructing legacy missions. */
     public static Intent mainBrowseIntent(Context context) {
@@ -43,6 +68,10 @@ public final class RouteMapActivity extends AppCompatActivity {
 
     private boolean following, followCenter, locationWanted, browseOnly;
     private String facilityId;
+    private Building building;
+    private AlertDialog buildingDialog;
+    private String buildingDialogMode;
+    private String buildingQuery = "";
     private int facilityRead;
     private final ExecutorService facilityWorker = Executors.newSingleThreadExecutor();
     private final ActivityResultLauncher<Intent> lookupFacility = registerForActivityResult(
@@ -53,6 +82,8 @@ public final class RouteMapActivity extends AppCompatActivity {
                 String selection = FacilityDirectoryActivity.selectedFacilityId(result.getData());
                 if (selection == null) return;
                 facilityId = selection;
+                building = null;
+                showBuildingContext();
                 showFacilityContext();
             });
 
@@ -67,7 +98,19 @@ public final class RouteMapActivity extends AppCompatActivity {
             facilityId = state == null ? getIntent().getStringExtra(EXTRA_FACILITY_ID)
                     : state.getString(EXTRA_FACILITY_ID);
         }
+        Bundle viewport = state == null ? null : state.getBundle(STATE_MAP_VIEWPORT);
+        if (browseOnly) {
+            String buildingId = state == null ? getIntent().getStringExtra(EXTRA_BUILDING_ID)
+                    : state.getString(EXTRA_BUILDING_ID);
+            building = CampusBuildingDirectory.find(buildingId);
+            if (state != null) buildingQuery = state.getString(STATE_BUILDING_QUERY, "");
+        }
         geographic();
+        if (viewport != null) map.restoreViewport(viewport);
+        String dialog = state == null ? (building == null ? null : "details")
+                : state.getString(STATE_BUILDING_DIALOG);
+        if ("search".equals(dialog)) showBuildingSearch();
+        if ("details".equals(dialog) && building != null) showBuildingDetails();
     }
     private void geographic() {
         setContentView(R.layout.activity_geographic_map);Ui.applyInsets(findViewById(R.id.map_root));
@@ -77,8 +120,13 @@ public final class RouteMapActivity extends AppCompatActivity {
         if (mainNavigation) {
             findViewById(R.id.game_nav_map).setSelected(true);
             findViewById(R.id.game_nav_home).setOnClickListener(v -> returnToMain(false));
+            findViewById(R.id.game_nav_tour).setOnClickListener(v -> {
+                startActivity(IdentityActivity.exploreTabIntent(this));
+                finish();
+            });
             findViewById(R.id.game_nav_my).setOnClickListener(v -> returnToMain(true));
         }
+        if (mainNavigation) findViewById(R.id.map_back).setVisibility(View.GONE);
         map=findViewById(R.id.campus_map);status=findViewById(R.id.map_status);
         List<Mission> missions = browseOnly ? Collections.emptyList() : MissionRepository.getInstance(this).getMissions();
         map.configure(missions,new com.example.firststep.map.CampusMapView.Listener(){
@@ -90,7 +138,7 @@ public final class RouteMapActivity extends AppCompatActivity {
         findViewById(R.id.map_zoom_out).setOnClickListener(v->map.zoom(-1));
         findViewById(R.id.map_campus).setOnClickListener(v->{followCenter=false;map.campus();});
         findViewById(R.id.map_retry).setOnClickListener(v->map.retry());
-        findViewById(R.id.map_attribution).setOnClickListener(v->startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://www.openstreetmap.org/copyright"))));
+        findViewById(R.id.map_attribution).setOnClickListener(v -> openLink("https://www.openstreetmap.org/copyright"));
         findViewById(R.id.map_location).setOnClickListener(v->locate());
         View routeButton = findViewById(R.id.map_route);
         if (browseOnly) {
@@ -101,11 +149,130 @@ public final class RouteMapActivity extends AppCompatActivity {
                 v.setEnabled(false);
                 lookupFacility.launch(FacilityDirectoryActivity.mapLookupIntent(this));
             });
+            findViewById(R.id.map_building_actions).setVisibility(View.VISIBLE);
+            findViewById(R.id.map_building_lookup).setOnClickListener(v -> showBuildingSearch());
+            findViewById(R.id.map_official_tour).setOnClickListener(v ->
+                    openLink(CampusBuildingDirectory.OFFICIAL_TOUR));
+            showBuildingContext();
             showFacilityContext();
         }
         else routeButton.setOnClickListener(v->{locationWanted=false;stopLocation();map.close();map=null;route();});
         findViewById(R.id.map_back).setOnClickListener(v->finish());
     }
+    private void showBuildingContext() {
+        Button selected = findViewById(R.id.map_building_selection);
+        selected.setVisibility(building == null ? View.GONE : View.VISIBLE);
+        if (building == null) return;
+        selected.setText(getString(R.string.map_building_selection, building.name));
+        selected.setOnClickListener(v -> showBuildingDetails());
+    }
+
+    private void showBuildingSearch() {
+        EditText query = new EditText(this);
+        query.setSingleLine(true);
+        query.setInputType(InputType.TYPE_CLASS_TEXT);
+        query.setHint(R.string.map_building_query);
+        query.setText(buildingQuery);
+        query.setSelection(query.length());
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
+        ListView results = new ListView(this);
+        results.setAdapter(adapter);
+        TextView empty = new TextView(this);
+        empty.setText(R.string.map_building_empty);
+        empty.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+
+        LinearLayout body = new LinearLayout(this);
+        int inset = Math.round(24 * getResources().getDisplayMetrics().density);
+        int resultsHeight = Math.round(216 * getResources().getDisplayMetrics().density);
+        body.setPadding(inset, 0, inset, 0);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.addView(query);
+        body.addView(empty);
+        body.addView(results, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, resultsHeight));
+        results.setEmptyView(empty);
+        // Shrink the results area to keep dialog actions accessible in landscape.
+        int height = getResources().getDisplayMetrics().heightPixels;
+        results.getLayoutParams().height = Math.min(resultsHeight, height / 3);
+
+        updateBuildingResults(adapter, buildingQuery);
+        query.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
+                buildingQuery = text.toString();
+                updateBuildingResults(adapter, buildingQuery);
+            }
+            @Override public void afterTextChanged(Editable editable) {}
+        });
+        results.setOnItemClickListener((parent, row, index, id) -> {
+            building = CampusBuildingDirectory.search(buildingQuery).get(index);
+            facilityId = null;
+            showFacilityContext();
+            showBuildingContext();
+            dismissBuildingDialog();
+            showBuildingDetails();
+        });
+        displayBuildingDialog("search", new AlertDialog.Builder(this)
+                .setTitle(R.string.map_building_lookup)
+                .setView(body)
+                .setNeutralButton(R.string.map_official_tour, (dialog, which) ->
+                        openLink(CampusBuildingDirectory.OFFICIAL_TOUR))
+                .setNegativeButton(R.string.map_dialog_close, null));
+        buildingDialog.getWindow().setSoftInputMode(
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+    }
+
+    private void updateBuildingResults(ArrayAdapter<String> adapter, String term) {
+        adapter.clear();
+        for (Building result : CampusBuildingDirectory.search(term)) adapter.add(result.name);
+    }
+
+    private void showBuildingDetails() {
+        Building selected = building;
+        AlertDialog.Builder details = new AlertDialog.Builder(this)
+                .setTitle(selected.name)
+                .setMessage(getString(R.string.map_building_details, selected.detail))
+                .setNeutralButton(R.string.map_building_source, (dialog, which) ->
+                        openLink(selected.sourceUrl))
+                .setNegativeButton(R.string.map_dialog_close, null);
+        if (selected == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL
+                && !getIntent().hasExtra(EXTRA_BUILDING_ID)) {
+            details.setPositiveButton(R.string.map_building_office, (dialog, which) ->
+                    startActivity(SoftwareOfficeActivity.createIntent(this)));
+        }
+        displayBuildingDialog("details", details);
+    }
+
+    private void displayBuildingDialog(String mode, AlertDialog.Builder builder) {
+        dismissBuildingDialog();
+        AlertDialog dialog = builder.create();
+        buildingDialog = dialog;
+        buildingDialogMode = mode;
+        dialog.setOnDismissListener(ignored -> {
+            if (buildingDialog == dialog) {
+                buildingDialog = null;
+                buildingDialogMode = null;
+            }
+        });
+        dialog.show();
+    }
+
+    private void dismissBuildingDialog() {
+        if (buildingDialog == null) return;
+        buildingDialog.dismiss();
+        buildingDialog = null;
+        buildingDialogMode = null;
+    }
+
+    private void openLink(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException unavailable) {
+            Toast.makeText(this, R.string.map_link_unavailable, Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void showFacilityContext() {
         TextView context = findViewById(R.id.map_facility_context);
         if (context == null) return;
@@ -146,7 +313,13 @@ public final class RouteMapActivity extends AppCompatActivity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        if (browseOnly) state.putString(EXTRA_FACILITY_ID, facilityId);
+        if (map != null) state.putBundle(STATE_MAP_VIEWPORT, map.saveViewport());
+        if (browseOnly) {
+            state.putString(EXTRA_FACILITY_ID, facilityId);
+            state.putString(EXTRA_BUILDING_ID, building == null ? null : building.id);
+            state.putString(STATE_BUILDING_DIALOG, buildingDialogMode);
+            state.putString(STATE_BUILDING_QUERY, buildingQuery);
+        }
     }
 
     private void locate() {
@@ -171,6 +344,7 @@ public final class RouteMapActivity extends AppCompatActivity {
     @Override protected void onPause(){stopLocation();if(map!=null){map.current(null);map.active(false);}super.onPause();}
     @Override protected void onResume(){super.onResume();if(map!=null){map.active(true);if(locationWanted){boolean keepFollowing=followCenter;locate();followCenter=keepFollowing;}}}
     @Override protected void onDestroy() {
+        dismissBuildingDialog();
         facilityRead++;
         facilityWorker.shutdownNow();
         if (map != null) map.close();

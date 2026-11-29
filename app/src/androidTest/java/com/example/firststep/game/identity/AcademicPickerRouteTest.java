@@ -247,6 +247,28 @@ public final class AcademicPickerRouteTest {
       assertEquals(CampusChoice.SOFTWARE_DEPARTMENT, prefs.getString("account.007000690063006b00650072002d006100630063006f0075006e0074.choice.department", null));
     }
   }
+  @Test public void softwareHomeAndIndependentTabsKeepTheirDestinations() {
+    try (ActivityScenario<IdentityActivity> scenario = signedInForm()) {
+      pair(scenario, CampusChoice.SOFTWARE_COLLEGE, CampusChoice.SOFTWARE_DEPARTMENT);
+      tap(R.id.game_identity_save);
+      waitSaved(scenario);
+      tap(R.id.game_nav_home);
+      identityView(R.id.student_home_title).check(matches(withText(CampusChoice.SOFTWARE_DEPARTMENT)));
+      identityView(R.id.student_home_office).check(matches(isDisplayed()));
+      scenario.onActivity(a -> assertFalse(a.findViewById(R.id.game_main_choose).isShown()));
+      tap(R.id.game_nav_tour);
+      identityView(R.id.student_explore_selected).check(matches(withText(R.string.student_home_software_tour)));
+      identityView(R.id.student_explore_catalog).check(matches(isEnabled()));
+      tap(R.id.game_nav_map);
+      awaitFocusedActivity(com.example.firststep.RouteMapActivity.class, R.id.campus_map);
+      onView(withId(R.id.game_nav_tour)).perform(click());
+      awaitFocusedActivity(IdentityActivity.class, R.id.student_explore_tab);
+      scenario.onActivity(a -> assertTrue(a.findViewById(R.id.game_nav_tour).isSelected()));
+      androidx.test.espresso.Espresso.pressBack();
+      awaitFocusedActivity(IdentityActivity.class, R.id.game_main_dashboard);
+    }
+  }
+
   @Test public void accountSwitchClearsPickerDraftAndBlocksIncompleteSelection() {
     fake.uid = "catalog-A";
     try (ActivityScenario<IdentityActivity> s = ActivityScenario.launch(new Intent(ApplicationProvider.getApplicationContext(), IdentityActivity.class))) {

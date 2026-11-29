@@ -34,6 +34,12 @@ public final class FacilityDirectoryActivity extends AppCompatActivity {
   private static final String EXTRA_MAP_LOOKUP = "facility_directory_map_lookup";
   private static final String EXTRA_SELECTED_FACILITY_ID = "facility_directory_selected_id";
 
+  private static final String EXTRA_FAVORITES_ONLY = "facility_directory_favorites";
+
+  public static Intent favoritesIntent(Context context) {
+    return new Intent(context, FacilityDirectoryActivity.class).putExtra(EXTRA_FAVORITES_ONLY, true);
+  }
+
   /** Opens the same directory as a map facility picker. */
   public static Intent mapLookupIntent(Context context) {
     return new Intent(context, FacilityDirectoryActivity.class).putExtra(EXTRA_MAP_LOOKUP, true);
@@ -72,6 +78,8 @@ public final class FacilityDirectoryActivity extends AppCompatActivity {
     if (state != null) {
       category = state.getString("category", "전체");
       favoritesOnly = state.getBoolean("favorites");
+    } else {
+      favoritesOnly = getIntent().getBooleanExtra(EXTRA_FAVORITES_ONLY, false);
     }
     content = findViewById(R.id.facility_content);
     build(state == null ? "" : state.getString("query", ""));
