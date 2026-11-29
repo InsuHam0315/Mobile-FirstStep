@@ -1,13 +1,7 @@
 <resources>
-    <dimen name="field_discovery_camera_height">300dp</dimen>
-    <string name="field_discovery_arrived">디지털정보관 도착</string>
     <string name="field_discovery_title">강린 찾기</string>
     <string name="field_discovery_target">강린 발견하기</string>
     <string name="field_camera_starting">카메라를 여는 중이에요.</string>
-    <string name="field_find_camera">카메라 화면에서 강린을 눌러 보세요. 휴대폰을 가볍게 두 번 흔들어도 만날 수 있어요.</string>
-    <string name="field_find_camera_touch">카메라 화면에 나타난 강린을 눌러 보세요.</string>
-    <string name="field_find_without_camera">카메라 없이 찾는 중이에요. 강린을 누르거나 휴대폰을 가볍게 두 번 흔들어 보세요.</string>
-    <string name="field_find_without_camera_touch">카메라 없이 찾는 중이에요. 화면의 강린을 눌러 보세요.</string>
     <string name="field_camera_denied">카메라 권한을 허용하면 주변 풍경 속에서 강린을 찾을 수 있어요.</string>
     <string name="field_camera_unavailable">카메라 영상을 열 수 없어요. 다시 시도하거나 카메라 없이 강린을 찾아보세요.</string>
     <string name="field_camera_retry">카메라 다시 열기</string>

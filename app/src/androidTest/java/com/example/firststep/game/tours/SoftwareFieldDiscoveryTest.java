@@ -2,18 +2,17 @@ package com.example.firststep.game.tours;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
-import static androidx.test.espresso.action.ViewActions.scrollTo;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static org.hamcrest.Matchers.not;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 
 import android.Manifest;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.os.SystemClock;
-import android.view.View;
 import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -36,22 +35,18 @@ public final class SoftwareFieldDiscoveryTest {
         StudentTourActivity.class.getName(), null, true);
     try (ActivityScenario<SoftwareFieldDiscoveryActivity> camera = ActivityScenario.launch(
         new Intent(context, SoftwareFieldDiscoveryActivity.class))) {
-      boolean fallbackSelected = awaitAvailableAction(camera) == R.id.field_discovery_alternative;
-      if (fallbackSelected) {
-        onView(withId(R.id.field_discovery_alternative)).perform(scrollTo(), click());
-      }
+      FieldLookControls.startManualSearch();
+      FieldLookControls.turnTowardKangrin();
       camera.moveToState(Lifecycle.State.CREATED);
       camera.moveToState(Lifecycle.State.RESUMED);
       camera.recreate();
-      int action = awaitAvailableAction(camera);
-      if (fallbackSelected) {
-        assertEquals("A deliberate camera-free selection survives recreation",
-            R.id.field_discovery_kangrin, action);
-      } else if (action == R.id.field_discovery_alternative) {
-        onView(withId(action)).perform(scrollTo(), click());
-      }
-      assertEquals("A preview or lifecycle callback alone cannot find Kangrin", 0, intro.getHits());
-      onView(withId(R.id.field_discovery_kangrin)).perform(scrollTo(), click());
+      FieldLookControls.await(R.id.field_look_right);
+      onView(withId(R.id.field_discovery_kangrin)).check(matches(isDisplayed()));
+      for (int i = 0; i < 6; i++) onView(withId(R.id.field_look_left)).perform(click());
+      onView(withId(R.id.field_discovery_kangrin)).check(matches(not(isDisplayed())));
+      FieldLookControls.turnTowardKangrin();
+      assertEquals("Finding the correct direction alone must not open the intro", 0, intro.getHits());
+      onView(withId(R.id.field_discovery_kangrin)).perform(click());
       instrumentation.waitForIdleSync();
       assertEquals(1, intro.getHits());
     } finally {
@@ -59,21 +54,4 @@ public final class SoftwareFieldDiscoveryTest {
     }
   }
 
-  private int awaitAvailableAction(ActivityScenario<SoftwareFieldDiscoveryActivity> scenario) {
-    long deadline = SystemClock.elapsedRealtime() + 15000;
-    int[] action = {View.NO_ID};
-    while (action[0] == View.NO_ID && SystemClock.elapsedRealtime() < deadline) {
-      scenario.onActivity(activity -> {
-        if (activity.findViewById(R.id.field_discovery_kangrin).isShown()) {
-          action[0] = R.id.field_discovery_kangrin;
-        } else if (activity.findViewById(R.id.field_discovery_alternative).isShown()) {
-          action[0] = R.id.field_discovery_alternative;
-        }
-      });
-      if (action[0] == View.NO_ID) SystemClock.sleep(50);
-    }
-    assertTrue("A live preview or explicit camera-free option must become available",
-        action[0] != View.NO_ID);
-    return action[0];
-  }
 }

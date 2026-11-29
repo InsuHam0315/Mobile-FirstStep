@@ -16,7 +16,6 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.graphics.Rect;
 import android.os.SystemClock;
-import android.util.Log;
 import android.view.View;
 import android.view.ViewParent;
 import android.widget.ScrollView;
@@ -29,7 +28,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 import com.example.firststep.game.device.authored.ArrivalPolicy;
-import com.example.firststep.game.ui.tours.SoftwareFieldDiscoveryActivity;
+import com.example.firststep.game.tours.FieldLookControls;
 import com.example.firststep.game.ui.tours.StudentTourActivity;
 import java.util.concurrent.atomic.AtomicReference;
 import org.hamcrest.Matcher;
@@ -57,10 +56,15 @@ public final class SoftwareFieldJourneyTest {
         map.acceptFieldFix(new ArrivalPolicy.Fix(35.945430, 126.682754, 6f, now, false), now);
       });
 
-      int control = waitForDiscoveryControl();
-      boolean fallback = control == R.id.field_discovery_alternative;
-      Log.i("SoftwareFieldJourney", fallback ? "Selected camera-free fallback" : "Selected live camera preview");
-      if (fallback) onView(withId(control)).perform(reveal(), click());
+      if ("true".equals(InstrumentationRegistry.getArguments().getString("externalFieldRotation"))) {
+        FieldLookControls.await(R.id.field_look_manual);
+        onView(withId(R.id.field_discovery_kangrin)).check(matches(org.hamcrest.Matchers.not(isDisplayed())));
+        android.util.Log.i("FieldLookJourney", "Waiting for virtual device to turn");
+        FieldLookControls.await(R.id.field_discovery_kangrin);
+      } else {
+        FieldLookControls.startManualSearch();
+        FieldLookControls.turnTowardKangrin();
+      }
       onView(withId(R.id.field_discovery_kangrin)).perform(reveal(), click());
       waitForView(StudentTourActivity.class, R.id.game_student_tour_title,
           context.getString(R.string.student_tour_field_intro_title));
@@ -101,26 +105,6 @@ public final class SoftwareFieldJourneyTest {
         assertTrue("The field journey control must be reachable", isDisplayingAtLeast(90).matches(view));
       }
     };
-  }
-
-  private int waitForDiscoveryControl() {
-    SoftwareFieldDiscoveryActivity camera = waitForView(SoftwareFieldDiscoveryActivity.class, android.R.id.content);
-    long end = SystemClock.elapsedRealtime() + 20000;
-    int[] found = {0};
-    do {
-      instrumentation.runOnMainSync(() -> {
-        for (int id : new int[] {R.id.field_discovery_kangrin, R.id.field_discovery_alternative}) {
-          View control = camera.findViewById(id);
-          if (control != null && control.isShown() && control.isEnabled()) {
-            found[0] = id;
-            break;
-          }
-        }
-      });
-      if (found[0] != 0) return found[0];
-      SystemClock.sleep(60);
-    } while (SystemClock.elapsedRealtime() < end);
-    throw new AssertionError("Camera and accessible discovery controls were both unavailable");
   }
 
   private <T extends Activity> T waitForView(Class<T> type, int viewId) {

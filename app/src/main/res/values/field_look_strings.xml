@@ -1,0 +1,10 @@
+<resources>
+    <string name="field_look_hint">천천히 주변을 둘러보세요. 강린이 나타나면 눌러 주세요.</string>
+    <string name="field_look_fallback">카메라 없이 찾는 중이에요. 주변을 둘러보고 강린이 나타나면 눌러 주세요.</string>
+    <string name="field_look_manual">버튼으로 둘러보기</string>
+    <string name="field_look_left">왼쪽으로 보기</string>
+    <string name="field_look_right">오른쪽으로 보기</string>
+    <string name="field_look_sensor">기기로 둘러보기</string>
+    <string name="field_look_manual_hint">왼쪽이나 오른쪽 버튼으로 주변을 둘러보세요.</string>
+    <string name="field_look_found">강린을 찾았어요. 화면 속 강린을 눌러 보세요.</string>
+</resources>

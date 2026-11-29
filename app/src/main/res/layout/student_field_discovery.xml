@@ -1,86 +1,123 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/field_discovery_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:layout_height="match_parent">
+    <FrameLayout
+        android:id="@+id/field_discovery_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <FrameLayout
+            android:id="@+id/field_discovery_preview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="noHideDescendants" />
+        <ImageButton
+            android:id="@+id/field_discovery_kangrin"
+            android:layout_width="100dp"
+            android:layout_height="116dp"
+            android:layout_gravity="center_vertical"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/field_discovery_target"
+            android:padding="5dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/game_narration_kangrin"
+            android:visibility="gone" />
+    </FrameLayout>
     <LinearLayout
+        android:id="@+id/field_look_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="12dp">
-        <TextView
-            style="@style/GameCampusGlassText"
-            android:layout_width="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/field_look_gradient_top">
+        <Button
+            android:id="@+id/field_discovery_back"
+            style="@style/GameCampusGlassSecondary"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/field_discovery_arrived"
-            android:textColor="@color/game_glass_muted"
-            android:textSize="15sp" />
+            android:text="@string/field_discovery_back" />
         <TextView
             android:id="@+id/field_discovery_title"
             style="@style/GameCampusGlassText"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_weight="1"
+            android:gravity="end"
             android:text="@string/field_discovery_title"
-            android:textSize="26sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
-        <FrameLayout
-            android:id="@+id/field_discovery_frame"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/field_discovery_camera_height"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/field_discovery_surface">
-            <FrameLayout
-                android:id="@+id/field_discovery_preview"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:importantForAccessibility="noHideDescendants" />
-            <ImageButton
-                android:id="@+id/field_discovery_kangrin"
-                android:layout_width="100dp"
-                android:layout_height="116dp"
-                android:layout_gravity="center"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/field_discovery_target"
-                android:padding="5dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/game_narration_kangrin"
-                android:visibility="gone" />
-        </FrameLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/field_look_footer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:background="@drawable/field_look_gradient_bottom">
         <TextView
             android:id="@+id/field_discovery_hint"
             style="@style/GameCampusGlassText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
             android:accessibilityLiveRegion="polite"
             android:text="@string/field_camera_starting"
-            android:textSize="17sp" />
-        <Button
-            android:id="@+id/field_discovery_retry"
-            style="@style/GameCampusGlassPrimary"
+            android:textSize="16sp" />
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="@string/field_camera_retry"
-            android:visibility="gone" />
-        <Button
-            android:id="@+id/field_discovery_alternative"
-            style="@style/GameCampusGlassQuiet"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/field_discovery_retry"
+                style="@style/GameCampusGlassPrimary"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="@string/field_camera_retry"
+                android:visibility="gone" />
+            <Button
+                android:id="@+id/field_discovery_alternative"
+                style="@style/GameCampusGlassQuiet"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="@string/field_camera_alternative"
+                android:visibility="gone" />
+            <Button
+                android:id="@+id/field_look_manual"
+                style="@style/GameCampusGlassSecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/field_look_manual"
+                android:visibility="gone" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/field_look_controls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/field_camera_alternative"
-            android:visibility="gone" />
-        <Button
-            android:id="@+id/field_discovery_back"
-            style="@style/GameCampusGlassSecondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/field_discovery_back" />
+            android:orientation="horizontal"
+            android:visibility="gone">
+            <Button
+                android:id="@+id/field_look_left"
+                style="@style/GameCampusGlassSecondary"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="@string/field_look_left" />
+            <Button
+                android:id="@+id/field_look_right"
+                style="@style/GameCampusGlassSecondary"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="@string/field_look_right" />
+            <Button
+                android:id="@+id/field_look_sensor"
+                style="@style/GameCampusGlassSecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/field_look_sensor"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
-</ScrollView>
+</FrameLayout>
