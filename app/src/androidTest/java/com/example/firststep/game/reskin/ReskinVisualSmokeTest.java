@@ -85,7 +85,8 @@ public final class ReskinVisualSmokeTest {
     ready(StudentTourActivity.class, activity -> activity.findViewById(R.id.game_student_tour_content)
         .findViewWithTag("student_tour_department_software") != null);
     onView(withTagValue(is("student_tour_department_software"))).perform(reveal(), click());
-    onView(withText(R.string.student_tour_existing_software)).perform(reveal(), click());
+    tap(R.id.student_tour_more);
+    onView(withText(R.string.student_tour_existing_software)).perform(click());
   }
 
   @Test public void unconfiguredIdentityShowsReachableDisabledGoogleControl() throws Exception {
@@ -149,7 +150,8 @@ public final class ReskinVisualSmokeTest {
       tap(R.id.game_guide_quiz_back);
       ready(GuideActivity.class, activity -> "GUIDE".equals(activity.panelForTest()));
       tap(R.id.game_guide_close);
-      onView(withText(R.string.student_tour_close)).perform(reveal(), click());
+      tap(R.id.student_tour_more);
+      onView(withText(R.string.student_tour_close)).perform(click());
       ready(CampusHomeActivity.class, activity -> true);
       tap(R.id.game_campus_home_back);
     }

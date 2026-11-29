@@ -69,7 +69,8 @@ public final class KoreanGuideRouteTest {
     awaitActivity(StudentTourActivity.class, activity -> activity.findViewById(R.id.game_student_tour_content)
         .findViewWithTag("student_tour_department_software") != null);
     onView(withTagValue(is("student_tour_department_software"))).perform(reveal(), click());
-    onView(withText(R.string.student_tour_existing_software)).perform(reveal(), click());
+    tap(R.id.student_tour_more);
+    onView(withText(R.string.student_tour_existing_software)).perform(click());
   }
 
   @Test public void signedInPracticeRecreationAndReturnKeepSoftwareStateSeparate() throws Exception {
@@ -149,7 +150,8 @@ public final class KoreanGuideRouteTest {
       tap(R.id.game_guide_quiz_back);
       guide(GuideDecoder.DATASET_ID, "GUIDE");
       tap(R.id.game_guide_close);
-      onView(withText(R.string.student_tour_close)).perform(reveal(), click());
+      tap(R.id.student_tour_more);
+      onView(withText(R.string.student_tour_close)).perform(click());
       awaitActivity(CampusHomeActivity.class, a -> a.findViewById(R.id.game_campus_home_guide).isShown());
       androidx.test.espresso.Espresso.pressBack();
       awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_main_dashboard).isShown());
@@ -176,7 +178,8 @@ public final class KoreanGuideRouteTest {
       tap(R.id.game_guide_close);
       guide(GuideDecoder.DATASET_ID, "GUIDE");
       tap(R.id.game_guide_close);
-      onView(withText(R.string.student_tour_close)).perform(reveal(), click());
+      tap(R.id.student_tour_more);
+      onView(withText(R.string.student_tour_close)).perform(click());
       awaitActivity(CampusHomeActivity.class, a -> true);
     }
     assertEquals(before, databaseHashes());
@@ -242,7 +245,8 @@ public final class KoreanGuideRouteTest {
       tap(R.id.game_guide_department_switch);
       guide(GuideDecoder.DATASET_ID, "GUIDE");
       tap(R.id.game_guide_close);
-      onView(withText(R.string.student_tour_close)).perform(reveal(), click());
+      tap(R.id.student_tour_more);
+      onView(withText(R.string.student_tour_close)).perform(click());
       awaitActivity(CampusHomeActivity.class, a -> a.findViewById(R.id.game_campus_home_guide).isShown());
       androidx.test.espresso.Espresso.pressBack();
       awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_main_dashboard).isShown());

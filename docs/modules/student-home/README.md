@@ -1,5 +1,7 @@
 # Student home
 
+On a fresh department tour, `StudentTourActivity` renders the selected department's summary and all published introductory sections from the packaged student tour catalog. The primary action starts the interactive tour. Its overflow menu provides character activities, source links, other departments and close. Existing software drafts continue at their saved step.
+
 The signed-in shell is implemented in `IdentityActivity`, with a shared navigation layout in `game_main_navigation.xml`. Home shows the selected department and reads device favorites from the existing `AccountHomeController`. An unselected profile can open My to choose a department. Once selected, that action is available through My.
 
 Map opens through `RouteMapActivity.mainBrowseIntent(context)` without a department or a tour. The map can return to Explore through `IdentityActivity.exploreTabIntent(context)`. The Explore tab opens all available tours or enters the selected department through `StudentTourActivity.intent(context, department)`. Signing out returns to the login screen.

@@ -2,7 +2,8 @@
 <resources>
     <string name="student_tour_title">학과 탐방</string>
     <string name="student_tour_picker_intro">강린과 함께 둘러볼 학과를 골라 주세요.</string>
-    <string name="student_tour_intro_title">강린과 함께하는 학과 탐방</string>
+    <string name="student_tour_intro_title">강린의 온라인 학과 소개</string>
+    <string name="student_tour_more">더 보기</string>
     <string name="student_tour_character_notice">강린은 학과 탐방을 돕는 가상의 안내 캐릭터예요.</string>
     <string name="student_tour_kangrin_open">강린 소개 보기</string>
     <string name="student_tour_kangrin_title">강린의 학과 소개</string>

@@ -162,29 +162,60 @@ public final class StudentTourActivity extends AppCompatActivity {
   }
 
   private void intro() {
-    hero(getString(R.string.student_tour_intro_title), model.tour.name, true);
-    LinearLayout welcome = card(content);
-    body(welcome, model.tour.intro);
-    body(welcome, getString(R.string.student_tour_character_notice));
-    body(welcome, getString(R.string.student_tour_disclosure));
-    button(content, R.string.student_tour_discovery_open, true,
-        () -> move(StudentTourViewModel.Page.DISCOVERY));
-    button(content, R.string.student_tour_kangrin_open, false, () -> {
-      model.beginKangrin();
-      render();
-    });
+    View header = getLayoutInflater().inflate(R.layout.student_tour_intro_header, content, false);
+    TextView title = header.findViewById(R.id.game_student_tour_title);
+    title.setText(model.tour.name);
+    ViewCompat.setAccessibilityHeading(title, true);
+    ((TextView) header.findViewById(R.id.game_student_tour_subtitle)).setText(model.tour.intro);
+    header.findViewById(R.id.student_tour_more).setOnClickListener(this::showIntroMenu);
+    content.addView(header);
+
+    LinearLayout reading = card(content);
+    for (StudentTourCatalog.Section section : model.tour.sections) {
+      heading(reading, section.title);
+      TextView paragraph = body(reading, section.body);
+      paragraph.setPadding(0, dp(4), 0, dp(12));
+    }
     button(content, R.string.student_tour_open_desk, true,
         () -> move(StudentTourViewModel.Page.DESK));
-    sources();
-    if ("software".equals(model.tour.id)) {
-      button(content, R.string.student_tour_existing_software, false,
-          () -> startActivity(new Intent(this, GuideActivity.class)));
-    } else if ("korean".equals(model.tour.id)) {
-      button(content, R.string.student_tour_existing_korean, false,
-          () -> startActivity(new Intent(this, GuideActivity.class).setAction(KOREAN_GUIDE_ACTION)));
+  }
+
+  private void showIntroMenu(View anchor) {
+    androidx.appcompat.widget.PopupMenu menu = new androidx.appcompat.widget.PopupMenu(this, anchor);
+    menu.getMenu().add(R.string.student_tour_kangrin_open).setOnMenuItemClickListener(item -> {
+      model.beginKangrin();
+      render();
+      return true;
+    });
+    menu.getMenu().add(R.string.student_tour_discovery_open).setOnMenuItemClickListener(item -> {
+      move(StudentTourViewModel.Page.DISCOVERY);
+      return true;
+    });
+    for (StudentTourCatalog.Source source : model.tour.sources) {
+      menu.getMenu().add(source.label).setOnMenuItemClickListener(item -> {
+        openSource(source);
+        return true;
+      });
     }
-    button(content, R.string.student_tour_choose_other, false, this::chooseOther);
-    button(content, R.string.student_tour_close, false, this::finish);
+    boolean korean = "korean".equals(model.tour.id);
+    if (korean || "software".equals(model.tour.id)) {
+      menu.getMenu().add(korean ? R.string.student_tour_existing_korean : R.string.student_tour_existing_software)
+          .setOnMenuItemClickListener(item -> {
+            Intent guide = new Intent(this, GuideActivity.class);
+            if (korean) guide.setAction(KOREAN_GUIDE_ACTION);
+            startActivity(guide);
+            return true;
+          });
+    }
+    menu.getMenu().add(R.string.student_tour_choose_other).setOnMenuItemClickListener(item -> {
+      chooseOther();
+      return true;
+    });
+    menu.getMenu().add(R.string.student_tour_close).setOnMenuItemClickListener(item -> {
+      finish();
+      return true;
+    });
+    menu.show();
   }
 
   private void kangrin() {
