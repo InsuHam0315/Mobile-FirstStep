@@ -16,6 +16,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class StudentTourViewModel extends AndroidViewModel {
+  enum Screen { OVERVIEW, DESTINATION, RESOURCES, LEARNING, FIELD_INTRO }
   enum Page { CHOOSER, INTRO, KANGRIN, DISCOVERY, DESK, QUIZ, RESULT }
   enum History { UNAVAILABLE, READY, PENDING, SAVED, FAILED }
 
@@ -33,6 +34,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
   int[] observations = new int[0];
   int[] answers = new int[0];
   boolean directEntry;
+  private boolean usesOnlineDraft;
   private boolean submitted;
   private boolean initialized;
 
@@ -40,11 +42,12 @@ public final class StudentTourViewModel extends AndroidViewModel {
     super(application);
   }
 
-  void initialize(String initialDepartment, Bundle saved, boolean learning) {
+  void initialize(String initialDepartment, Bundle saved, Screen screen) {
     if (initialized) return;
     initialized = true;
+    usesOnlineDraft = screen == Screen.LEARNING;
     String savedOwner = saved == null ? null : saved.getString("history_owner");
-    StudentLearningHistory store = learning ? FirebaseIdentityRuntime.get(getApplication())
+    StudentLearningHistory store = (usesOnlineDraft || screen == Screen.FIELD_INTRO) ? FirebaseIdentityRuntime.get(getApplication())
         .learningHistory().orElse(null) : null;
     if (store != null) {
       if (saved == null) recording = store.begin();
@@ -67,7 +70,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
     });
     pendingDepartment = initialDepartment;
     pendingState = saved;
-    if (saved == null && recording != null
+    if (usesOnlineDraft && saved == null && recording != null
         && StudentTourCatalog.departmentNameForId("software").equals(initialDepartment)) {
       pendingState = StudentTourDraft.read(getApplication(), recording.sessionKey());
       pendingDirectDraft = pendingState != null;
@@ -122,7 +125,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
     if (!routeRestored) {
       if (pendingState != null) out.putAll(pendingState);
       else out.putString("department", pendingDepartment);
-      if (pendingDirectDraft) out.putBoolean("direct_entry", true);
+      if (pendingDirectDraft || (pendingState == null && pendingDepartment != null)) out.putBoolean("direct_entry", true);
       if (recording != null) out.putString("history_owner", recording.sessionKey());
       else out.remove("history_owner");
       return;
@@ -142,7 +145,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
   }
 
   void open(StudentTourCatalog.Tour selected) {
-    Bundle draft = recording != null && "software".equals(selected.id)
+    Bundle draft = usesOnlineDraft && recording != null && "software".equals(selected.id)
         ? StudentTourDraft.read(getApplication(), recording.sessionKey()) : null;
     if (draft != null) {
       pendingState = draft;
@@ -213,7 +216,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
     if (page != Page.QUIZ || !tour.hasAllAnswers(answers)) return;
     page = Page.RESULT;
     submitted = true;
-    if ("software".equals(tour.id)) StudentTourDraft.clear(getApplication(), recording);
+    if (usesOnlineDraft && "software".equals(tour.id)) StudentTourDraft.clear(getApplication(), recording);
     recordResult();
   }
 
@@ -225,7 +228,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
   }
 
   void persistDraft() {
-    if (recording == null || !routeRestored || tour == null || !"software".equals(tour.id) || submitted
+    if (!usesOnlineDraft || recording == null || !routeRestored || tour == null || !"software".equals(tour.id) || submitted
         || page == Page.RESULT || page == Page.CHOOSER) return;
     Bundle state = new Bundle();
     save(state);

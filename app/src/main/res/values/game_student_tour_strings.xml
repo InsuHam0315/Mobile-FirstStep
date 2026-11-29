@@ -70,6 +70,10 @@
     <string name="student_tour_history_saved">이 기기에 첫 완료 기록을 저장했어요. 계정 동기화 상태는 마이에서 확인할 수 있어요.</string>
     <string name="student_tour_history_failed">학습 기록을 저장할 수 없습니다.</string>
     <string name="student_tour_history_retry">학습 기록 다시 저장</string>
-    <string name="student_tour_existing_software">기존 소프트웨어학과 안내와 발견 체험</string>
+    <string name="student_tour_existing_software">소프트웨어학과 안내·강린 해설</string>
     <string name="student_tour_existing_korean">기존 국어국문학과 안내</string>
+    <string name="student_tour_field_intro_title">소프트웨어학과 소개</string>
+    <string name="student_tour_field_greeting">나를 찾았구나! 디지털정보관에 온 걸 환영해. 여기서 소프트웨어학과 학생들이 무엇을 배우는지 함께 살펴볼까?</string>
+    <string name="student_tour_field_result">소프트웨어학과 현장 탐방 퀴즈를 마쳤어요.</string>
+    <string name="student_tour_field_finish">탐방 마치기</string>
 </resources>

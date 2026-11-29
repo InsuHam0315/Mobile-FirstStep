@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.util.AttributeSet;
 import android.view.*;
 import com.example.firststep.data.Mission;
+import com.example.firststep.game.device.authored.ArrivalRegion;
 import java.util.*;
 
 /**
@@ -39,6 +40,8 @@ public final class CampusMapView extends View {
   private int zoom = CAMPUS_ZOOM;
   private double cx = Mercator.x(CAMPUS_LONGITUDE, zoom), cy = Mercator.y(CAMPUS_LATITUDE, zoom);
   private Location current;
+  private ArrivalRegion visitEntrance;
+  private final Path entrancePin = new Path();
   private float previousX, previousY, downX, downY;
   private boolean moved, mapGesture, selectableGesture;
   private final float scale;
@@ -90,6 +93,11 @@ public final class CampusMapView extends View {
     cx = viewport.getDouble("center_x");
     cy = viewport.getDouble("center_y");
     invalidate();
+  }
+
+  public void markVisitEntrance(ArrivalRegion entrance) {
+    visitEntrance = entrance;
+    center(entrance.latitude, entrance.longitude);
   }
 
   public void current(Location location) {
@@ -186,6 +194,7 @@ public final class CampusMapView extends View {
         paint.setTextAlign(Paint.Align.CENTER);
         canvas.drawText("" + mission.order, x, y + 5 * scale, paint);
       }
+    if (visitEntrance != null) drawVisitEntrance(canvas, left, top);
     if (current != null) {
       float x = (float) ((Mercator.x(current.getLongitude(), zoom) - left) * scale),
           y = (float) ((Mercator.y(current.getLatitude(), zoom) - top) * scale);
@@ -211,6 +220,25 @@ public final class CampusMapView extends View {
         viewport.left + 8 * scale,
         viewport.bottom - 4 * scale - attributionMetrics.bottom,
         attributionPaint);
+  }
+
+  private void drawVisitEntrance(Canvas canvas, double left, double top) {
+    float x = (float) ((Mercator.x(visitEntrance.longitude, zoom) - left) * scale);
+    float y = (float) ((Mercator.y(visitEntrance.latitude, zoom) - top) * scale);
+    canvas.save();
+    canvas.translate(x, y);
+    canvas.scale(scale, scale);
+    entrancePin.rewind();
+    entrancePin.moveTo(0, 0);
+    entrancePin.cubicTo(-4, -7, -12, -12, -12, -20);
+    entrancePin.cubicTo(-12, -36, 12, -36, 12, -20);
+    entrancePin.cubicTo(12, -12, 4, -7, 0, 0);
+    entrancePin.close();
+    paint.setColor(0xFFBF4A12);
+    canvas.drawPath(entrancePin, paint);
+    paint.setColor(Color.WHITE);
+    canvas.drawCircle(0, -21, 4, paint);
+    canvas.restore();
   }
 
   /** Recomputes the map region without altering the bounds from the last rendered frame. */

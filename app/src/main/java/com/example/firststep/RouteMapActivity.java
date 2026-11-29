@@ -7,6 +7,9 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.net.Uri;
+import android.location.LocationManager;
+import android.os.SystemClock;
+import android.provider.Settings;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
@@ -31,6 +34,10 @@ import com.example.firststep.data.MissionRepository;
 import com.example.firststep.facility.Facility;
 import com.example.firststep.facility.FacilityRepository;
 import com.example.firststep.game.ui.identity.IdentityActivity;
+import com.example.firststep.game.ui.tours.SoftwareFieldDiscoveryActivity;
+import com.example.firststep.game.device.authored.ArrivalPolicy;
+import com.example.firststep.location.LocationController;
+import com.example.firststep.map.SoftwareFieldEntrance;
 import com.example.firststep.map.CampusBuildingDirectory;
 import com.example.firststep.map.CampusBuildingDirectory.Building;
 import com.example.firststep.map.CampusBuildingDirectory.Category;
@@ -49,11 +56,20 @@ public final class RouteMapActivity extends SessionActivity {
     private static final String STATE_BUILDING_DIALOG = "building_dialog";
     private static final String STATE_BUILDING_QUERY = "building_query";
     private static final String STATE_BUILDING_CATEGORY = "building_category";
+    private static final String EXTRA_SOFTWARE_VISIT = "firststep.campus_map.software_visit";
+    private static final String STATE_PERMISSION_ASKED = "field_permission_asked";
+    private static final int LOCATION_PERMISSION = 730;
+
     private static final String STATE_MAP_VIEWPORT = "map_viewport";
 
     public static Intent digitalInformationHallIntent(Context context) {
         return browseIntent(context)
                 .putExtra(EXTRA_BUILDING_ID, CampusBuildingDirectory.DIGITAL_INFORMATION_HALL.id);
+    }
+
+    /** Only the department's visit action may start an arrival check. */
+    public static Intent softwareFieldVisitIntent(Context context) {
+        return digitalInformationHallIntent(context).putExtra(EXTRA_SOFTWARE_VISIT, true);
     }
 
     public static Intent humanitiesOfficeIntent(Context context) {
@@ -81,6 +97,8 @@ public final class RouteMapActivity extends SessionActivity {
     }
 
     private boolean following, followCenter, locationWanted, browseOnly;
+    private boolean fieldVisit, permissionAsked, resumed, cameraOpening;
+    private int fieldLocationRequest;
     private String facilityId;
     private Building building;
     private AlertDialog buildingDialog;
@@ -109,6 +127,10 @@ public final class RouteMapActivity extends SessionActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         browseOnly = getIntent().getBooleanExtra(EXTRA_BROWSE_ONLY, false);
+        fieldVisit = browseOnly && getIntent().getBooleanExtra(EXTRA_SOFTWARE_VISIT, false)
+                && CampusBuildingDirectory.DIGITAL_INFORMATION_HALL.id.equals(
+                        getIntent().getStringExtra(EXTRA_BUILDING_ID));
+        permissionAsked = state != null && state.getBoolean(STATE_PERMISSION_ASKED);
         if (browseOnly) {
             facilityId = state == null ? getIntent().getStringExtra(EXTRA_FACILITY_ID)
                     : state.getString(EXTRA_FACILITY_ID);
@@ -152,16 +174,29 @@ public final class RouteMapActivity extends SessionActivity {
         map=findViewById(R.id.campus_map);status=findViewById(R.id.map_status);
         List<Mission> missions = browseOnly ? Collections.emptyList() : MissionRepository.getInstance(this).getMissions();
         map.configure(missions,new com.example.firststep.map.CampusMapView.Listener(){
-            public void status(String text){if(!following)status.setText(text);}
+            public void status(String text){if(!following && !fieldVisit)status.setText(text);}
             public void panned(){followCenter=false;}
             public void selected(Mission m){new androidx.appcompat.app.AlertDialog.Builder(RouteMapActivity.this).setTitle(m.place).setMessage(m.explanation+"\n\n도착 확인과 미션 시작은 코스 화면에서 진행해 주세요.").setPositiveButton("확인",null).show();}
         });
         findViewById(R.id.map_zoom_in).setOnClickListener(v->map.zoom(1));
         findViewById(R.id.map_zoom_out).setOnClickListener(v->map.zoom(-1));
-        findViewById(R.id.map_campus).setOnClickListener(v->{followCenter=false;map.campus();});
+        Button campus = findViewById(R.id.map_campus);
+        if (fieldVisit) {
+            campus.setText(R.string.map_field_entrance);
+            map.markVisitEntrance(SoftwareFieldEntrance.REGION);
+            map.setContentDescription(getString(R.string.map_field_description));
+        }
+        campus.setOnClickListener(v -> {
+            followCenter = false;
+            if (fieldVisit) map.center(SoftwareFieldEntrance.REGION.latitude, SoftwareFieldEntrance.REGION.longitude);
+            else map.campus();
+        });
         findViewById(R.id.map_retry).setOnClickListener(v->map.retry());
         findViewById(R.id.map_attribution).setOnClickListener(v -> openLink("https://www.openstreetmap.org/copyright"));
-        findViewById(R.id.map_location).setOnClickListener(v->locate());
+        findViewById(R.id.map_location).setOnClickListener(v -> {
+            if (fieldVisit) retryFieldLocation();
+            else locate();
+        });
         View routeButton = findViewById(R.id.map_route);
         if (browseOnly) {
             routeButton.setVisibility(View.GONE);
@@ -175,6 +210,11 @@ public final class RouteMapActivity extends SessionActivity {
             findViewById(R.id.map_building_lookup).setOnClickListener(v -> showBuildingSearch());
             findViewById(R.id.map_official_tour).setOnClickListener(v ->
                     openLink(CampusBuildingDirectory.OFFICIAL_TOUR));
+            if (fieldVisit) {
+                // Changing the selected building would contradict this active visit destination.
+                findViewById(R.id.map_building_lookup).setVisibility(View.GONE);
+                facilityLookup.setVisibility(View.GONE);
+            }
             showBuildingContext();
             showFacilityContext();
         }
@@ -185,7 +225,8 @@ public final class RouteMapActivity extends SessionActivity {
         Button selected = findViewById(R.id.map_building_selection);
         selected.setVisibility(building == null ? View.GONE : View.VISIBLE);
         if (building == null) return;
-        selected.setText(getString(R.string.map_building_selection, building.name, building.detail));
+        selected.setText(fieldVisit ? getString(R.string.map_field_destination, building.detail)
+                : getString(R.string.map_building_selection, building.name, building.detail));
         selected.setOnClickListener(v -> showBuildingDetails());
     }
 
@@ -275,11 +316,14 @@ public final class RouteMapActivity extends SessionActivity {
 
     private void showBuildingDetails() {
         Building selected = building;
+        int description = R.string.map_building_details;
+        if (fieldVisit) description = R.string.map_field_details;
+        else if (selected == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL) {
+            description = R.string.map_software_destination_details;
+        }
         AlertDialog.Builder details = new AlertDialog.Builder(this)
                 .setTitle(selected.name)
-                .setMessage(getString(selected == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL
-                        ? R.string.map_software_destination_details : R.string.map_building_details,
-                        selected.detail))
+                .setMessage(getString(description, selected.detail))
                 .setNeutralButton(R.string.map_building_source, (dialog, which) ->
                         openLink(selected.sourceUrl))
                 .setNegativeButton(R.string.map_dialog_close, null);
@@ -360,6 +404,7 @@ public final class RouteMapActivity extends SessionActivity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
+        state.putBoolean(STATE_PERMISSION_ASKED, permissionAsked);
         if (map != null) state.putBundle(STATE_MAP_VIEWPORT, map.saveViewport());
         if (browseOnly) {
             state.putString(EXTRA_FACILITY_ID, facilityId);
@@ -372,7 +417,7 @@ public final class RouteMapActivity extends SessionActivity {
 
     private void locate() {
         if(!com.example.firststep.location.LocationController.hasPermission(this)) {
-            requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION},730);return;
+            requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION},LOCATION_PERMISSION);return;
         }
         stopLocation();following=true;followCenter=true;locationWanted=true;
         location=new com.example.firststep.location.LocationController(this,(fix,message)->{
@@ -387,10 +432,145 @@ public final class RouteMapActivity extends SessionActivity {
             handler.removeCallbacksAndMessages(null);handler.postDelayed(()->{if(map!=null){map.current(null);status.setText("최신 위치 수신 대기 중 · 오래된 위치 표시는 지웠어요.");}},Math.max(0,10000-age));
         });location.start();
     }
-    private void stopLocation(){following=false;if(location!=null)location.stop();handler.removeCallbacksAndMessages(null);}
-    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(request==730&&com.example.firststep.location.LocationController.hasPermission(this))locate();else if(request==730)status.setText("위치 권한 없이도 지도를 둘러볼 수 있어요.");}
-    @Override protected void onPause(){stopLocation();if(map!=null){map.current(null);map.active(false);}super.onPause();}
-    @Override protected void onResume(){super.onResume();if(map!=null){map.active(true);if(locationWanted){boolean keepFollowing=followCenter;locate();followCenter=keepFollowing;}}}
+    private void resumeFieldLocation() {
+        if (isFinishing() || cameraOpening) return;
+        if (!LocationController.hasPermission(this)) {
+            status.setText(R.string.map_field_permission);
+            if (!permissionAsked) requestFieldPermission();
+            return;
+        }
+        startFieldLocation();
+    }
+
+    private void requestFieldPermission() {
+        permissionAsked = true;
+        requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,
+                android.Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_PERMISSION);
+    }
+
+    private void retryFieldLocation() {
+        if (!LocationController.hasPermission(this)) {
+            if (!permissionAsked || shouldShowRequestPermissionRationale(android.Manifest.permission.ACCESS_FINE_LOCATION)) {
+                requestFieldPermission();
+            } else {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", getPackageName(), null)));
+            }
+            return;
+        }
+        LocationManager manager = getSystemService(LocationManager.class);
+        if (manager != null && !manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+            return;
+        }
+        followCenter = true;
+        startFieldLocation();
+    }
+
+    private void startFieldLocation() {
+        if (!resumed || isFinishing() || cameraOpening) return;
+        stopLocation();
+        int request = fieldLocationRequest;
+        location = new LocationController(this, (fix, message) -> {
+            if (request != fieldLocationRequest || !resumed || isFinishing()) return;
+            handler.removeCallbacksAndMessages(null);
+            if (fix == null) {
+                map.current(null);
+                status.setText(getString(R.string.map_field_waiting, message,
+                        Math.round(SoftwareFieldEntrance.REGION.radiusMeters)));
+                return;
+            }
+            long now = SystemClock.elapsedRealtimeNanos();
+            boolean synthetic = fix.isFromMockProvider() || android.os.Build.HARDWARE.contains("ranchu")
+                    || android.os.Build.HARDWARE.contains("goldfish");
+            ArrivalPolicy.Fix observation = new ArrivalPolicy.Fix(fix.getLatitude(), fix.getLongitude(),
+                    fix.hasAccuracy() ? fix.getAccuracy() : Float.NaN, fix.getElapsedRealtimeNanos(), synthetic);
+            ArrivalPolicy.Verdict verdict = acceptFieldFix(observation, now);
+            if (cameraOpening) return;
+            boolean validPosition = verdict == ArrivalPolicy.Verdict.NOT_ARRIVED
+                    || verdict == ArrivalPolicy.Verdict.LOW_ACCURACY;
+            map.current(validPosition ? fix : null);
+            if (validPosition) {
+                if (followCenter) map.center(fix.getLatitude(), fix.getLongitude());
+                long remaining = SoftwareFieldEntrance.REGION.maxFixAgeNanos - (now - observation.elapsedRealtimeNanos);
+                handler.postDelayed(() -> {
+                    map.current(null);
+                    status.setText(R.string.map_field_stale);
+                }, Math.max(1, remaining / 1_000_000));
+            }
+        });
+        location.startGps();
+    }
+
+    /** Consumes foreground evidence. Only the Android listener above supplies live fixes. */
+    ArrivalPolicy.Verdict acceptFieldFix(ArrivalPolicy.Fix fix, long nowElapsedRealtimeNanos) {
+        if (!fieldVisit || !resumed || isFinishing() || cameraOpening
+                || !LocationController.hasPermission(this)) return ArrivalPolicy.Verdict.INVALID;
+        ArrivalPolicy.Verdict verdict = ArrivalPolicy.evaluate(SoftwareFieldEntrance.REGION, fix, nowElapsedRealtimeNanos);
+        switch (verdict) {
+            case ADMITTED:
+                cameraOpening = true;
+                stopLocation();
+                startActivity(new Intent(this, SoftwareFieldDiscoveryActivity.class));
+                finish();
+                break;
+            case NOT_ARRIVED:
+                long distance = Math.round(SoftwareFieldEntrance.REGION.distanceMetersTo(fix.latitude, fix.longitude));
+                status.setText(getString(R.string.map_field_distance, distance,
+                        Math.round(fix.accuracyMeters), Math.round(SoftwareFieldEntrance.REGION.radiusMeters)));
+                break;
+            case LOW_ACCURACY:
+                status.setText(getString(R.string.map_field_weak, Math.round(fix.accuracyMeters)));
+                break;
+            case MOCK:
+                status.setText(R.string.map_field_mock);
+                break;
+            default:
+                status.setText(R.string.map_field_stale);
+        }
+        return verdict;
+    }
+
+    private void stopLocation() {
+        following = false;
+        fieldLocationRequest++;
+        if (location != null) location.stop();
+        handler.removeCallbacksAndMessages(null);
+    }
+
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request != LOCATION_PERMISSION) return;
+        if (fieldVisit) {
+            if (LocationController.hasPermission(this)) startFieldLocation();
+            else status.setText(R.string.map_field_permission);
+        } else if (LocationController.hasPermission(this)) locate();
+        else status.setText("위치 권한 없이도 지도를 둘러볼 수 있어요.");
+    }
+
+    @Override protected void onPause() {
+        resumed = false;
+        stopLocation();
+        if (map != null) {
+            map.current(null);
+            map.active(false);
+        }
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        resumed = true;
+        if (map == null) return;
+        map.active(true);
+        if (fieldVisit) resumeFieldLocation();
+        else if (locationWanted) {
+            boolean keepFollowing = followCenter;
+            locate();
+            followCenter = keepFollowing;
+        }
+    }
+
     @Override protected void onDestroy() {
         dismissBuildingDialog();
         facilityRead++;

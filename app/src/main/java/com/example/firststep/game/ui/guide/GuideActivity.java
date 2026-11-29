@@ -1,7 +1,8 @@
 package com.example.firststep.game.ui.guide;
 
-import android.os.Bundle;
+import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.*;
 import com.example.firststep.game.composition.identity.SessionActivity;
@@ -19,6 +20,8 @@ import java.util.*;
 
 /** Replaceable binder for the two registered offline guides. */
 public final class GuideActivity extends SessionActivity {
+  private static final String SOFTWARE_LEARNING_ACTION = "com.example.firststep.guide.SOFTWARE_LEARNING";
+
   private static final String KOREAN_ACTION = "com.example.firststep.guide.KOREAN";
   private GuideViewModel model;
   private boolean korean, openingKorean;
@@ -36,6 +39,14 @@ public final class GuideActivity extends SessionActivity {
   private final Set<String> expandedSections = new LinkedHashSet<>();
   private boolean pendingPreviewPractice;
   private final Map<RadioButton, String[]> choices = new LinkedHashMap<>();
+
+  public static Intent softwareLearningIntent(Context context) {
+    return new Intent(context, GuideActivity.class).setAction(SOFTWARE_LEARNING_ACTION);
+  }
+
+  private boolean offersDemo() {
+    return BuildConfig.DEBUG && !korean && !SOFTWARE_LEARNING_ACTION.equals(getIntent().getAction());
+  }
 
   public GuideBundle guideForTest() {
     return model.guide;
@@ -154,7 +165,7 @@ public final class GuideActivity extends SessionActivity {
   }
 
   private void openSoftwareDemo() {
-    if (korean || !BuildConfig.DEBUG || !demoResumed || demoBusy) return;
+    if (!offersDemo() || !demoResumed || demoBusy) return;
     demoBusy = true;
     final long token = ++demoGeneration;
     demoWorker.execute(() -> {
@@ -357,7 +368,7 @@ public final class GuideActivity extends SessionActivity {
         startActivityForResult(korean ? NarrationActivity.koreanIntent(this)
             : new Intent(this, NarrationActivity.class), 101));
     View demo = hero.findViewById(R.id.game_guide_demo_entry);
-    demo.setVisibility(!korean && BuildConfig.DEBUG ? View.VISIBLE : View.GONE);
+    demo.setVisibility(offersDemo() ? View.VISIBLE : View.GONE);
     demo.setOnClickListener(v -> openSoftwareDemo());
     content.addView(hero);
     if (korean) {

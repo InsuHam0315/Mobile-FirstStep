@@ -29,6 +29,7 @@ import com.example.firststep.RouteMapActivity;
 import com.example.firststep.map.CampusBuildingDirectory;
 import com.example.firststep.game.content.StudentTourCatalog;
 import com.example.firststep.game.ui.guide.GuideActivity;
+import com.example.firststep.game.ui.tours.StudentTourViewModel.Screen;
 import com.example.firststep.game.ui.visual.ArtworkGlassLayout;
 import com.google.android.material.button.MaterialButton;
 import java.util.List;
@@ -38,7 +39,6 @@ public final class StudentTourActivity extends SessionActivity {
   private static final String EXTRA_DEPARTMENT = "student_tour_department";
   private static final String EXTRA_SCREEN = "student_tour_screen";
   private static final String KOREAN_GUIDE_ACTION = "com.example.firststep.guide.KOREAN";
-  private enum Screen { OVERVIEW, DESTINATION, RESOURCES, LEARNING }
   private Screen screen;
   private StudentTourViewModel model;
   private ScrollView scroll;
@@ -70,12 +70,16 @@ public final class StudentTourActivity extends SessionActivity {
 
   private static Intent destinationMap(Context context, String department) {
     if (StudentTourCatalog.departmentNameForId("software").equals(department)) {
-      return RouteMapActivity.digitalInformationHallIntent(context);
+      return RouteMapActivity.softwareFieldVisitIntent(context);
     }
     if (StudentTourCatalog.departmentNameForId("korean").equals(department)) {
       return RouteMapActivity.humanitiesOfficeIntent(context);
     }
     return null;
+  }
+
+  public static Intent fieldIntroductionIntent(Context context) {
+    return screenIntent(context, StudentTourCatalog.departmentNameForId("software"), Screen.FIELD_INTRO);
   }
 
   public static Intent resourcesIntent(Context context) {
@@ -129,7 +133,7 @@ public final class StudentTourActivity extends SessionActivity {
     });
     hero(getString(R.string.student_tour_title), getString(R.string.student_tour_loading), false);
     model = new ViewModelProvider(this).get(StudentTourViewModel.class);
-    model.initialize(getIntent().getStringExtra(EXTRA_DEPARTMENT), saved, screen == Screen.LEARNING);
+    model.initialize(getIntent().getStringExtra(EXTRA_DEPARTMENT), saved, screen);
     model.loaded.observe(this, loaded -> {
       if (!loaded) {
         content.removeAllViews();
@@ -181,13 +185,17 @@ public final class StudentTourActivity extends SessionActivity {
     retrySave = null;
     discoveryInstructions = null;
     switch (model.page) {
-      case CHOOSER: chooser(); break;
+      case CHOOSER:
+        if (screen == Screen.FIELD_INTRO) finish();
+        else chooser();
+        break;
       case INTRO:
         switch (screen) {
           case OVERVIEW: overview(); break;
           case DESTINATION: destination(); break;
           case RESOURCES: resources(); break;
           case LEARNING: intro(); break;
+          case FIELD_INTRO: fieldIntroduction(); break;
         }
         break;
       case KANGRIN: kangrin(); break;
@@ -296,6 +304,16 @@ public final class StudentTourActivity extends SessionActivity {
         () -> move(StudentTourViewModel.Page.DESK));
   }
 
+  private void fieldIntroduction() {
+    hero(getString(R.string.student_tour_field_intro_title),
+        getString(R.string.student_tour_field_greeting), true);
+    reading();
+    button(content, R.string.student_tour_open_quiz, true, () -> {
+      model.beginQuiz();
+      render();
+    });
+  }
+
   private void reading() {
     LinearLayout reading = card(content);
     for (StudentTourCatalog.Section section : model.tour.sections) {
@@ -312,16 +330,18 @@ public final class StudentTourActivity extends SessionActivity {
       render();
       return true;
     });
-    menu.getMenu().add(R.string.student_tour_discovery_open).setOnMenuItemClickListener(item -> {
-      move(StudentTourViewModel.Page.DISCOVERY);
-      return true;
-    });
+    if (!"software".equals(model.tour.id)) {
+      menu.getMenu().add(R.string.student_tour_discovery_open).setOnMenuItemClickListener(item -> {
+        move(StudentTourViewModel.Page.DISCOVERY);
+        return true;
+      });
+    }
     boolean korean = "korean".equals(model.tour.id);
     if (korean || "software".equals(model.tour.id)) {
       menu.getMenu().add(korean ? R.string.student_tour_existing_korean : R.string.student_tour_existing_software)
           .setOnMenuItemClickListener(item -> {
-            Intent guide = new Intent(this, GuideActivity.class);
-            if (korean) guide.setAction(KOREAN_GUIDE_ACTION);
+            Intent guide = korean ? new Intent(this, GuideActivity.class).setAction(KOREAN_GUIDE_ACTION)
+                : GuideActivity.softwareLearningIntent(this);
             startActivity(guide);
             return true;
           });
@@ -491,7 +511,8 @@ public final class StudentTourActivity extends SessionActivity {
     summary.addView(seal, size);
     heading(summary, getString(R.string.student_tour_score,
         model.tour.score(model.answers), model.tour.quiz.size()));
-    body(summary, getString(R.string.student_tour_disclosure));
+    body(summary, getString(screen == Screen.FIELD_INTRO
+        ? R.string.student_tour_field_result : R.string.student_tour_disclosure));
     historyStatus = body(summary, "");
     historyStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     retrySave = button(summary, R.string.student_tour_history_retry, false, model::recordResult);
@@ -505,6 +526,11 @@ public final class StudentTourActivity extends SessionActivity {
       body(explanation, getString(R.string.student_tour_quiz_correct_answer,
           question.options.get(question.answerIndex)));
       body(explanation, question.explanation);
+    }
+    if (screen == Screen.FIELD_INTRO) {
+      button(content, R.string.student_tour_field_finish, true, this::finish);
+      button(content, R.string.student_tour_review, false, this::review);
+      return;
     }
     button(content, R.string.student_tour_review, true, this::review);
     button(content, R.string.student_tour_retry_quiz, false, () -> {
@@ -657,7 +683,7 @@ public final class StudentTourActivity extends SessionActivity {
 
   private void review() {
     model.section = 0;
-    move(StudentTourViewModel.Page.DESK);
+    move(screen == Screen.FIELD_INTRO ? StudentTourViewModel.Page.INTRO : StudentTourViewModel.Page.DESK);
   }
 
   private void back() {
@@ -688,7 +714,7 @@ public final class StudentTourActivity extends SessionActivity {
         }
         break;
       case QUIZ:
-        if (model.question == 0) move(StudentTourViewModel.Page.DESK);
+        if (model.question == 0) review();
         else {
           model.question--;
           render();

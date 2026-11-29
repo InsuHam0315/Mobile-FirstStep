@@ -24,13 +24,22 @@ public final class LocationController implements LocationListener {
         return ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED;
     }
-    @SuppressWarnings("MissingPermission")
     public boolean start() {
+        return start(new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER});
+    }
+
+    public boolean startGps() {
+        return start(new String[]{LocationManager.GPS_PROVIDER});
+    }
+
+    @SuppressWarnings("MissingPermission")
+    private boolean start(String[] providers) {
         stop();
         if (!hasPermission(context)) { listener.onLocation(null, "정확한 위치 권한이 필요합니다."); return false; }
+        if (manager == null) { listener.onLocation(null, "이 기기에서 위치를 사용할 수 없어요."); return false; }
         boolean requested = false;
         try {
-            for (String provider : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
+            for (String provider : providers) {
                 if (manager.isProviderEnabled(provider)) {
                     manager.requestLocationUpdates(provider, 1000, 0, this, Looper.getMainLooper());
                     requested = true;
