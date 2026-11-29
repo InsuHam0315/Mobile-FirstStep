@@ -26,7 +26,7 @@ service cloud.firestore {
     }
     function studentHistoryOwner(uid) {
       let profile = get(/databases/$(database)/documents/users/$(uid)).data;
-      return owner(uid) && request.auth.token.firebase.sign_in_provider == 'google.com'
+      return owner(uid) && request.auth.token.firebase.sign_in_provider in ['google.com', 'oidc.kakao']
         && !uid.matches('(?i)^(guest|anonymous)$')
         && profile.keys().hasAll(['schemaVersion','uid','name','studentNumber','department','createdAt','updatedAt'])
         && profile.keys().hasOnly(['schemaVersion','uid','name','studentNumber','department','createdAt','updatedAt'])
