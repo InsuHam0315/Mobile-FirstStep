@@ -59,7 +59,7 @@ public final class FacilityDirectoryActivity extends AppCompatActivity {
   protected void onCreate(Bundle state) {
     super.onCreate(state);
     setContentView(R.layout.activity_facility_directory);
-    accent = getColor(R.color.game_color_action);
+    accent = getColor(R.color.game_reskin_link);
     ink = getColor(R.color.game_color_text);
     muted = getColor(R.color.game_reskin_muted);
     Ui.applyInsets(findViewById(R.id.facility_root));

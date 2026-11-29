@@ -22,6 +22,7 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewParent;
 import android.widget.Button;
+import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
@@ -261,7 +262,9 @@ public final class ReskinVisualSmokeTest {
       AtomicBoolean result = new AtomicBoolean();
       instrumentation.runOnMainSync(() -> {
         for (Activity activity : resumedActivities()) {
-          if (!type.isInstance(activity)) continue;
+          if (!type.isInstance(activity) || activity.isFinishing() || activity.isDestroyed()) continue;
+          View decor = activity.getWindow().getDecorView();
+          if (!decor.isShown() || !decor.hasWindowFocus()) continue;
           if (activity.getRequestedOrientation() != requested) {
             activity.setRequestedOrientation(requested);
             continue;
@@ -303,18 +306,22 @@ public final class ReskinVisualSmokeTest {
       @Override public String getDescription() { return "Reveal and check a real control"; }
 
       @Override public void perform(UiController ui, View view) {
-        ViewParent parent = view.getParent();
-        while (parent != null && !(parent instanceof ScrollView)) parent = parent.getParent();
-        if (parent instanceof ScrollView) {
-          ScrollView scroll = (ScrollView) parent;
-          Rect bounds = new Rect();
-          view.getDrawingRect(bounds);
-          scroll.offsetDescendantRectToMyCoords(view, bounds);
-          int available = scroll.getHeight() - scroll.getPaddingTop() - scroll.getPaddingBottom();
-          scroll.scrollTo(0, Math.max(0, bounds.centerY() - available / 2 - scroll.getPaddingTop()));
-          ui.loopMainThreadUntilIdle();
+        // Activity returns and GONE/VISIBLE state changes can still have a pending frame.
+        // Center within the padded viewport rather than the full ScrollView bounds: system
+        // bars consume padding and must not count as visible space for a real click.
+        for (int attempt = 0; attempt < 20; attempt++) {
+          ui.loopMainThreadForAtLeast(50);
+          if (!view.isLaidOut() || view.isLayoutRequested()) continue;
+          if (!isDisplayingAtLeast(90).matches(view)) revealScrollParents(view);
+          ui.loopMainThreadForAtLeast(50);
+          if (!view.isLayoutRequested() && isDisplayingAtLeast(90).matches(view)) break;
         }
-        assertTrue("View should be reachable", isDisplayingAtLeast(90).matches(view));
+        Rect visible = new Rect();
+        view.getGlobalVisibleRect(visible);
+        assertTrue("View should be reachable: id=" + view.getId()
+            + " size=" + view.getWidth() + "x" + view.getHeight()
+            + " visible=" + visible + " focused=" + view.hasWindowFocus(),
+            isDisplayingAtLeast(90).matches(view));
         if (view instanceof Button) {
           assertTrue("Touch height must be at least 48dp",
               view.getHeight() + 1 >= 48 * view.getResources().getDisplayMetrics().density);
@@ -325,6 +332,28 @@ public final class ReskinVisualSmokeTest {
         }
       }
     };
+  }
+
+  private static void revealScrollParents(View view) {
+    ViewParent parent = view.getParent();
+    while (parent instanceof View) {
+      if (parent instanceof ScrollView || parent instanceof HorizontalScrollView) {
+        android.view.ViewGroup scroll = (android.view.ViewGroup) parent;
+        Rect bounds = new Rect();
+        view.getDrawingRect(bounds);
+        scroll.offsetDescendantRectToMyCoords(view, bounds);
+        if (parent instanceof ScrollView) {
+          int available = scroll.getHeight() - scroll.getPaddingTop() - scroll.getPaddingBottom();
+          scroll.scrollTo(scroll.getScrollX(), Math.max(0,
+              bounds.centerY() - scroll.getPaddingTop() - available / 2));
+        } else {
+          int available = scroll.getWidth() - scroll.getPaddingLeft() - scroll.getPaddingRight();
+          scroll.scrollTo(Math.max(0,
+              bounds.centerX() - scroll.getPaddingLeft() - available / 2), scroll.getScrollY());
+        }
+      }
+      parent = parent.getParent();
+    }
   }
 
   private void capture(Class<? extends Activity> type, String name) throws Exception {

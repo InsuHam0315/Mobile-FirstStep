@@ -56,7 +56,7 @@ public final class AuthActivity extends AppCompatActivity {
     google.setOnClickListener(v -> googleLogin());Ui.gap(body, 8);
     body.addView(Ui.text(this, "Google 로그인은 Google 프로젝트와 서버의 실제 설정이 있어야 사용할 수 있습니다. 학교 인증은 현재 제공하지 않습니다.", 13, Ui.MUTED, false));Ui.gap(body, 16);
     configStatus = Ui.text(this, "서버의 로그인 설정을 확인하고 있어요…", 14, Ui.MUTED, false);body.addView(configStatus);
-    status = Ui.text(this, "", 14, Ui.RUST, false);body.addView(status);Ui.gap(body, 10);
+    status = Ui.text(this, "", 14, Ui.ACCENT, false);body.addView(status);Ui.gap(body, 10);
     retry = Ui.button(this, "서버 연결 다시 확인", false);body.addView(retry);retry.setOnClickListener(v -> configuration());
     updateButtons();configuration();
   }

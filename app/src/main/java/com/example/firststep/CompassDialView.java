@@ -7,7 +7,7 @@ import android.graphics.Path;
 import android.view.View;
 
 /**
- * Direction practice dial: cardinals rotate with the phone; rust arrow points toward the target.
+ * Direction practice dial: cardinals rotate with the phone; accent arrow points toward the target.
  */
 final class CompassDialView extends View {
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -57,7 +57,7 @@ final class CompassDialView extends View {
     canvas.restore();
     canvas.save();
     canvas.rotate(target - heading, cx, cy);
-    paint.setColor(Ui.RUST);
+    paint.setColor(Ui.ACCENT);
     paint.setStrokeWidth(Ui.dp(getContext(), 5));
     canvas.drawLine(cx, cy + Ui.dp(getContext(), 24), cx, cy - r * .55f, paint);
     Path arrow = new Path();

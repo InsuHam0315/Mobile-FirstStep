@@ -1,11 +1,33 @@
 <resources>
-    <style name="Theme.FirstStep" parent="Theme.MaterialComponents.Light.NoActionBar">
+    <style name="Theme.FirstStep" parent="Theme.MaterialComponents.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/game_color_surface</item>
+        <item name="android:colorBackground">@color/game_color_surface</item>
         <item name="android:statusBarColor">@color/game_color_surface</item>
         <item name="android:navigationBarColor">@color/game_color_surface</item>
+        <item name="colorSurface">@color/game_color_surface</item>
+        <item name="colorOnSurface">@color/game_color_text</item>
         <item name="colorPrimary">@color/game_color_action</item>
-        <item name="colorSecondary">@color/game_reskin_link</item>
+        <item name="colorOnPrimary">@color/game_color_on_action</item>
+        <item name="colorSecondary">@color/game_ksnu_orange</item>
+        <item name="colorOnSecondary">@color/game_color_surface</item>
+        <item name="colorControlNormal">@color/game_reskin_muted</item>
+        <item name="colorControlActivated">@color/game_ksnu_orange</item>
+        <item name="colorAccent">@color/game_ksnu_orange</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.FirstStep.Dialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.FirstStep.Dialog</item>
         <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="ThemeOverlay.FirstStep.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorPrimary">@color/game_ksnu_orange</item>
+        <item name="colorSurface">@color/game_color_surface</item>
+        <item name="colorOnSurface">@color/game_color_text</item>
+        <item name="android:textColorPrimary">@color/game_color_text</item>
+        <item name="android:textColorSecondary">@color/game_reskin_muted</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.FirstStep.Dialog</item>
+    </style>
+    <style name="ShapeAppearance.FirstStep.Dialog" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerSize">24dp</item>
     </style>
 </resources>

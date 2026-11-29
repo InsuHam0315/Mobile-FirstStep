@@ -121,7 +121,7 @@ public final class CampusMapView extends View {
   @Override
   protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
-    canvas.drawColor(0xFFEDE9DF);
+    canvas.drawColor(0xFF111D43);
     attributionBounds.setEmpty();
     lastRenderedMapRect.setEmpty();
     if (!calculateMapRegion()) return;
@@ -149,7 +149,7 @@ public final class CampusMapView extends View {
                 (float) (((y + 1) * 256 - top) * scale));
         if (tile != null) canvas.drawBitmap(tile, null, rect, paint);
         else {
-          paint.setColor(0xFFD8D1C4);
+          paint.setColor(0xFF667497);
           paint.setStyle(Paint.Style.STROKE);
           canvas.drawRect(rect, paint);
           paint.setStyle(Paint.Style.FILL);
@@ -159,7 +159,7 @@ public final class CampusMapView extends View {
       if (mission.coordinateVerified) {
         float x = (float) ((Mercator.x(mission.longitude, zoom) - left) * scale),
             y = (float) ((Mercator.y(mission.latitude, zoom) - top) * scale);
-        paint.setColor(0xFFAB5336);
+        paint.setColor(0xFF27348B);
         canvas.drawCircle(x, y, 16 * scale, paint);
         paint.setColor(Color.WHITE);
         paint.setTextSize(14 * scale);

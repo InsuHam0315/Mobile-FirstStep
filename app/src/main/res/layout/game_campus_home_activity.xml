@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/game_color_surface">
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
+        android:tag="campus_artwork_backdrop" android:src="@drawable/game_reskin_artwork"
+        android:scaleType="centerCrop" android:contentDescription="@null"
+        android:importantForAccessibility="no" />
+    <View android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="@drawable/game_campus_glass_scrim" android:importantForAccessibility="no" />
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/game_campus_home_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
-    android:background="@color/game_color_surface">
+>
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -57,13 +66,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/game_campus_home_facilities" />
-        <LinearLayout
+        <com.example.firststep.game.ui.visual.ArtworkGlassLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginVertical="@dimen/game_reskin_control_space"
+            android:layout_marginTop="@dimen/game_reskin_control_space" android:layout_marginBottom="@dimen/game_reskin_control_space"
             android:orientation="vertical"
-            android:padding="@dimen/game_space_medium"
-            android:background="@drawable/game_reskin_card">
+            android:padding="@dimen/game_space_medium">
             <TextView
                 android:id="@+id/game_campus_home_favorites_title"
                 android:layout_width="match_parent"
@@ -83,20 +91,19 @@
                 android:layout_height="wrap_content"
                 android:textColor="@color/game_color_text"
                 android:textSize="@dimen/game_text_body" />
-        </LinearLayout>
+        </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
         <Button
             android:id="@+id/game_campus_home_guide"
             style="@style/GameActionButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/game_campus_home_guide" />
-        <LinearLayout
+        <com.example.firststep.game.ui.visual.ArtworkGlassLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginVertical="@dimen/game_reskin_control_space"
+            android:layout_marginTop="@dimen/game_reskin_control_space" android:layout_marginBottom="@dimen/game_reskin_control_space"
             android:orientation="vertical"
-            android:padding="@dimen/game_space_medium"
-            android:background="@drawable/game_reskin_tinted_card">
+            android:padding="@dimen/game_space_medium">
             <TextView
                 android:id="@+id/game_campus_progress_state"
                 android:layout_width="match_parent"
@@ -132,7 +139,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/game_authored_entry" />
-        </LinearLayout>
+        </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
         <Button
             android:id="@+id/game_campus_home_back"
             style="@style/GameSecondaryButton"
@@ -141,3 +148,5 @@
             android:text="@string/game_campus_home_back" />
     </LinearLayout>
 </ScrollView>
+
+</FrameLayout>

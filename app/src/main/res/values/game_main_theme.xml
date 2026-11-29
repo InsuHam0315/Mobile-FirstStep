@@ -6,8 +6,13 @@
     <style name="GameMainNavigationButton" parent="GameSecondaryButton">
         <item name="backgroundTint">@color/game_main_nav_background</item>
         <item name="android:textColor">@color/game_main_nav_text</item>
-        <item name="android:drawableTint">@color/game_main_nav_text</item>
+        <item name="android:drawableTint">@color/game_main_nav_icon</item>
         <item name="android:textSize">14sp</item>
         <item name="android:minHeight">64dp</item>
+        <item name="cornerRadius">22dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="rippleColor">#33FFFFFF</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
     </style>
 </resources>

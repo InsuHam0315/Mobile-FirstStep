@@ -67,7 +67,7 @@ public class MainActivity extends AppCompatActivity {
     String[] tabs = {"home", "catalog", "profile"};
     for (int i = 0; i < 3; i++) {
       final String target = tabs[i];
-      TextView t = Ui.text(this, labels[i], 14, target.equals(tab) ? Ui.RUST : Ui.MUTED, true);
+      TextView t = Ui.text(this, labels[i], 14, target.equals(tab) ? Ui.ACCENT : Ui.MUTED, true);
       t.setGravity(android.view.Gravity.CENTER);
       nav.addView(t, new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1));
       t.setOnClickListener(v -> {

@@ -1,7 +1,9 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.example.firststep.game.ui.visual.ArtworkGlassLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/game_main_navigation" android:layout_width="match_parent"
     android:layout_height="wrap_content" android:orientation="horizontal"
-    android:background="@color/game_color_surface" android:paddingVertical="4dp">
+    android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
+    android:layout_marginTop="8dp" android:layout_marginBottom="10dp"
+    android:elevation="10dp" android:padding="6dp">
     <Button android:id="@+id/game_nav_home" style="@style/GameMainNavigationButton"
         android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:drawableTop="@drawable/game_guide_icon_college" android:text="@string/game_main_home" />
@@ -11,4 +13,4 @@
     <Button android:id="@+id/game_nav_my" style="@style/GameMainNavigationButton"
         android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:drawableTop="@drawable/game_guide_icon_people" android:text="@string/game_main_my" />
-</LinearLayout>
+</com.example.firststep.game.ui.visual.ArtworkGlassLayout>
