@@ -54,6 +54,10 @@ public final class StudentTourActivity extends AppCompatActivity {
     return intent(context).putExtra(EXTRA_DEPARTMENT, department);
   }
 
+  public static boolean hasSoftwareDraft(Context context) {
+    return StudentTourDraft.exists(context);
+  }
+
   public static boolean supports(String department) {
     return StudentTourCatalog.supportsDepartment(department);
   }
@@ -105,6 +109,10 @@ public final class StudentTourActivity extends AppCompatActivity {
   protected void onResume() {
     super.onResume();
     resumed = true;
+    if (model != null && !model.ownerStillCurrent()) {
+      finish();
+      return;
+    }
     updateDiscoveryInput();
   }
 
@@ -112,10 +120,16 @@ public final class StudentTourActivity extends AppCompatActivity {
   protected void onPause() {
     resumed = false;
     shakeInput.stop();
+    if (ready) model.persistDraft();
     super.onPause();
   }
 
   private void render() {
+    if (!model.ownerStillCurrent()) {
+      finish();
+      return;
+    }
+    model.persistDraft();
     content.removeAllViews();
     historyStatus = null;
     retrySave = null;
@@ -224,6 +238,7 @@ public final class StudentTourActivity extends AppCompatActivity {
     select(interaction, section.observations, model.observations[model.section],
         "student_tour_observation_", choice -> {
           model.chooseObservation(choice);
+          model.persistDraft();
           updateObservation(note, section);
         });
     styleBody(note);
@@ -295,6 +310,7 @@ public final class StudentTourActivity extends AppCompatActivity {
     message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     select(panel, question.options, model.answers[model.question], "student_tour_answer_", choice -> {
       model.answer(choice);
+      model.persistDraft();
       message.setVisibility(View.GONE);
     });
     boolean last = model.question == model.tour.quiz.size() - 1;

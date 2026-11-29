@@ -43,11 +43,18 @@ public final class StudentTourViewModel extends AndroidViewModel {
   void initialize(String initialDepartment, Bundle saved) {
     if (initialized) return;
     initialized = true;
-    FirebaseIdentityRuntime.get(getApplication()).learningHistory().ifPresent(store -> {
-      String savedOwner = saved == null ? null : saved.getString("history_owner");
+    String savedOwner = saved == null ? null : saved.getString("history_owner");
+    StudentLearningHistory store = FirebaseIdentityRuntime.get(getApplication())
+        .learningHistory().orElse(null);
+    if (store != null) {
       if (saved == null) recording = store.begin();
       else if (savedOwner != null) recording = store.begin(savedOwner);
-    });
+    }
+    // A saved Activity state is scoped to the account that created it.
+    if (saved != null && saved.getString("history_owner") != null && recording == null) {
+      saved = null;
+      initialDepartment = null;
+    }
     history.setValue(recording == null ? History.UNAVAILABLE : History.READY);
     worker.execute(() -> {
       try {
@@ -60,6 +67,10 @@ public final class StudentTourViewModel extends AndroidViewModel {
     });
     pendingDepartment = initialDepartment;
     pendingState = saved;
+    if (saved == null && recording != null
+        && StudentTourCatalog.departmentNameForId("software").equals(initialDepartment)) {
+      pendingState = StudentTourDraft.read(getApplication(), recording.sessionKey());
+    }
   }
 
   private String pendingDepartment;
@@ -75,7 +86,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
     pendingState = null;
     StudentTourCatalog.Tour selected = catalog.byName(name);
     if (selected == null) return;
-    open(selected);
+    resetTour(selected);
     directEntry = saved == null || saved.getBoolean("direct_entry");
     if (saved == null) return;
     submitted = saved.getBoolean("submitted");
@@ -127,6 +138,19 @@ public final class StudentTourViewModel extends AndroidViewModel {
   }
 
   void open(StudentTourCatalog.Tour selected) {
+    Bundle draft = recording != null && "software".equals(selected.id)
+        ? StudentTourDraft.read(getApplication(), recording.sessionKey()) : null;
+    if (draft != null) {
+      pendingState = draft;
+      routeRestored = false;
+      restoreRoute();
+      directEntry = false;
+    } else {
+      resetTour(selected);
+    }
+  }
+
+  private void resetTour(StudentTourCatalog.Tour selected) {
     tour = selected;
     section = 0;
     question = 0;
@@ -185,7 +209,23 @@ public final class StudentTourViewModel extends AndroidViewModel {
     if (page != Page.QUIZ || !tour.hasAllAnswers(answers)) return;
     page = Page.RESULT;
     submitted = true;
+    if ("software".equals(tour.id)) StudentTourDraft.clear(getApplication(), recording);
     recordResult();
+  }
+
+  boolean ownerStillCurrent() {
+    if (recording == null) return true;
+    StudentLearningHistory store = FirebaseIdentityRuntime.get(getApplication())
+        .learningHistory().orElse(null);
+    return store != null && store.begin(recording.sessionKey()) != null;
+  }
+
+  void persistDraft() {
+    if (!routeRestored || tour == null || !"software".equals(tour.id) || submitted
+        || page == Page.RESULT || page == Page.CHOOSER) return;
+    Bundle state = new Bundle();
+    save(state);
+    StudentTourDraft.write(getApplication(), recording, state);
   }
 
   void recordResult() {
