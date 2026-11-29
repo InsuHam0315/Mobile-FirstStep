@@ -119,9 +119,6 @@
                         <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
                             android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold"
                             android:text="@string/student_visit_heading" />
-                        <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" android:layout_marginTop="4dp"
-                            android:text="@string/student_visit_local_note" />
                         <TextView android:id="@+id/student_visit_history" style="@style/GameCampusGlassText"
                             android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"
@@ -129,6 +126,9 @@
                         <Button android:id="@+id/student_visit_map" style="@style/GameCampusProfileAction"
                             android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:text="@string/student_visit_map" android:visibility="gone" />
+                        <Button android:id="@+id/student_visit_retry" style="@style/GameCampusProfileAction"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:text="@string/student_visit_retry" android:visibility="gone" />
                     </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
                     <com.example.firststep.game.ui.visual.ArtworkGlassLayout
                         android:layout_width="match_parent" android:layout_height="wrap_content"

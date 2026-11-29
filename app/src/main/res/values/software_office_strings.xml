@@ -20,7 +20,7 @@
     <string name="software_office_mission_submit">방문 확인</string>
     <string name="software_office_mission_confirmed">소프트웨어학과 사무실 방문 확인</string>
     <string name="software_office_mission_pending">이 기기에 방문 기록을 저장하고 있어요.</string>
-    <string name="software_office_mission_saved">이 기기의 마이페이지에 방문 기록을 저장했어요.</string>
+    <string name="software_office_mission_saved">방문을 기록했어요. 마이페이지에서 계정 동기화 상태를 볼 수 있어요.</string>
     <string name="software_office_mission_unavailable">확인된 계정이 없어 방문 기록을 저장하지 않았어요. 로그인 후 미션을 다시 진행해 주세요.</string>
     <string name="software_office_mission_failed">방문 기록을 저장하지 못했어요. 다시 저장해 주세요.</string>
     <string name="software_office_mission_retry">다시 저장</string>

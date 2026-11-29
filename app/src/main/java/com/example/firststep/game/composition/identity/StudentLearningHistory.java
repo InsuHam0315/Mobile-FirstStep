@@ -10,6 +10,7 @@ import android.os.Looper;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.CollectionReference;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Source;
@@ -35,6 +36,7 @@ import org.json.JSONObject;
 /** Process-owned account history, with a durable outbox and server-confirmed restore. */
 public final class StudentLearningHistory {
   public enum Status { NO_ACCOUNT, LOADING, READY, FAILED }
+  public enum VisitStatus { NO_ACCOUNT, LOADING, FAILED, PENDING, SYNCED, EMPTY }
 
   public static final class Entry {
     public final String tourId, contentVersion;
@@ -67,13 +69,15 @@ public final class StudentLearningHistory {
     public final Status status;
     public final List<Entry> entries;
     public final boolean syncPending;
+    public final VisitStatus softwareOfficeVisitStatus;
     public final long softwareOfficeVisitedAtMillis;
 
     private State(Status status, List<Entry> entries, boolean syncPending,
-        long softwareOfficeVisitedAtMillis) {
+        VisitStatus softwareOfficeVisitStatus, long softwareOfficeVisitedAtMillis) {
       this.status = status;
       this.entries = Collections.unmodifiableList(entries);
       this.syncPending = syncPending;
+      this.softwareOfficeVisitStatus = softwareOfficeVisitStatus;
       this.softwareOfficeVisitedAtMillis = softwareOfficeVisitedAtMillis;
     }
   }
@@ -102,18 +106,16 @@ public final class StudentLearningHistory {
             values.put("visited_at_millis", now);
             storage.getWritableDatabase().insertWithOnConflict("software_office_visit", null,
                 values, SQLiteDatabase.CONFLICT_IGNORE);
-            visitedAt = readSoftwareOfficeVisit(owner);
+            Visit visit = readSoftwareOfficeVisit(owner);
+            visitedAt = visit.atMillis;
+            if (visit.pending) publishVisit(owner, VisitStatus.PENDING, visitedAt);
+            syncVisit(owner);
           }
         } catch (Exception storageFailure) {
-          publishFailure(owner);
+          if (!owner.syncingVisit) visitFailure(owner);
         }
         long recordedAt = visitedAt;
-        main.post(() -> {
-          if (recordedAt > 0 && current(owner)) {
-            update(new State(state.status, state.entries, state.syncPending, recordedAt));
-          }
-          saved.accept(recordedAt > 0 && current(owner));
-        });
+        main.post(() -> saved.accept(recordedAt > 0 && current(owner)));
       });
     }
 
@@ -153,10 +155,23 @@ public final class StudentLearningHistory {
     boolean syncing;
     long retryDelay = 2_000L;
     Runnable retry;
+    boolean syncingVisit;
+    long visitRetryDelay = 2_000L;
+    Runnable visitRetry;
 
     Owner(String uid, String key) {
       this.uid = uid;
       this.key = key;
+    }
+  }
+
+  private static final class Visit {
+    final long atMillis;
+    final boolean pending;
+
+    Visit(long atMillis, boolean pending) {
+      this.atMillis = atMillis;
+      this.pending = pending;
     }
   }
 
@@ -200,16 +215,21 @@ public final class StudentLearningHistory {
     this.db = db;
     this.projectId = projectId;
     this.authorized = authorized;
-    storage = new SQLiteOpenHelper(context, databaseName, null, 2) {
+    storage = new SQLiteOpenHelper(context, databaseName, null, 3) {
       @Override public void onCreate(SQLiteDatabase database) {
         database.execSQL("CREATE TABLE history (owner TEXT PRIMARY KEY NOT NULL, rows TEXT NOT NULL)");
         createSoftwareOfficeVisitTable(database);
       }
 
       @Override public void onUpgrade(SQLiteDatabase database, int oldVersion, int newVersion) {
-        if (oldVersion != 1 || newVersion != 2)
+        if ((oldVersion != 1 && oldVersion != 2) || newVersion != 3)
           throw new IllegalStateException("No learning history database migration");
-        createSoftwareOfficeVisitTable(database);
+        if (oldVersion == 1) {
+          createSoftwareOfficeVisitTable(database);
+        } else {
+          database.execSQL("ALTER TABLE software_office_visit "
+              + "ADD COLUMN pending INTEGER NOT NULL DEFAULT 1");
+        }
       }
     };
     auth.addAuthStateListener(ignored -> {
@@ -258,6 +278,7 @@ public final class StudentLearningHistory {
       } catch (Exception failure) {
         publishFailure(captured);
       }
+      syncVisit(captured);
     });
   }
 
@@ -381,7 +402,8 @@ public final class StudentLearningHistory {
   }
 
   private static State emptyState(Status status) {
-    return new State(status, Collections.emptyList(), false, 0);
+    VisitStatus visitStatus = status == Status.NO_ACCOUNT ? VisitStatus.NO_ACCOUNT : VisitStatus.LOADING;
+    return new State(status, Collections.emptyList(), false, visitStatus, 0);
   }
 
   private void publish(Owner captured, Status status, Map<String, Row> rows) {
@@ -393,20 +415,11 @@ public final class StudentLearningHistory {
     }
     entries.sort(Comparator.comparingLong((Entry entry) -> entry.completedAtMillis).reversed()
         .thenComparing(entry -> entry.tourId));
-    long visit;
-    try {
-      visit = readSoftwareOfficeVisit(captured);
-    } catch (Exception storageFailure) {
-      visit = 0;
-      status = Status.FAILED;
-    }
-    long visitedAt = visit;
-    Status publishedStatus = status;
     boolean syncPending = pending;
     main.post(() -> {
       if (current(captured)) {
-        update(new State(publishedStatus, entries, syncPending,
-            visitedAt > 0 ? visitedAt : state.softwareOfficeVisitedAtMillis));
+        update(new State(status, entries, syncPending, state.softwareOfficeVisitStatus,
+            state.softwareOfficeVisitedAtMillis));
       }
     });
   }
@@ -421,14 +434,148 @@ public final class StudentLearningHistory {
 
   private static void createSoftwareOfficeVisitTable(SQLiteDatabase database) {
     database.execSQL("CREATE TABLE software_office_visit "
-        + "(owner TEXT PRIMARY KEY NOT NULL, visited_at_millis INTEGER NOT NULL)");
+        + "(owner TEXT PRIMARY KEY NOT NULL, visited_at_millis INTEGER NOT NULL, "
+        + "pending INTEGER NOT NULL DEFAULT 1)");
   }
 
-  private long readSoftwareOfficeVisit(Owner captured) {
+  private Visit readSoftwareOfficeVisit(Owner captured) {
     try (Cursor cursor = storage.getReadableDatabase().query("software_office_visit",
-        new String[]{"visited_at_millis"}, "owner = ?", new String[]{captured.key}, null, null, null)) {
-      return cursor.moveToFirst() ? cursor.getLong(0) : 0;
+        new String[]{"visited_at_millis", "pending"}, "owner = ?", new String[]{captured.key},
+        null, null, null)) {
+      return cursor.moveToFirst() ? new Visit(cursor.getLong(0), cursor.getInt(1) != 0)
+          : new Visit(0, false);
     }
+  }
+
+  private DocumentReference visitDocument(Owner captured) {
+    return db.collection("users").document(captured.uid).collection("fieldVisits")
+        .document("software-office");
+  }
+
+  private void syncVisit(Owner captured) {
+    if (!current(captured) || captured.syncingVisit) return;
+    if (captured.visitRetry != null) main.removeCallbacks(captured.visitRetry);
+    captured.syncingVisit = true;
+    try {
+      Visit visit = readSoftwareOfficeVisit(captured);
+      DocumentReference ref = visitDocument(captured);
+      if (visit.pending) {
+        publishVisit(captured, VisitStatus.PENDING, visit.atMillis);
+        uploadVisit(captured, ref, visit.atMillis);
+      } else {
+        if (visit.atMillis > 0) publishVisit(captured, VisitStatus.LOADING, visit.atMillis);
+        restoreVisit(captured, ref);
+      }
+    } catch (Exception failure) {
+      visitFailure(captured);
+    }
+  }
+
+  private void restoreVisit(Owner captured, DocumentReference ref) {
+    ref.get(Source.SERVER).addOnCompleteListener(worker, task -> {
+      if (!current(captured)) return;
+      if (!task.isSuccessful()) {
+        visitFailure(captured);
+        return;
+      }
+      try {
+        DocumentSnapshot snapshot = task.getResult();
+        if (snapshot.getMetadata().hasPendingWrites()) {
+          throw new IllegalStateException("Office visit server acknowledgement pending");
+        }
+        long remoteAt = decodeVisit(snapshot);
+        // A course can finish while the get is in flight.
+        Visit local = readSoftwareOfficeVisit(captured);
+        if (local.atMillis > 0 && (remoteAt == 0 || local.atMillis < remoteAt)) {
+          uploadVisit(captured, ref, local.atMillis);
+        } else {
+          finishVisitSync(captured, remoteAt);
+        }
+      } catch (Exception failure) {
+        visitFailure(captured);
+      }
+    });
+  }
+
+  private void uploadVisit(Owner captured, DocumentReference ref, long localAt) {
+    db.runTransaction(transaction -> {
+      requireVisitOwner(captured);
+      long remoteAt = decodeVisit(transaction.get(ref));
+      requireVisitOwner(captured);
+      if (remoteAt > 0 && remoteAt <= localAt) return remoteAt;
+      Map<String, Object> fields = new HashMap<>();
+      fields.put("schemaVersion", 1);
+      fields.put("visitedAtMillis", localAt);
+      transaction.set(ref, fields);
+      return localAt;
+    }).addOnCompleteListener(worker, task -> {
+      if (!current(captured)) return;
+      if (!task.isSuccessful()) {
+        visitFailure(captured);
+        return;
+      }
+      try {
+        finishVisitSync(captured, task.getResult());
+      } catch (Exception failure) {
+        visitFailure(captured);
+      }
+    });
+  }
+
+  private void requireVisitOwner(Owner captured) {
+    if (!current(captured)) throw new IllegalStateException("Office visit owner changed");
+  }
+
+  private static long decodeVisit(DocumentSnapshot snapshot) {
+    if (!snapshot.exists()) return 0;
+    Map<String, Object> fields = snapshot.getData();
+    if (fields == null || fields.size() != 2 || integer(fields.get("schemaVersion")) != 1) {
+      throw new IllegalArgumentException("Invalid office visit schema");
+    }
+    long atMillis = integer(fields.get("visitedAtMillis"));
+    if (atMillis <= 0 || atMillis > MAX_DATE) {
+      throw new IllegalArgumentException("Invalid office visit date");
+    }
+    return atMillis;
+  }
+
+  private void finishVisitSync(Owner captured, long atMillis) {
+    if (atMillis > 0) {
+      ContentValues values = new ContentValues();
+      values.put("owner", captured.key);
+      values.put("visited_at_millis", atMillis);
+      values.put("pending", 0);
+      storage.getWritableDatabase().replaceOrThrow("software_office_visit", null, values);
+    }
+    captured.syncingVisit = false;
+    captured.visitRetryDelay = 2_000L;
+    publishVisit(captured, atMillis > 0 ? VisitStatus.SYNCED : VisitStatus.EMPTY, atMillis);
+  }
+
+  private void visitFailure(Owner captured) {
+    captured.syncingVisit = false;
+    if (!current(captured)) return;
+    try {
+      Visit local = readSoftwareOfficeVisit(captured);
+      publishVisit(captured, local.pending ? VisitStatus.PENDING : VisitStatus.FAILED, local.atMillis);
+    } catch (Exception storageFailure) {
+      publishVisit(captured, VisitStatus.FAILED, 0);
+    }
+    if (captured.visitRetry != null) main.removeCallbacks(captured.visitRetry);
+    long delay = captured.visitRetryDelay;
+    captured.visitRetryDelay = Math.min(delay * 2, 60_000L);
+    captured.visitRetry = () -> worker.execute(() -> syncVisit(captured));
+    main.postDelayed(captured.visitRetry, delay);
+  }
+
+  private void publishVisit(Owner captured, VisitStatus status, long atMillis) {
+    main.post(() -> {
+      if (current(captured)) {
+        if (status == VisitStatus.LOADING && state.softwareOfficeVisitStatus != VisitStatus.LOADING)
+          return;
+        update(new State(state.status, state.entries, state.syncPending, status, atMillis));
+      }
+    });
   }
 
   private Map<String, Row> read(Owner captured) throws Exception {

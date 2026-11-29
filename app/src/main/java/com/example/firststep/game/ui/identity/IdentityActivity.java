@@ -225,6 +225,7 @@ public final class IdentityActivity extends SessionActivity {
     model.runtime.learningHistory().ifPresent(history -> {
       stopHistory = history.observe(this::renderHistory);
       history.refresh();
+      findViewById(R.id.student_visit_retry).setOnClickListener(v -> history.refresh());
       findViewById(R.id.student_record_refresh).setOnClickListener(v -> history.refresh());
     });
     findViewById(R.id.game_identity_host).setVisibility(View.VISIBLE);
@@ -256,7 +257,12 @@ public final class IdentityActivity extends SessionActivity {
     super.onSaveInstanceState(state);
   }
 
-  private void selectMyPage() { entered = true; tab = MY; render(model.controller.state()); }
+  private void selectMyPage() {
+    entered = true;
+    tab = MY;
+    render(model.controller.state());
+    model.runtime.learningHistory().ifPresent(StudentLearningHistory::refresh);
+  }
 
   private void signIn(boolean reselect) {
     if (!resumed || model.controller.state().getStage() == SessionState.Stage.AUTH_BUSY) return;
@@ -544,22 +550,34 @@ public final class IdentityActivity extends SessionActivity {
   private void resetVisitHistory(int message) {
     ((TextView) findViewById(R.id.student_visit_history)).setText(message);
     visible(R.id.student_visit_map, false);
+    visible(R.id.student_visit_retry, false);
   }
 
   private void renderHistory(StudentLearningHistory.State state) {
     boolean signedIn = model.controller.state().getUid() != null;
-    long visitedAt = signedIn && state.status != StudentLearningHistory.Status.NO_ACCOUNT
-        ? state.softwareOfficeVisitedAtMillis : 0L;
-    if (visitedAt > 0L) {
-      String date = android.text.format.DateFormat.getDateFormat(this).format(new java.util.Date(visitedAt));
-      ((TextView) findViewById(R.id.student_visit_history)).setText(
-          getString(R.string.student_visit_row, date));
-      visible(R.id.student_visit_map, true);
-    } else {
-      resetVisitHistory(!signedIn ? R.string.student_visit_guest
-          : state.status == StudentLearningHistory.Status.LOADING ? R.string.student_visit_loading
-          : R.string.student_visit_empty);
+    StudentLearningHistory.VisitStatus visit = signedIn ? state.softwareOfficeVisitStatus
+        : StudentLearningHistory.VisitStatus.NO_ACCOUNT;
+    boolean hasVisit = visit != StudentLearningHistory.VisitStatus.NO_ACCOUNT
+        && state.softwareOfficeVisitedAtMillis > 0;
+    int visitMessage;
+    switch (visit) {
+      case SYNCED: visitMessage = R.string.student_visit_synced; break;
+      case PENDING: visitMessage = R.string.student_visit_pending; break;
+      case FAILED: visitMessage = hasVisit ? R.string.student_visit_cached : R.string.student_visit_offline; break;
+      case LOADING: visitMessage = R.string.student_visit_loading; break;
+      case EMPTY: visitMessage = R.string.student_visit_empty; break;
+      default: visitMessage = R.string.student_visit_guest;
     }
+    String visitText = getString(visitMessage);
+    if (hasVisit) {
+      String date = android.text.format.DateFormat.getDateFormat(this)
+          .format(new java.util.Date(state.softwareOfficeVisitedAtMillis));
+      visitText = getString(R.string.student_visit_row, date) + "\n" + visitText;
+    }
+    ((TextView) findViewById(R.id.student_visit_history)).setText(visitText);
+    visible(R.id.student_visit_map, hasVisit);
+    visible(R.id.student_visit_retry, visit == StudentLearningHistory.VisitStatus.FAILED
+        || visit == StudentLearningHistory.VisitStatus.PENDING);
     TextView text = findViewById(R.id.student_tour_history);
     StringBuilder lines = new StringBuilder();
     int message;
