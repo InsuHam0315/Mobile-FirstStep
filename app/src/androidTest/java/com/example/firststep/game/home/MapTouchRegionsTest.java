@@ -111,7 +111,10 @@ public class MapTouchRegionsTest {
       Rect credit=map.attributionBoundsForTest();if(!credit.isEmpty())visible.bottom=credit.top;
       point[0]=visible.exactCenterX();point[1]=visible.exactCenterY();});return point;}
     void marker(float x,float y){screen.onActivity(a->{
-      double size=256.0*(1<<16),wx=size/2+(x-map.getWidth()/2.0)/density,wy=size/2+(y-map.getHeight()/2.0)/density;
+      android.os.Bundle viewport = map.saveViewport();
+      double size = 256.0 * (1 << viewport.getInt("zoom"));
+      double wx = viewport.getDouble("center_x") + (x - map.getWidth() / 2.0) / density;
+      double wy = viewport.getDouble("center_y") + (y - map.getHeight() / 2.0) / density;
       double lon=wx/size*360-180,lat=Math.toDegrees(Math.atan(Math.sinh(Math.PI*(1-2*wy/size))));
       Mission m=new Mission("synthetic-touch-only","합성 시험 마커","실제 학교 위치 아님","fixture","","","",
           Collections.emptyList(),Collections.emptyList(),"",1,true,lat,lon);

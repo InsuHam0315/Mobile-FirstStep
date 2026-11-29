@@ -6,7 +6,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.example.firststep.BuildConfig;
@@ -18,7 +18,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Transient preview. Rendering and speech callbacks never advance the narration. */
-public final class NarrationActivity extends AppCompatActivity {
+public final class NarrationActivity extends SessionActivity {
   private static final String KOREAN_ACTION = "com.example.firststep.narration.KOREAN";
 
   public static Intent koreanIntent(Context context) {

@@ -5,7 +5,7 @@ import android.content.pm.PackageManager;
 import android.os.*;
 import android.view.View;
 import android.widget.*;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import com.example.firststep.BuildConfig;
 import com.example.firststep.R;
 import com.example.firststep.game.composition.integration.*;
@@ -18,7 +18,7 @@ import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-public final class IntroQuizActivity extends AppCompatActivity {
+public final class IntroQuizActivity extends SessionActivity {
   public static final String BUILDING = "digital_information_software";
   private final Handler handler = new Handler(Looper.getMainLooper());
   private IntroQuizController controller;

@@ -15,7 +15,7 @@ import android.speech.tts.TextToSpeech;
 import android.view.MotionEvent;
 import android.widget.*;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.camera.core.*;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
@@ -24,7 +24,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 import java.io.File;
 import java.util.Locale;
 
-public class MissionActivity extends AppCompatActivity implements SensorEventListener {
+public class MissionActivity extends SessionActivity implements SensorEventListener {
   private static final int AR = 410, CAMERA = 411, SPEECH = 412, LOCATION = 413;
   private com.example.firststep.location.LocationController locationController;
   private final com.example.firststep.location.ArrivalPolicy arrivalPolicy =

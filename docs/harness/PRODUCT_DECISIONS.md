@@ -63,3 +63,7 @@ The user explicitly requested questions before implementation when product inten
 ## Google and Kakao entry (2026-11-29)
 
 The launcher now requires a choice of Google or Kakao. The user requested removal of the guest entry button. Existing student profiles and history remain scoped to their Firebase UID. This authorizes the Kakao implementation on its own branch. Enabling Identity Platform and configuring the Kakao application's OAuth credentials are separate operator steps.
+
+## Software-first student experience (2026-11-29)
+
+The user selected four primary destinations in this order: Home, Map, Explore and My. Map is a standalone campus utility available without selecting a department or starting a tour. Home surfaces the student's department and useful shortcuts. Explore owns the course picker and continuation, and My owns profile changes and account management. Complete and verify the software experience before extending its structure to other departments with their own source-backed details. Field arrival still requires a surveyed entrance and radius.

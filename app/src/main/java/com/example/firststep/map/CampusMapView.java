@@ -3,6 +3,7 @@ package com.example.firststep.map;
 import android.content.Context;
 import android.graphics.*;
 import android.location.Location;
+import android.os.Bundle;
 import android.util.AttributeSet;
 import android.view.*;
 import com.example.firststep.data.Mission;
@@ -32,8 +33,11 @@ public final class CampusMapView extends View {
   private final TileStore store;
   private Listener listener;
   private List<Mission> missions = Collections.emptyList();
-  private int zoom = 16;
-  private double cx = Mercator.x(126.6802365, 16), cy = Mercator.y(35.9456011, 16);
+  private static final int CAMPUS_ZOOM = 17;
+  private static final double CAMPUS_LATITUDE = 35.9456011;
+  private static final double CAMPUS_LONGITUDE = 126.6802365;
+  private int zoom = CAMPUS_ZOOM;
+  private double cx = Mercator.x(CAMPUS_LONGITUDE, zoom), cy = Mercator.y(CAMPUS_LATITUDE, zoom);
   private Location current;
   private float previousX, previousY, downX, downY;
   private boolean moved, mapGesture, selectableGesture;
@@ -51,7 +55,7 @@ public final class CampusMapView extends View {
                 listener.status(
                     failed
                         ? "일부 지도를 불러오지 못했어요. 네트워크를 확인하고 다시 불러오기를 눌러 주세요."
-                        : "지도 데이터: OpenStreetMap · 검증된 미션만 지점으로 표시합니다.");
+                        : "지도 데이터: OpenStreetMap");
             });
     setContentDescription("군산대학교 주변 지도. 드래그로 이동하고 확대·축소 버튼을 사용할 수 있습니다.");
   }
@@ -63,12 +67,28 @@ public final class CampusMapView extends View {
   }
 
   public void campus() {
-    center(35.9456011, 126.6802365);
+    zoom = CAMPUS_ZOOM;
+    center(CAMPUS_LATITUDE, CAMPUS_LONGITUDE);
   }
 
   public void center(double lat, double lon) {
     cx = Mercator.x(lon, zoom);
     cy = Mercator.y(lat, zoom);
+    invalidate();
+  }
+
+  public Bundle saveViewport() {
+    Bundle viewport = new Bundle();
+    viewport.putInt("zoom", zoom);
+    viewport.putDouble("center_x", cx);
+    viewport.putDouble("center_y", cy);
+    return viewport;
+  }
+
+  public void restoreViewport(Bundle viewport) {
+    zoom = viewport.getInt("zoom");
+    cx = viewport.getDouble("center_x");
+    cy = viewport.getDouble("center_y");
     invalidate();
   }
 

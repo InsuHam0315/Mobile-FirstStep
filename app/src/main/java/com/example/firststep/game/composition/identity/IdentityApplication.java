@@ -4,9 +4,16 @@ import android.app.Application;
 
 /** Registers the named app before a Firebase browser redirect can start a fresh process. */
 public final class IdentityApplication extends Application {
+  private AndroidSessionInactivity inactivity;
+
+  AndroidSessionInactivity inactivity() {
+    return inactivity;
+  }
+
   @Override
   public void onCreate() {
     super.onCreate();
+    inactivity = new AndroidSessionInactivity(this);
     try {
       // Leave FirebaseAuth lazy so it can recover the result after the redirect Activity stores it.
       FirebaseIdentityRuntime.initializeNamedApp(this);

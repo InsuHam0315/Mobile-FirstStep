@@ -4,7 +4,7 @@
     <string name="game_main_cancel_login">로그인 취소</string>
     <string name="game_main_kakao">카카오 로그인</string>
     <string name="game_main_kakao_unavailable">카카오 로그인을 사용할 수 없어요. Google 로그인을 이용해 주세요.</string>
-    <string name="game_main_optional">로그인 후 캠퍼스를 둘러볼 수 있어요.</string>
+    <string name="game_main_optional">15분 동안 사용하지 않거나 최근 앱에서 첫발자국을 닫으면 다시 로그인해 주세요.</string>
     <string name="game_main_home">홈</string>
     <string name="game_main_map">지도</string>
     <string name="game_main_my">마이페이지</string>
@@ -38,4 +38,28 @@
     <string name="student_record_pending">기기에 저장했어요. 계정 동기화를 기다리는 중이에요.</string>
     <string name="student_record_done">학과별 첫 완료 기록</string>
     <string name="student_record_row">%1$s · 퀴즈 %2$d/%3$d</string>
+    <string name="student_home_default_title">국립군산대학교 첫발자국</string>
+    <string name="student_home_search">건물·강의실 검색</string>
+    <string name="student_home_campus_life">캠퍼스 생활</string>
+    <string name="student_home_canteen">학생식당 식단</string>
+    <string name="student_home_bus">통학버스 시간표</string>
+    <string name="student_home_calendar">학부 학사일정</string>
+    <string name="student_home_link_unavailable">학교 홈페이지를 열 수 없어요.</string>
+    <string name="student_home_personal">나의 캠퍼스</string>
+    <string name="student_home_department_info">%1$s 안내 보기</string>
+    <string name="student_explore_department_info">학과 소개</string>
+    <string name="student_explore_learning">온라인 탐방 시작</string>
+    <string name="student_explore_resources">학과 자료</string>
+    <string name="student_explore_destination">디지털정보관 현장 방문</string>
+    <string name="student_explore_not_selected">선택한 학과가 없어요.</string>
+    <string name="student_explore_unavailable">%1$s 탐방은 준비 중이에요.</string>
+    <string name="student_home_office">학과 사무실 위치 보기</string>
+    <string name="student_home_software_tour">강린과 소프트웨어학과 탐방</string>
+    <string name="student_home_resume_tour">소프트웨어학과 탐방 이어하기</string>
+    <string name="student_home_saved_one">저장한 시설 · %1$s</string>
+    <string name="student_home_saved_many">저장한 시설 · %1$s 외 %2$d곳</string>
+    <string name="student_nav_tour">탐방</string>
+    <string name="student_nav_my">마이</string>
+    <string name="student_explore_intro">선택한 학과의 소개와 탐방 자료를 확인하세요.</string>
+    <string name="student_explore_catalog">전체 전공 보기</string>
 </resources>

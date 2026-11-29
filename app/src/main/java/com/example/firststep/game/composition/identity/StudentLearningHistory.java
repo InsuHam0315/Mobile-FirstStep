@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import org.json.JSONObject;
 
 /** Process-owned account history, with a durable outbox and server-confirmed restore. */
@@ -141,6 +142,7 @@ public final class StudentLearningHistory {
   private final FirebaseAuth auth;
   private final FirebaseFirestore db;
   private final String projectId;
+  private final Predicate<String> authorized;
   private final SQLiteOpenHelper storage;
   private final Handler main = new Handler(Looper.getMainLooper());
   private final Executor worker = Executors.newSingleThreadExecutor();
@@ -148,15 +150,22 @@ public final class StudentLearningHistory {
   private volatile Owner owner;
   private State state = new State(Status.NO_ACCOUNT, Collections.emptyList(), false);
 
-  StudentLearningHistory(Context context, FirebaseAuth auth, FirebaseFirestore db, String projectId) {
-    this(context, auth, db, projectId, "firststep-student-learning-history.db");
+  StudentLearningHistory(Context context, FirebaseAuth auth, FirebaseFirestore db, String projectId,
+      Predicate<String> authorized) {
+    this(context, auth, db, projectId, "firststep-student-learning-history.db", authorized);
   }
 
   StudentLearningHistory(Context context, FirebaseAuth auth, FirebaseFirestore db, String projectId,
       String databaseName) {
+    this(context, auth, db, projectId, databaseName, uid -> true);
+  }
+
+  private StudentLearningHistory(Context context, FirebaseAuth auth, FirebaseFirestore db, String projectId,
+      String databaseName, Predicate<String> authorized) {
     this.auth = auth;
     this.db = db;
     this.projectId = projectId;
+    this.authorized = authorized;
     storage = new SQLiteOpenHelper(context, databaseName, null, 1) {
       @Override public void onCreate(SQLiteDatabase database) {
         database.execSQL("CREATE TABLE history (owner TEXT PRIMARY KEY NOT NULL, rows TEXT NOT NULL)");
@@ -217,7 +226,7 @@ public final class StudentLearningHistory {
 
   private boolean isSupportedOwner(String uid) {
     FirebaseUser user = auth.getCurrentUser();
-    return SupportedIdentityProviders.isSupported(user) && user.getUid().equals(uid);
+    return authorized.test(uid) && SupportedIdentityProviders.isSupported(user) && user.getUid().equals(uid);
   }
 
   private boolean current(Owner captured) {

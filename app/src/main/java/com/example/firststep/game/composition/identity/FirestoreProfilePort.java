@@ -3,8 +3,10 @@ package com.example.firststep.game.composition.identity;
 import com.example.firststep.game.auth.*;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.*;
 import java.util.*;
+import java.util.function.Function;
 
 /** Only server reads/transactions; never a cached-profile completion or queued offline write. */
 public final class FirestoreProfilePort implements ProfilePort, AutoCloseable {
@@ -16,6 +18,7 @@ public final class FirestoreProfilePort implements ProfilePort, AutoCloseable {
 
   private final FirebaseFirestore db;
   private final FirebaseAuth auth;
+  private final Function<String, Object> authorization;
   private static final Set<String> FIELDS =
       new HashSet<>(
           Arrays.asList(
@@ -28,21 +31,30 @@ public final class FirestoreProfilePort implements ProfilePort, AutoCloseable {
               "updatedAt"));
 
   public FirestoreProfilePort(FirebaseFirestore db, FirebaseAuth auth) {
-    this.db = db;
-    this.auth = auth;
+    this(db, auth, uid -> auth);
   }
 
-  private boolean owns(String uid) {
+  FirestoreProfilePort(FirebaseFirestore db, FirebaseAuth auth, Function<String, Object> authorization) {
+    this.db = db;
+    this.auth = auth;
+    this.authorization = authorization;
+  }
+
+  private boolean owns(String uid, Object grant) {
+    FirebaseUser user = auth.getCurrentUser();
     return !closed
         && uid != null
         && !uid.isEmpty()
         && !uid.contains("/")
-        && auth.getCurrentUser() != null
-        && uid.equals(auth.getCurrentUser().getUid());
+        && grant != null
+        && grant == authorization.apply(uid)
+        && user != null
+        && uid.equals(user.getUid());
   }
 
   public void load(String uid, ProfileCallback cb) {
-    if (!owns(uid)) {
+    Object grant = authorization.apply(uid);
+    if (!owns(uid, grant)) {
       cb.onResult(null, Source.SERVER, Failure.CANCELED);
       return;
     }
@@ -51,7 +63,7 @@ public final class FirestoreProfilePort implements ProfilePort, AutoCloseable {
         .get(com.google.firebase.firestore.Source.SERVER)
         .addOnCompleteListener(
             task -> {
-              if (!owns(uid)) {
+              if (!owns(uid, grant)) {
                 cb.onResult(null, Source.SERVER, Failure.CANCELED);
                 return;
               }
@@ -73,7 +85,8 @@ public final class FirestoreProfilePort implements ProfilePort, AutoCloseable {
   }
 
   public void save(String uid, Profile profile, AuthPort.Completion cb) {
-    if (!owns(uid)) {
+    Object grant = authorization.apply(uid);
+    if (!owns(uid, grant)) {
       cb.onResult(Failure.CANCELED);
       return;
     }
@@ -85,11 +98,14 @@ public final class FirestoreProfilePort implements ProfilePort, AutoCloseable {
     db.runTransaction(
             new TransactionOptions.Builder().setMaxAttempts(1).build(),
             tx -> {
-              if (!owns(uid))
+              if (!owns(uid, grant))
                 throw new FirebaseFirestoreException(
                     "Session changed", FirebaseFirestoreException.Code.ABORTED);
               DocumentSnapshot old = tx.get(ref);
               parse(old, uid); // Reject malformed existing records before preserving metadata.
+              if (!owns(uid, grant))
+                throw new FirebaseFirestoreException(
+                    "Session changed", FirebaseFirestoreException.Code.ABORTED);
               Map<String, Object> data = new HashMap<>();
               data.put("schemaVersion", 1);
               data.put("uid", uid);
@@ -105,7 +121,7 @@ public final class FirestoreProfilePort implements ProfilePort, AutoCloseable {
             })
         .addOnCompleteListener(
             task -> {
-              if (!owns(uid)) {
+              if (!owns(uid, grant)) {
                 cb.onResult(Failure.CANCELED);
                 return;
               }

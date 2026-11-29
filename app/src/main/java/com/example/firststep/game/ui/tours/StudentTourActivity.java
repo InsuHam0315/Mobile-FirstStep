@@ -17,7 +17,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.appcompat.widget.AppCompatRadioButton;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.OneShotPreDrawListener;
@@ -25,6 +25,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.firststep.R;
+import com.example.firststep.RouteMapActivity;
+import com.example.firststep.map.CampusBuildingDirectory;
 import com.example.firststep.game.content.StudentTourCatalog;
 import com.example.firststep.game.ui.guide.GuideActivity;
 import com.example.firststep.game.ui.visual.ArtworkGlassLayout;
@@ -32,9 +34,12 @@ import com.google.android.material.button.MaterialButton;
 import java.util.List;
 import java.util.function.IntConsumer;
 
-public final class StudentTourActivity extends AppCompatActivity {
+public final class StudentTourActivity extends SessionActivity {
   private static final String EXTRA_DEPARTMENT = "student_tour_department";
+  private static final String EXTRA_SCREEN = "student_tour_screen";
   private static final String KOREAN_GUIDE_ACTION = "com.example.firststep.guide.KOREAN";
+  private enum Screen { OVERVIEW, DESTINATION, RESOURCES, LEARNING }
+  private Screen screen;
   private StudentTourViewModel model;
   private ScrollView scroll;
   private LinearLayout content;
@@ -54,6 +59,49 @@ public final class StudentTourActivity extends AppCompatActivity {
     return intent(context).putExtra(EXTRA_DEPARTMENT, department);
   }
 
+  public static Intent destinationIntent(Context context) {
+    return destinationIntent(context, null);
+  }
+
+  public static Intent destinationIntent(Context context, String department) {
+    Intent map = destinationMap(context, department);
+    return map == null ? screenIntent(context, department, Screen.DESTINATION) : map;
+  }
+
+  private static Intent destinationMap(Context context, String department) {
+    if (StudentTourCatalog.departmentNameForId("software").equals(department)) {
+      return RouteMapActivity.digitalInformationHallIntent(context);
+    }
+    if (StudentTourCatalog.departmentNameForId("korean").equals(department)) {
+      return RouteMapActivity.humanitiesOfficeIntent(context);
+    }
+    return null;
+  }
+
+  public static Intent resourcesIntent(Context context) {
+    return resourcesIntent(context, null);
+  }
+
+  public static Intent resourcesIntent(Context context, String department) {
+    return screenIntent(context, department, Screen.RESOURCES);
+  }
+
+  public static Intent learningIntent(Context context) {
+    return learningIntent(context, null);
+  }
+
+  public static Intent learningIntent(Context context, String department) {
+    return screenIntent(context, department, Screen.LEARNING);
+  }
+
+  private static Intent screenIntent(Context context, String department, Screen screen) {
+    return intent(context, department).putExtra(EXTRA_SCREEN, screen.name());
+  }
+
+  public static boolean hasSoftwareDraft(Context context) {
+    return StudentTourDraft.exists(context);
+  }
+
   public static boolean supports(String department) {
     return StudentTourCatalog.supportsDepartment(department);
   }
@@ -61,6 +109,8 @@ public final class StudentTourActivity extends AppCompatActivity {
   @Override
   protected void onCreate(Bundle saved) {
     super.onCreate(saved);
+    String requestedScreen = getIntent().getStringExtra(EXTRA_SCREEN);
+    screen = requestedScreen == null ? Screen.OVERVIEW : Screen.valueOf(requestedScreen);
     setContentView(R.layout.game_student_tour_activity);
     shakeInput = new TourShakeInput(this, this::revealKangrin);
     content = findViewById(R.id.game_student_tour_content);
@@ -79,7 +129,7 @@ public final class StudentTourActivity extends AppCompatActivity {
     });
     hero(getString(R.string.student_tour_title), getString(R.string.student_tour_loading), false);
     model = new ViewModelProvider(this).get(StudentTourViewModel.class);
-    model.initialize(getIntent().getStringExtra(EXTRA_DEPARTMENT), saved);
+    model.initialize(getIntent().getStringExtra(EXTRA_DEPARTMENT), saved, screen == Screen.LEARNING);
     model.loaded.observe(this, loaded -> {
       if (!loaded) {
         content.removeAllViews();
@@ -105,6 +155,10 @@ public final class StudentTourActivity extends AppCompatActivity {
   protected void onResume() {
     super.onResume();
     resumed = true;
+    if (model != null && !model.ownerStillCurrent()) {
+      finish();
+      return;
+    }
     updateDiscoveryInput();
   }
 
@@ -112,17 +166,30 @@ public final class StudentTourActivity extends AppCompatActivity {
   protected void onPause() {
     resumed = false;
     shakeInput.stop();
+    if (ready) model.persistDraft();
     super.onPause();
   }
 
   private void render() {
+    if (!model.ownerStillCurrent()) {
+      finish();
+      return;
+    }
+    model.persistDraft();
     content.removeAllViews();
     historyStatus = null;
     retrySave = null;
     discoveryInstructions = null;
     switch (model.page) {
       case CHOOSER: chooser(); break;
-      case INTRO: intro(); break;
+      case INTRO:
+        switch (screen) {
+          case OVERVIEW: overview(); break;
+          case DESTINATION: destination(); break;
+          case RESOURCES: resources(); break;
+          case LEARNING: intro(); break;
+        }
+        break;
       case KANGRIN: kangrin(); break;
       case DISCOVERY: discovery(); break;
       case DESK: desk(); break;
@@ -136,10 +203,21 @@ public final class StudentTourActivity extends AppCompatActivity {
   }
 
   private void chooser() {
-    hero(getString(R.string.student_tour_title), getString(R.string.student_tour_picker_intro), false);
+    int title = R.string.student_tour_title;
+    if (screen == Screen.LEARNING) title = R.string.student_tour_learning;
+    if (screen == Screen.DESTINATION) title = R.string.student_tour_visit_title;
+    if (screen == Screen.RESOURCES) title = R.string.student_tour_source_title;
+    hero(getString(title), getString(R.string.student_tour_picker_intro), false);
     LinearLayout list = card(content);
     for (StudentTourCatalog.Tour candidate : model.catalog.tours) {
       button(list, candidate.name, false, () -> {
+        if (screen == Screen.DESTINATION) {
+          Intent map = destinationMap(this, candidate.name);
+          if (map != null) {
+            startActivity(map);
+            return;
+          }
+        }
         model.open(candidate);
         render();
       }).setTag("student_tour_department_" + candidate.id);
@@ -147,30 +225,116 @@ public final class StudentTourActivity extends AppCompatActivity {
     button(content, R.string.student_tour_close, false, this::finish);
   }
 
+  private void overview() {
+    hero(model.tour.name, model.tour.intro, false);
+    if (!model.tour.sections.isEmpty()) {
+      StudentTourCatalog.Section first = model.tour.sections.get(0);
+      LinearLayout introduction = card(content);
+      heading(introduction, first.title);
+      body(introduction, first.body);
+    }
+    videoLink();
+    button(content, R.string.student_tour_visit, true,
+        () -> startActivity(destinationIntent(this, model.tour.name)));
+    button(content, R.string.student_tour_resources, false,
+        () -> startActivity(resourcesIntent(this, model.tour.name)));
+    button(content, R.string.student_tour_learning, false,
+        () -> startActivity(learningIntent(this, model.tour.name)));
+    button(content, R.string.student_tour_previous, false, this::back);
+  }
+
+  private void destination() {
+    hero(model.tour.name, getString(R.string.student_tour_visit_title), false);
+    officeDetails();
+    body(content, getString(R.string.student_tour_no_destination_map));
+    button(content, R.string.student_tour_campus_plan, true,
+        () -> openSource(CampusBuildingDirectory.OFFICIAL_CAMPUS_PLAN));
+    button(content, R.string.student_tour_campus_map, false,
+        () -> startActivity(RouteMapActivity.browseIntent(this)));
+    button(content, R.string.student_tour_previous, false, this::back);
+  }
+
+  private void resources() {
+    hero(model.tour.name, getString(R.string.student_tour_source_title), false);
+    reading();
+    officeDetails();
+    sources();
+    videoLink();
+    button(content, R.string.student_tour_previous, false, this::back);
+  }
+
+  private void videoLink() {
+    StudentTourOffice office = StudentTourOffice.forDepartment(model.tour.id);
+    if (office != null && office.videoUrl != null) {
+      button(content, office.videoLabel, false,
+          () -> openSource(office.videoUrl));
+    }
+  }
+
+  private void officeDetails() {
+    StudentTourOffice office = StudentTourOffice.forDepartment(model.tour.id);
+    if (office == null) return;
+    LinearLayout panel = card(content);
+    heading(panel, getString(R.string.student_tour_office_title));
+    body(panel, getString(office.location));
+    body(panel, getString(office.contact)).setTextIsSelectable(true);
+    button(panel, R.string.student_tour_office_source, false,
+        () -> openSource(office.sourceUrl));
+  }
+
   private void intro() {
-    hero(getString(R.string.student_tour_intro_title), model.tour.name, true);
-    LinearLayout welcome = card(content);
-    body(welcome, model.tour.intro);
-    body(welcome, getString(R.string.student_tour_character_notice));
-    body(welcome, getString(R.string.student_tour_disclosure));
-    button(content, R.string.student_tour_discovery_open, true,
-        () -> move(StudentTourViewModel.Page.DISCOVERY));
-    button(content, R.string.student_tour_kangrin_open, false, () -> {
-      model.beginKangrin();
-      render();
-    });
+    View header = getLayoutInflater().inflate(R.layout.student_tour_intro_header, content, false);
+    TextView title = header.findViewById(R.id.game_student_tour_title);
+    title.setText(model.tour.name);
+    ViewCompat.setAccessibilityHeading(title, true);
+    ((TextView) header.findViewById(R.id.game_student_tour_subtitle)).setText(model.tour.intro);
+    header.findViewById(R.id.student_tour_more).setOnClickListener(this::showIntroMenu);
+    content.addView(header);
+
+    reading();
     button(content, R.string.student_tour_open_desk, true,
         () -> move(StudentTourViewModel.Page.DESK));
-    sources();
-    if ("software".equals(model.tour.id)) {
-      button(content, R.string.student_tour_existing_software, false,
-          () -> startActivity(new Intent(this, GuideActivity.class)));
-    } else if ("korean".equals(model.tour.id)) {
-      button(content, R.string.student_tour_existing_korean, false,
-          () -> startActivity(new Intent(this, GuideActivity.class).setAction(KOREAN_GUIDE_ACTION)));
+  }
+
+  private void reading() {
+    LinearLayout reading = card(content);
+    for (StudentTourCatalog.Section section : model.tour.sections) {
+      heading(reading, section.title);
+      TextView paragraph = body(reading, section.body);
+      paragraph.setPadding(0, dp(4), 0, dp(12));
     }
-    button(content, R.string.student_tour_choose_other, false, this::chooseOther);
-    button(content, R.string.student_tour_close, false, this::finish);
+  }
+
+  private void showIntroMenu(View anchor) {
+    androidx.appcompat.widget.PopupMenu menu = new androidx.appcompat.widget.PopupMenu(this, anchor);
+    menu.getMenu().add(R.string.student_tour_kangrin_open).setOnMenuItemClickListener(item -> {
+      model.beginKangrin();
+      render();
+      return true;
+    });
+    menu.getMenu().add(R.string.student_tour_discovery_open).setOnMenuItemClickListener(item -> {
+      move(StudentTourViewModel.Page.DISCOVERY);
+      return true;
+    });
+    boolean korean = "korean".equals(model.tour.id);
+    if (korean || "software".equals(model.tour.id)) {
+      menu.getMenu().add(korean ? R.string.student_tour_existing_korean : R.string.student_tour_existing_software)
+          .setOnMenuItemClickListener(item -> {
+            Intent guide = new Intent(this, GuideActivity.class);
+            if (korean) guide.setAction(KOREAN_GUIDE_ACTION);
+            startActivity(guide);
+            return true;
+          });
+    }
+    menu.getMenu().add(R.string.student_tour_choose_other).setOnMenuItemClickListener(item -> {
+      chooseOther();
+      return true;
+    });
+    menu.getMenu().add(R.string.student_tour_close).setOnMenuItemClickListener(item -> {
+      finish();
+      return true;
+    });
+    menu.show();
   }
 
   private void kangrin() {
@@ -224,6 +388,7 @@ public final class StudentTourActivity extends AppCompatActivity {
     select(interaction, section.observations, model.observations[model.section],
         "student_tour_observation_", choice -> {
           model.chooseObservation(choice);
+          model.persistDraft();
           updateObservation(note, section);
         });
     styleBody(note);
@@ -295,6 +460,7 @@ public final class StudentTourActivity extends AppCompatActivity {
     message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     select(panel, question.options, model.answers[model.question], "student_tour_answer_", choice -> {
       model.answer(choice);
+      model.persistDraft();
       message.setVisibility(View.GONE);
     });
     boolean last = model.question == model.tour.quiz.size() - 1;
@@ -363,14 +529,14 @@ public final class StudentTourActivity extends AppCompatActivity {
     LinearLayout panel = card(content);
     heading(panel, getString(R.string.student_tour_source_title));
     for (StudentTourCatalog.Source source : model.tour.sources) {
-      button(panel, source.label, false, () -> openSource(source));
+      button(panel, source.label, false, () -> openSource(source.url));
       body(panel, source.url).setTextIsSelectable(true);
     }
   }
 
-  private void openSource(StudentTourCatalog.Source source) {
+  private void openSource(String url) {
     try {
-      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(source.url))
+      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
           .addCategory(Intent.CATEGORY_BROWSABLE));
     } catch (ActivityNotFoundException | SecurityException exception) {
       Toast.makeText(this, R.string.student_tour_source_unavailable, Toast.LENGTH_LONG).show();

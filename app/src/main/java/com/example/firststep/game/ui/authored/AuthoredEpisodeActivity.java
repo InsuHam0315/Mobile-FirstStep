@@ -18,7 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModel;
@@ -56,7 +56,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /** Separate, account-bound NORMAL entry. All progress work runs on the serial worker. */
-public final class AuthoredEpisodeActivity extends AppCompatActivity {
+public final class AuthoredEpisodeActivity extends SessionActivity {
   private static final int LOCATION_REQUEST = 601;
   private static final int CAMERA_REQUEST = 602;
   private static final int REMINDER_REQUEST = 603;

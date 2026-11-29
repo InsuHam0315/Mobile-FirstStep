@@ -3,7 +3,7 @@ package com.example.firststep.game.ui.integration;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.TextView;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.example.firststep.BuildConfig;
@@ -14,7 +14,7 @@ import com.example.firststep.game.ui.home.GameHomeActivity;
 import java.util.concurrent.*;
 
 /** Explicit debug entry; its stable UUID is separate from all progress databases. */
-public final class IntegrationEntryActivity extends AppCompatActivity {
+public final class IntegrationEntryActivity extends SessionActivity {
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private IntegrationContext context;
   private boolean busy, resumed, invalid;

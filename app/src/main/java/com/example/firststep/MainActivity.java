@@ -6,13 +6,13 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.*;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import com.example.firststep.data.*;
 import java.util.*;
 import com.example.firststep.auth.AuthSession;
 import com.example.firststep.auth.CloudApi;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends SessionActivity {
   private MissionRepository repo;
   private AppMode mode;
   private List<Mission> missions;

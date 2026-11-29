@@ -13,7 +13,7 @@ import android.widget.*;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import com.example.firststep.BuildConfig;
 import com.example.firststep.R;
 import com.example.firststep.data.Mission;
@@ -31,7 +31,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /** Replaceable Android view binder. Storage and progress policies live in HomeHost. */
-public final class GameHomeActivity extends AppCompatActivity {
+public final class GameHomeActivity extends SessionActivity {
   public static final String EXTRA_DEBUG_RUN = "game_intro_debug_run",
       EXTRA_DEBUG_CLOCK = "game_intro_debug_clock";
   private static final int LOCATION_REQUEST = 505;

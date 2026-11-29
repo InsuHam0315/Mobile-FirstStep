@@ -1,7 +1,9 @@
 package com.example.firststep.game.ui.identity;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,17 +14,17 @@ import android.view.View;
 import android.widget.*;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
+import com.example.firststep.FacilityDirectoryActivity;
 import com.example.firststep.R;
 import com.example.firststep.RouteMapActivity;
 import com.example.firststep.game.auth.*;
 import com.example.firststep.game.content.academic.AcademicCatalog;
-import com.example.firststep.game.composition.home.CampusHomeRoute;
 import com.example.firststep.game.composition.home.account.AccountHomeReader;
 import com.example.firststep.game.composition.home.account.AccountHomeTestRuntime;
 import com.example.firststep.game.composition.identity.*;
@@ -30,7 +32,6 @@ import com.example.firststep.game.presentation.home.account.AccountHomeControlle
 import com.example.firststep.game.presentation.home.account.AccountHomeState;
 import com.example.firststep.game.presentation.home.entry.CampusChoice;
 import com.example.firststep.game.ui.authored.AuthoredEpisodeActivity;
-import com.example.firststep.game.ui.guide.GuideActivity;
 import com.example.firststep.game.ui.tours.StudentTourActivity;
 import com.example.firststep.game.content.StudentTourCatalog;
 import java.util.Objects;
@@ -43,9 +44,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Artwork-first launcher, optional identity, and explicit locally selected department routing. */
-public final class IdentityActivity extends AppCompatActivity {
+public final class IdentityActivity extends SessionActivity {
   private static final String TAB = "firststep.main.tab";
-  private static final int HOME = 0, MY = 1;
+  private static final String CANTEEN_URL = "https://www.kunsan.ac.kr/board/list.kunsan"
+      + "?boardId=BBS_0000641&contentsSid=4369&menuCd=DOM_000000105006001000";
+  private static final String BUS_URL = "https://www.kunsan.ac.kr/index.kunsan"
+      + "?menuCd=DOM_000000105006002003&sso=ok";
+  private static final String CALENDAR_URL = "https://www.kunsan.ac.kr/index.kunsan"
+      + "?menuCd=DOM_000000103001000000&sso=ok";
+  private static final int HOME = 0, MY = 1, EXPLORE = 2;
   private IdentityViewModel model;
   private EditText name, student;
   private MaterialAutoCompleteTextView college, department;
@@ -66,7 +73,7 @@ public final class IdentityActivity extends AppCompatActivity {
   };
   private final OnBackPressedCallback back = new OnBackPressedCallback(false) {
     public void handleOnBackPressed() {
-      if (tab == MY) { tab = HOME; render(model.controller.state()); }
+      if (tab != HOME) { tab = HOME; render(model.controller.state()); }
       else if (model.controller.state().getUid() == null) {
         entered = false;
         render(model.controller.state());
@@ -78,6 +85,15 @@ public final class IdentityActivity extends AppCompatActivity {
   public static Intent tabIntent(Context context, boolean myPage) {
     return new Intent(context, IdentityActivity.class).putExtra(TAB, myPage ? MY : HOME)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+  }
+
+  public static Intent exploreTabIntent(Context context) {
+    return tabIntent(context, false).putExtra(TAB, EXPLORE);
+  }
+
+  private static int destination(Intent intent) {
+    int tab = intent.getIntExtra(TAB, HOME);
+    return tab == MY || tab == EXPLORE ? tab : HOME;
   }
 
   public SessionState stateForTest() { return model.controller.state(); }
@@ -92,7 +108,7 @@ public final class IdentityActivity extends AppCompatActivity {
     tab = state == null ? HOME : state.getInt("main_tab", HOME);
     signInRequested = state != null && state.getBoolean("main_login_requested");
     if (state == null && getIntent().hasExtra(TAB)) {
-      entered = true; tab = getIntent().getIntExtra(TAB, HOME) == MY ? MY : HOME;
+      entered = true; tab = destination(getIntent());
     }
     getOnBackPressedDispatcher().addCallback(this, back);
     model = new ViewModelProvider(this, new ViewModelProvider.Factory() {
@@ -118,6 +134,7 @@ public final class IdentityActivity extends AppCompatActivity {
       public void afterTextChanged(Editable s) {}
       public void onTextChanged(CharSequence s, int start, int before, int count) {
         if (binding) return;
+        if (name.hasFocus() || student.hasFocus()) onUserInteraction();
         Profile draft = inputProfile();
         if (model.controller.state().getUid() == null) model.guestDraft = draft;
         else model.controller.edit(draft.getName(), draft.getStudentNumber(), draft.getDepartment());
@@ -143,23 +160,35 @@ public final class IdentityActivity extends AppCompatActivity {
     findViewById(R.id.game_identity_save).setOnClickListener(v -> save());
     findViewById(R.id.game_academic_retry).setOnClickListener(v -> model.loadCatalog());
     findViewById(R.id.game_academic_clear).setOnClickListener(v -> selectCollege(""));
+    findViewById(R.id.student_home_search).setOnClickListener(
+        v -> openChild(RouteMapActivity.buildingSearchIntent(this)));
+    findViewById(R.id.student_home_canteen).setOnClickListener(v -> openSchoolLink(CANTEEN_URL));
+    findViewById(R.id.student_home_bus).setOnClickListener(v -> openSchoolLink(BUS_URL));
+    findViewById(R.id.student_home_calendar).setOnClickListener(v -> openSchoolLink(CALENDAR_URL));
+    findViewById(R.id.student_home_saved).setOnClickListener(
+        v -> openChild(FacilityDirectoryActivity.favoritesIntent(this)));
     findViewById(R.id.game_main_choose).setOnClickListener(v -> selectMyPage());
+    findViewById(R.id.student_explore_choose).setOnClickListener(v -> selectMyPage());
     findViewById(R.id.game_nav_home).setOnClickListener(v -> { tab = HOME; render(model.controller.state()); });
     findViewById(R.id.game_nav_my).setOnClickListener(v -> selectMyPage());
-    findViewById(R.id.game_nav_map).setOnClickListener(v -> {
-      if (!openingChild) { openingChild = true; startActivity(RouteMapActivity.mainBrowseIntent(this)); }
+    findViewById(R.id.game_nav_map).setOnClickListener(
+        v -> openChild(RouteMapActivity.mainBrowseIntent(this)));
+    findViewById(R.id.game_nav_tour).setOnClickListener(v -> {
+      tab = EXPLORE;
+      render(model.controller.state());
     });
-    findViewById(R.id.student_tour_open).setOnClickListener(v -> {
-      if (openingChild) return;
-      openingChild = true;
-      String departmentName = model.choice.getDepartment();
-      startActivity(StudentTourActivity.supports(departmentName)
-          ? StudentTourActivity.intent(this, departmentName) : StudentTourActivity.intent(this));
-    });
-    findViewById(R.id.game_main_open_guide).setOnClickListener(v -> openGuide());
-    findViewById(R.id.game_identity_open_campus).setOnClickListener(v -> {
-      if (!openingChild) { openingChild = true; startActivity(CampusHomeRoute.intent(this)); }
-    });
+    findViewById(R.id.student_explore_catalog).setOnClickListener(
+        v -> openChild(StudentTourActivity.intent(this)));
+    View.OnClickListener selectedTourClick = v ->
+        openChild(StudentTourActivity.intent(this, model.choice.canonical().getDepartment()));
+    findViewById(R.id.student_tour_open).setOnClickListener(selectedTourClick);
+    findViewById(R.id.student_explore_selected).setOnClickListener(selectedTourClick);
+    findViewById(R.id.student_explore_learning).setOnClickListener(v ->
+        openChild(StudentTourActivity.learningIntent(this, model.choice.canonical().getDepartment())));
+    findViewById(R.id.student_explore_resources).setOnClickListener(v ->
+        openChild(StudentTourActivity.resourcesIntent(this, model.choice.canonical().getDepartment())));
+    findViewById(R.id.student_explore_destination).setOnClickListener(v ->
+        openChild(StudentTourActivity.destinationIntent(this, model.choice.canonical().getDepartment())));
     Runnable openEpisode = () -> startActivity(AuthoredEpisodeActivity.intent(this));
     AccountHomeTestRuntime.Binding test = AccountHomeTestRuntime.current();
     if (test == null) {
@@ -177,7 +206,7 @@ public final class IdentityActivity extends AppCompatActivity {
     super.onNewIntent(intent);
     setIntent(intent);
     entered = true;
-    tab = intent.getIntExtra(TAB, HOME) == MY ? MY : HOME;
+    tab = destination(intent);
     render(model.controller.state());
   }
 
@@ -300,14 +329,19 @@ public final class IdentityActivity extends AppCompatActivity {
     if (model.saveLocal(p, model.displayChoice(p)) && !guest) model.controller.save();
   }
 
-  private void openGuide() {
-    if (!resumed || openingChild || !model.localReady) return;
-    CampusChoice.Guide selected = model.choice.getGuide();
-    if (selected == CampusChoice.Guide.NONE) { selectMyPage(); return; }
-    Intent intent = new Intent(this, GuideActivity.class);
-    if (selected == CampusChoice.Guide.KOREAN) intent.setAction("com.example.firststep.guide.KOREAN");
+  private void openChild(Intent intent) {
+    if (openingChild) return;
     openingChild = true;
     startActivity(intent);
+  }
+
+  private void openSchoolLink(String url) {
+    try {
+      openChild(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
+    } catch (ActivityNotFoundException missingBrowser) {
+      openingChild = false;
+      Toast.makeText(this, R.string.student_home_link_unavailable, Toast.LENGTH_SHORT).show();
+    }
   }
 
   private boolean isGuest(SessionState s) {
@@ -348,6 +382,7 @@ public final class IdentityActivity extends AppCompatActivity {
     renderPickers(draft, canEdit, ownerChanged);
     visible(R.id.game_identity_welcome, !entered);
     visible(R.id.game_main_dashboard, entered && tab == HOME);
+    visible(R.id.student_explore_tab, entered && tab == EXPLORE);
     visible(R.id.game_identity_root, entered && tab == MY);
     visible(R.id.game_main_navigation, entered);
     visible(R.id.game_identity_begin_edit, s.getStage() == SessionState.Stage.COMPLETE);
@@ -378,18 +413,36 @@ public final class IdentityActivity extends AppCompatActivity {
         : model.runtime.kind() == IdentityRuntime.Kind.LOCAL_EMULATOR ? R.string.game_identity_emulator : R.string.game_identity_live;
     ((TextView) findViewById(R.id.game_identity_environment)).setText(environment);
     CampusChoice homeChoice = model.choice.canonical();
-    String choiceText = homeChoice.getCollege().isEmpty() && homeChoice.getDepartment().isEmpty()
-        ? getString(R.string.game_main_choice_empty)
-        : getString(R.string.game_main_choice, homeChoice.getCollege(), homeChoice.getDepartment());
-    Button tours = findViewById(R.id.student_tour_open);
-    boolean selectedTour = StudentTourActivity.supports(homeChoice.getDepartment());
-    tours.setText(selectedTour ? getString(R.string.student_tour_selected, homeChoice.getDepartment())
-        : getString(R.string.student_tour_browse_all));
-    visible(R.id.game_main_open_guide, model.localReady && model.choice.getGuide() != CampusChoice.Guide.NONE);
-    ((TextView) findViewById(R.id.game_main_choice)).setText(choiceText);
-    findViewById(R.id.game_main_open_guide).setEnabled(model.localReady && model.choice.getGuide() != CampusChoice.Guide.NONE);
+    String selectedDepartment = homeChoice.getDepartment();
+    boolean hasDepartment = !selectedDepartment.isEmpty();
+    boolean hasTour = model.localReady && StudentTourActivity.supports(selectedDepartment);
+    visible(R.id.game_main_choose, model.localReady && !hasDepartment);
+    visible(R.id.game_main_choice, hasDepartment);
+    TextView choice = findViewById(R.id.game_main_choice);
+    choice.setText(homeChoice.getCollege().isEmpty() ? selectedDepartment
+        : getString(R.string.game_main_choice, homeChoice.getCollege(), selectedDepartment));
+    visible(R.id.student_tour_open, hasTour);
+    Button homeTour = findViewById(R.id.student_tour_open);
+    homeTour.setText(getString(R.string.student_home_department_info, selectedDepartment));
+
+    TextView exploreDepartment = findViewById(R.id.student_explore_department);
+    exploreDepartment.setText(hasTour ? selectedDepartment : hasDepartment
+        ? getString(R.string.student_explore_unavailable, selectedDepartment)
+        : getString(R.string.student_explore_not_selected));
+    visible(R.id.student_explore_choose, model.localReady && !hasDepartment);
+    visible(R.id.student_explore_selected, hasTour);
+    visible(R.id.student_explore_learning, hasTour);
+    visible(R.id.student_explore_resources, hasTour);
+    boolean software = CampusChoice.SOFTWARE_DEPARTMENT.equals(selectedDepartment);
+    visible(R.id.student_explore_destination, hasTour);
+    ((Button) findViewById(R.id.student_explore_destination)).setText(software
+        ? R.string.student_explore_destination : R.string.student_tour_visit_title);
+    Button learning = findViewById(R.id.student_explore_learning);
+    boolean resumeTour = hasTour && software && s.getUid() != null && StudentTourActivity.hasSoftwareDraft(this);
+    learning.setText(resumeTour ? R.string.student_home_resume_tour : R.string.student_explore_learning);
     findViewById(R.id.game_nav_home).setSelected(tab == HOME);
     findViewById(R.id.game_nav_my).setSelected(tab == MY);
+    findViewById(R.id.game_nav_tour).setSelected(tab == EXPLORE);
     ViewCompat.setStateDescription(findViewById(R.id.game_nav_home), tab == HOME ? getString(R.string.game_main_home) : null);
     ViewCompat.setStateDescription(findViewById(R.id.game_nav_my), tab == MY ? getString(R.string.game_main_my) : null);
     back.setEnabled(entered);
@@ -503,6 +556,14 @@ public final class IdentityActivity extends AppCompatActivity {
   }
 
   private void renderProgress(AccountHomeState s) {
+    Button saved = findViewById(R.id.student_home_saved);
+    boolean hasFavorites = s.favoritesAvailable && !s.favorites.isEmpty();
+    saved.setVisibility(hasFavorites ? View.VISIBLE : View.GONE);
+    if (hasFavorites) {
+      String first = s.favorites.get(0);
+      saved.setText(s.favorites.size() == 1 ? getString(R.string.student_home_saved_one, first)
+          : getString(R.string.student_home_saved_many, first, s.favorites.size() - 1));
+    }
     boolean available = s.status != AccountHomeState.Status.UNAVAILABLE;
     ((View) findViewById(R.id.game_main_progress).getParent()).setVisibility(available ? View.VISIBLE : View.GONE);
     visible(R.id.game_main_authored, available);

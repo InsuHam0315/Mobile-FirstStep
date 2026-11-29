@@ -23,6 +23,7 @@
         <meta-data android:name="com.google.ar.core" android:value="optional" />
         <activity android:name=".AuthActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".FacilityDirectoryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".SoftwareOfficeActivity" android:exported="false" android:label="@string/software_office_title" android:theme="@style/Theme.FirstStep.GamePreview" />
         <activity android:name=".DeviceLabActivity" android:exported="false" />
         <activity android:name=".CameraCheckActivity" android:exported="false" />
         <activity android:name=".ArDiscoveryActivity" android:exported="false" />

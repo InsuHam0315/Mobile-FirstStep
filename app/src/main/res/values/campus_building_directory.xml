@@ -1,0 +1,20 @@
+<resources>
+    <string name="map_building_lookup">건물·호실 찾기</string>
+    <string name="map_building_query">건물 이름, 번호, 호실</string>
+    <string name="map_building_empty">검색 결과가 없어요. 공식 캠퍼스 지도에서 더 많은 건물을 볼 수 있어요.</string>
+    <string name="map_building_selection">%1$s\n%2$s</string>
+    <string name="map_building_details">%1$s\n\n학교 공개 안내 기준입니다.</string>
+    <string name="map_software_destination_details">%1$s\n\n학교 배치도에서 디지털정보관은 체육관·테니스장과 황룡도서관 사이에 표시돼요. 출입구 위치와 보행 경로는 현장에서 확인해 주세요.</string>
+    <string name="map_official_tour">공식 캠퍼스 지도</string>
+    <string name="map_building_office">학과 사무실</string>
+    <string name="map_building_source">학교 출처 보기</string>
+    <string name="map_link_unavailable">링크를 열 수 있는 브라우저가 없어요.</string>
+    <string name="map_dialog_close">닫기</string>
+    <string name="map_building_category_label">검색 분류</string>
+    <item name="map_building_category" type="id" />
+    <string-array name="map_building_categories">
+        <item>전체</item>
+        <item>도서관</item>
+        <item>식당</item>
+    </string-array>
+</resources>

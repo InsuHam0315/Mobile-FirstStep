@@ -16,6 +16,14 @@
   "documentTypeProperty": "문서 구분",
   "activeDocumentType": "브랜치 개발일지",
   "branches": {
+    "campus-life": {
+      "pageId": "427ed980-d97e-81f7-a2bb-c9bfbc913674",
+      "url": "https://www.notion.so/427ed980d97e81f7a2bbc9bfbc913674"
+    },
+    "student-home": {
+      "pageId": "427ed980-d97e-8185-a0ab-ee384205a025",
+      "url": "https://www.notion.so/427ed980d97e8185a0abee384205a025"
+    },
     "kakao-login": {
       "pageId": "427ed980-d97e-81ba-90d7-c0f2792ce06e",
       "url": "https://www.notion.so/427ed980d97e81ba90d7c0f2792ce06e"

@@ -17,7 +17,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.core.view.ViewCompat;
 import com.example.firststep.facility.Facility;
 import com.example.firststep.facility.FacilityCatalogValidator;
@@ -29,10 +29,16 @@ import java.util.List;
 import java.util.Set;
 
 /** Offline campus facility guide; no locations or hours are claimed as verified. */
-public final class FacilityDirectoryActivity extends AppCompatActivity {
+public final class FacilityDirectoryActivity extends SessionActivity {
   private int accent, ink, muted;
   private static final String EXTRA_MAP_LOOKUP = "facility_directory_map_lookup";
   private static final String EXTRA_SELECTED_FACILITY_ID = "facility_directory_selected_id";
+
+  private static final String EXTRA_FAVORITES_ONLY = "facility_directory_favorites";
+
+  public static Intent favoritesIntent(Context context) {
+    return new Intent(context, FacilityDirectoryActivity.class).putExtra(EXTRA_FAVORITES_ONLY, true);
+  }
 
   /** Opens the same directory as a map facility picker. */
   public static Intent mapLookupIntent(Context context) {
@@ -72,6 +78,8 @@ public final class FacilityDirectoryActivity extends AppCompatActivity {
     if (state != null) {
       category = state.getString("category", "전체");
       favoritesOnly = state.getBoolean("favorites");
+    } else {
+      favoritesOnly = getIntent().getBooleanExtra(EXTRA_FAVORITES_ONLY, false);
     }
     content = findViewById(R.id.facility_content);
     build(state == null ? "" : state.getString("query", ""));

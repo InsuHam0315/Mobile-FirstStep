@@ -7,7 +7,7 @@ import android.opengl.GLSurfaceView;
 import android.os.Bundle;
 import android.view.MotionEvent;
 import android.widget.TextView;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
@@ -18,7 +18,7 @@ import com.google.ar.core.Config;
 import com.google.ar.core.Session;
 
 /** Optional tracked AR; card discovery is explicitly reported as a different completion method. */
-public final class ArDiscoveryActivity extends AppCompatActivity {
+public final class ArDiscoveryActivity extends SessionActivity {
     private GLSurfaceView surface;
     private TextView status;
     private ArRenderer renderer;
