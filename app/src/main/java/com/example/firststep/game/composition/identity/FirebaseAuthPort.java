@@ -1,5 +1,6 @@
 package com.example.firststep.game.composition.identity;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -137,12 +138,21 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
     beginKakao(callback);
     long token = epoch;
     try {
-      kakaoState.edit().remove(DISCARD_KAKAO_REDIRECT).commit();
-      OAuthProvider provider = OAuthProvider.newBuilder(SupportedIdentityProviders.KAKAO, auth).build();
+      recordKakaoRedirectDecision(false);
+      OAuthProvider provider = OAuthProvider.newBuilder(SupportedIdentityProviders.KAKAO, auth)
+          // Kakao's browser session may outlive FirstStep logout. Let the user choose a new login.
+          .addCustomParameter("prompt", "login")
+          .build();
       observeKakao(auth.startActivityForSignInWithProvider(host, provider), token, false);
     } catch (RuntimeException invalidSetup) {
       finishKakao(token, Failure.PROVIDER_UNAVAILABLE);
     }
+  }
+
+  @SuppressLint("ApplySharedPref")
+  private void recordKakaoRedirectDecision(boolean discard) {
+    // A browser redirect can reach a new process immediately after this user action.
+    kakaoState.edit().putBoolean(DISCARD_KAKAO_REDIRECT, discard).commit();
   }
 
   private void beginKakao(Completion callback) {
@@ -297,7 +307,7 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
     logoutPending = true;
     if (kakaoCallback != null) {
       // Persist the logout decision before the SDK can deliver a cold redirect.
-      kakaoState.edit().putBoolean(DISCARD_KAKAO_REDIRECT, true).commit();
+      recordKakaoRedirectDecision(true);
       kakaoCallback = null;
     }
     clearDone = false;
