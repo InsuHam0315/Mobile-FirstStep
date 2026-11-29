@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioGroup;
@@ -23,15 +24,19 @@ import androidx.core.content.ContextCompat;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.firststep.R;
 import com.example.firststep.RouteMapActivity;
 import com.example.firststep.map.CampusBuildingDirectory;
 import com.example.firststep.game.content.StudentTourCatalog;
 import com.example.firststep.game.ui.guide.GuideActivity;
+import com.example.firststep.game.ui.identity.IdentityActivity;
 import com.example.firststep.game.ui.tours.StudentTourViewModel.Screen;
 import com.example.firststep.game.ui.visual.ArtworkGlassLayout;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import java.util.List;
 import java.util.function.IntConsumer;
 
@@ -46,6 +51,7 @@ public final class StudentTourActivity extends SessionActivity {
   private int restoredScroll;
   private TextView historyStatus;
   private MaterialButton retrySave;
+  private MaterialButton officeMyPage;
   private TourShakeInput shakeInput;
   private TextView discoveryInstructions;
   private boolean resumed;
@@ -115,6 +121,9 @@ public final class StudentTourActivity extends SessionActivity {
     super.onCreate(saved);
     String requestedScreen = getIntent().getStringExtra(EXTRA_SCREEN);
     screen = requestedScreen == null ? Screen.OVERVIEW : Screen.valueOf(requestedScreen);
+    if (screen == Screen.FIELD_INTRO) {
+      getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    }
     setContentView(R.layout.game_student_tour_activity);
     shakeInput = new TourShakeInput(this, this::revealKangrin);
     content = findViewById(R.id.game_student_tour_content);
@@ -122,7 +131,11 @@ public final class StudentTourActivity extends SessionActivity {
     ViewCompat.setOnApplyWindowInsetsListener(scroll, (view, insets) -> {
       androidx.core.graphics.Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
           | WindowInsetsCompat.Type.displayCutout());
-      view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+      boolean findingOffice = model != null && model.page == StudentTourViewModel.Page.OFFICE_FIND;
+      int bottom = findingOffice
+          ? Math.max(bars.bottom, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
+          : bars.bottom;
+      view.setPadding(bars.left, bars.top, bars.right, bottom);
       return insets;
     });
     restoredScroll = saved == null ? 0 : saved.getInt("scroll");
@@ -183,6 +196,7 @@ public final class StudentTourActivity extends SessionActivity {
     content.removeAllViews();
     historyStatus = null;
     retrySave = null;
+    officeMyPage = null;
     discoveryInstructions = null;
     switch (model.page) {
       case CHOOSER:
@@ -203,7 +217,10 @@ public final class StudentTourActivity extends SessionActivity {
       case DESK: desk(); break;
       case QUIZ: quiz(); break;
       case RESULT: result(); break;
+      case OFFICE_FIND: findOffice(); break;
+      case OFFICE_CONFIRMED: officeConfirmed(); break;
     }
+    ViewCompat.requestApplyInsets(scroll);
     int position = restoredScroll;
     restoredScroll = 0;
     OneShotPreDrawListener.add(scroll, () -> scroll.scrollTo(0, position));
@@ -308,10 +325,72 @@ public final class StudentTourActivity extends SessionActivity {
     hero(getString(R.string.student_tour_field_intro_title),
         getString(R.string.student_tour_field_greeting), true);
     reading();
-    button(content, R.string.student_tour_open_quiz, true, () -> {
-      model.beginQuiz();
-      render();
+    button(content, R.string.software_office_mission_start, true,
+        () -> move(StudentTourViewModel.Page.OFFICE_FIND));
+  }
+
+  private void findOffice() {
+    hero(getString(R.string.software_office_mission_start),
+        getString(R.string.software_office_mission_instructions), false);
+    LinearLayout panel = card(content);
+    TextInputLayout field = (TextInputLayout) getLayoutInflater()
+        .inflate(R.layout.game_software_office_answer, panel, false);
+    panel.addView(field);
+    TextInputEditText answer = field.findViewById(R.id.software_office_answer);
+    answer.setText(model.officeAnswer);
+    showOfficeHint(field);
+    answer.addTextChangedListener(new android.text.TextWatcher() {
+      @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+      @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
+        model.officeAnswer = text.toString();
+        model.officeAnswerRejected = false;
+        showOfficeHint(field);
+      }
+      @Override public void afterTextChanged(android.text.Editable text) {}
     });
+    Runnable submit = () -> {
+      if (!model.ownerStillCurrent()) {
+        finish();
+        return;
+      }
+      model.confirmOfficeVisit();
+      if (model.page == StudentTourViewModel.Page.OFFICE_CONFIRMED) {
+        hideOfficeKeyboard();
+        render();
+      } else {
+        showOfficeHint(field);
+      }
+    };
+    button(panel, R.string.software_office_mission_submit, true, submit)
+        .setId(R.id.software_office_submit);
+    button(content, R.string.student_tour_previous, false, this::back);
+  }
+
+  private void showOfficeHint(TextInputLayout field) {
+    field.setError(model.officeAnswerRejected
+        ? getString(R.string.software_office_mission_hint) : null);
+  }
+
+  private void hideOfficeKeyboard() {
+    new WindowInsetsControllerCompat(getWindow(), scroll).hide(WindowInsetsCompat.Type.ime());
+  }
+
+  private void officeConfirmed() {
+    hero(getString(R.string.software_office_mission_confirmed),
+        getString(R.string.software_office_location), false);
+    LinearLayout panel = card(content);
+    historyStatus = body(panel, "");
+    historyStatus.setId(R.id.software_office_save_status);
+    historyStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    retrySave = button(panel, R.string.software_office_mission_retry, false, model::recordOfficeVisit);
+    retrySave.setId(R.id.software_office_retry);
+    officeMyPage = button(content, R.string.software_office_mission_my_page, true, () -> {
+      if (model.ownerStillCurrent()) startActivity(IdentityActivity.tabIntent(this, true));
+      else finish();
+    });
+    officeMyPage.setId(R.id.software_office_my_page);
+    showHistory(model.history.getValue());
+    button(content, R.string.software_office_back, false, this::back);
   }
 
   private void reading() {
@@ -511,8 +590,7 @@ public final class StudentTourActivity extends SessionActivity {
     summary.addView(seal, size);
     heading(summary, getString(R.string.student_tour_score,
         model.tour.score(model.answers), model.tour.quiz.size()));
-    body(summary, getString(screen == Screen.FIELD_INTRO
-        ? R.string.student_tour_field_result : R.string.student_tour_disclosure));
+    body(summary, getString(R.string.student_tour_disclosure));
     historyStatus = body(summary, "");
     historyStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     retrySave = button(summary, R.string.student_tour_history_retry, false, model::recordResult);
@@ -527,11 +605,6 @@ public final class StudentTourActivity extends SessionActivity {
           question.options.get(question.answerIndex)));
       body(explanation, question.explanation);
     }
-    if (screen == Screen.FIELD_INTRO) {
-      button(content, R.string.student_tour_field_finish, true, this::finish);
-      button(content, R.string.student_tour_review, false, this::review);
-      return;
-    }
     button(content, R.string.student_tour_review, true, this::review);
     button(content, R.string.student_tour_retry_quiz, false, () -> {
       model.retryQuiz();
@@ -543,6 +616,25 @@ public final class StudentTourActivity extends SessionActivity {
 
   private void showHistory(StudentTourViewModel.History state) {
     if (historyStatus == null || state == null) return;
+    if (officeMyPage != null) {
+      if (!model.ownerStillCurrent()) {
+        finish();
+        return;
+      }
+      int message = R.string.software_office_mission_unavailable;
+      if (state == StudentTourViewModel.History.PENDING) {
+        message = R.string.software_office_mission_pending;
+      } else if (state == StudentTourViewModel.History.SAVED) {
+        message = R.string.software_office_mission_saved;
+      } else if (state == StudentTourViewModel.History.FAILED) {
+        message = R.string.software_office_mission_failed;
+      }
+      historyStatus.setText(message);
+      boolean saved = state == StudentTourViewModel.History.SAVED;
+      officeMyPage.setVisibility(saved ? View.VISIBLE : View.GONE);
+      retrySave.setVisibility(state == StudentTourViewModel.History.FAILED ? View.VISIBLE : View.GONE);
+      return;
+    }
     int message = R.string.student_tour_history_unavailable;
     if (state == StudentTourViewModel.History.PENDING) message = R.string.student_tour_history_pending;
     if (state == StudentTourViewModel.History.SAVED) message = R.string.student_tour_history_saved;
@@ -683,7 +775,7 @@ public final class StudentTourActivity extends SessionActivity {
 
   private void review() {
     model.section = 0;
-    move(screen == Screen.FIELD_INTRO ? StudentTourViewModel.Page.INTRO : StudentTourViewModel.Page.DESK);
+    move(StudentTourViewModel.Page.DESK);
   }
 
   private void back() {
@@ -722,6 +814,13 @@ public final class StudentTourActivity extends SessionActivity {
         break;
       case RESULT:
         review();
+        break;
+      case OFFICE_FIND:
+        hideOfficeKeyboard();
+        move(StudentTourViewModel.Page.INTRO);
+        break;
+      case OFFICE_CONFIRMED:
+        finish();
         break;
       default:
         throw new AssertionError(model.page);

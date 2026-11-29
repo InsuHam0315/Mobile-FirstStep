@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.textfield.TextInputLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:hint="@string/software_office_mission_answer_label"
+    app:boxStrokeColor="@color/game_reskin_link"
+    app:hintTextColor="@color/game_reskin_link">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/software_office_answer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:imeOptions="actionDone"
+        android:importantForAutofill="no"
+        android:inputType="textNoSuggestions"
+        android:maxLength="24"
+        android:maxLines="1"
+        android:saveEnabled="false"
+        android:textColor="@color/game_color_text"
+        android:textColorHint="@color/game_reskin_muted" />
+</com.google.android.material.textfield.TextInputLayout>

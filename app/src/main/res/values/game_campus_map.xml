@@ -11,8 +11,10 @@
     <string name="game_campus_map_route">탐방 순서도</string>
     <string name="game_campus_map_back">돌아가기</string>
     <string name="map_field_entrance">출입구</string>
-    <string name="map_field_destination">디지털정보관 유리문 출입구\n%1$s</string>
-    <string name="map_field_details">주황색 핀은 현장에서 확인한 디지털정보관 출입구예요. 유리문 바깥에 도착하면 위치를 확인해 강린 찾기를 열어요.\n\n%1$s</string>
+    <string name="map_field_destination">디지털정보관 유리문 출입구</string>
+    <string name="map_field_details">주황색 핀은 현장에서 확인한 디지털정보관 출입구예요. 유리문 바깥에 도착하면 위치를 확인해 강린 찾기를 열어요.</string>
+    <string name="map_office_revisit_description">디지털정보관 위치. 주황색 핀이 유리문 출입구예요. 소프트웨어학과 사무실은 1층 151-104호에 있어요.</string>
+    <string name="map_browse_description">군산대학교 주변 지도. 드래그로 이동하고 확대·축소 버튼을 사용할 수 있습니다.</string>
     <string name="map_field_description">디지털정보관 탐방 지도. 주황색 핀이 유리문 출입구이고 파란 점이 내 위치예요.</string>
     <string name="map_field_waiting">%1$s\n디지털정보관 유리문 앞 %2$dm 이내에서 도착을 확인하면 카메라가 열려요.</string>
     <string name="map_field_permission">탐방에는 정확한 위치가 필요해요. ‘내 위치’를 눌러 권한을 허용해 주세요.</string>

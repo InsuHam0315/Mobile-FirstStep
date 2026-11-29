@@ -183,7 +183,6 @@ public final class RouteMapActivity extends SessionActivity {
         Button campus = findViewById(R.id.map_campus);
         if (fieldVisit) {
             campus.setText(R.string.map_field_entrance);
-            map.markVisitEntrance(SoftwareFieldEntrance.REGION);
             map.setContentDescription(getString(R.string.map_field_description));
         }
         campus.setOnClickListener(v -> {
@@ -223,9 +222,16 @@ public final class RouteMapActivity extends SessionActivity {
     }
     private void showBuildingContext() {
         Button selected = findViewById(R.id.map_building_selection);
+        boolean digitalHall = building == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL;
+        map.markVisitEntrance(digitalHall ? SoftwareFieldEntrance.REGION : null);
+        if (digitalHall && !fieldVisit) {
+            map.setContentDescription(getString(R.string.map_office_revisit_description));
+        } else if (!fieldVisit) {
+            map.setContentDescription(getString(R.string.map_browse_description));
+        }
         selected.setVisibility(building == null ? View.GONE : View.VISIBLE);
         if (building == null) return;
-        selected.setText(fieldVisit ? getString(R.string.map_field_destination, building.detail)
+        selected.setText(fieldVisit ? getString(R.string.map_field_destination)
                 : getString(R.string.map_building_selection, building.name, building.detail));
         selected.setOnClickListener(v -> showBuildingDetails());
     }
@@ -323,7 +329,7 @@ public final class RouteMapActivity extends SessionActivity {
         }
         AlertDialog.Builder details = new AlertDialog.Builder(this)
                 .setTitle(selected.name)
-                .setMessage(getString(description, selected.detail))
+                .setMessage(fieldVisit ? getString(description) : getString(description, selected.detail))
                 .setNeutralButton(R.string.map_building_source, (dialog, which) ->
                         openLink(selected.sourceUrl))
                 .setNegativeButton(R.string.map_dialog_close, null);

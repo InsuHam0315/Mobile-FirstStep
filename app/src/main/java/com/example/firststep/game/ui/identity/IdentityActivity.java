@@ -217,12 +217,16 @@ public final class IdentityActivity extends SessionActivity {
     model.runtime.attach(this);
     model.controller.resume();
     model.controller.setListener(this::render);
+    resetVisitHistory(model.controller.state().getUid() == null
+        ? R.string.student_visit_guest : R.string.student_visit_loading);
+    render(model.controller.state());
+    findViewById(R.id.student_visit_map).setOnClickListener(
+        v -> openChild(RouteMapActivity.digitalInformationHallIntent(this)));
     model.runtime.learningHistory().ifPresent(history -> {
       stopHistory = history.observe(this::renderHistory);
       history.refresh();
       findViewById(R.id.student_record_refresh).setOnClickListener(v -> history.refresh());
     });
-    render(model.controller.state());
     findViewById(R.id.game_identity_host).setVisibility(View.VISIBLE);
   }
 
@@ -361,6 +365,8 @@ public final class IdentityActivity extends SessionActivity {
     String owner = s.getUid() == null ? "guest" : "account:" + s.getUid();
     boolean ownerChanged = !Objects.equals(owner, displayedOwner);
     displayedOwner = owner;
+    if (ownerChanged) resetVisitHistory(s.getUid() == null
+        ? R.string.student_visit_guest : R.string.student_visit_loading);
     binding = true;
     boolean guest = isGuest(s);
     boolean canEdit = model.localReady && !model.localBusy && (guest || s.canEdit());
@@ -535,7 +541,25 @@ public final class IdentityActivity extends SessionActivity {
     else { main.removeCallbacks(tick); progress.pause(); }
   }
 
+  private void resetVisitHistory(int message) {
+    ((TextView) findViewById(R.id.student_visit_history)).setText(message);
+    visible(R.id.student_visit_map, false);
+  }
+
   private void renderHistory(StudentLearningHistory.State state) {
+    boolean signedIn = model.controller.state().getUid() != null;
+    long visitedAt = signedIn && state.status != StudentLearningHistory.Status.NO_ACCOUNT
+        ? state.softwareOfficeVisitedAtMillis : 0L;
+    if (visitedAt > 0L) {
+      String date = android.text.format.DateFormat.getDateFormat(this).format(new java.util.Date(visitedAt));
+      ((TextView) findViewById(R.id.student_visit_history)).setText(
+          getString(R.string.student_visit_row, date));
+      visible(R.id.student_visit_map, true);
+    } else {
+      resetVisitHistory(!signedIn ? R.string.student_visit_guest
+          : state.status == StudentLearningHistory.Status.LOADING ? R.string.student_visit_loading
+          : R.string.student_visit_empty);
+    }
     TextView text = findViewById(R.id.student_tour_history);
     StringBuilder lines = new StringBuilder();
     int message;

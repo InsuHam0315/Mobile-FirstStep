@@ -6,18 +6,19 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
-import com.example.firststep.game.composition.identity.FirebaseIdentityRuntime;
+import com.example.firststep.game.composition.identity.H07VariantFactory;
 import com.example.firststep.game.composition.identity.StudentLearningHistory;
 import com.example.firststep.game.content.AssetStudentTours;
 import com.example.firststep.game.content.StudentTourCatalog;
 import java.io.IOException;
+import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class StudentTourViewModel extends AndroidViewModel {
   enum Screen { OVERVIEW, DESTINATION, RESOURCES, LEARNING, FIELD_INTRO }
-  enum Page { CHOOSER, INTRO, KANGRIN, DISCOVERY, DESK, QUIZ, RESULT }
+  enum Page { CHOOSER, INTRO, KANGRIN, DISCOVERY, DESK, QUIZ, RESULT, OFFICE_FIND, OFFICE_CONFIRMED }
   enum History { UNAVAILABLE, READY, PENDING, SAVED, FAILED }
 
   final MutableLiveData<Boolean> loaded = new MutableLiveData<>();
@@ -35,6 +36,9 @@ public final class StudentTourViewModel extends AndroidViewModel {
   int[] answers = new int[0];
   boolean directEntry;
   private boolean usesOnlineDraft;
+  private boolean softwareFieldVisit;
+  String officeAnswer = "";
+  boolean officeAnswerRejected;
   private boolean submitted;
   private boolean initialized;
 
@@ -46,9 +50,11 @@ public final class StudentTourViewModel extends AndroidViewModel {
     if (initialized) return;
     initialized = true;
     usesOnlineDraft = screen == Screen.LEARNING;
+    softwareFieldVisit = screen == Screen.FIELD_INTRO
+        && StudentTourCatalog.departmentNameForId("software").equals(initialDepartment);
     String savedOwner = saved == null ? null : saved.getString("history_owner");
-    StudentLearningHistory store = (usesOnlineDraft || screen == Screen.FIELD_INTRO) ? FirebaseIdentityRuntime.get(getApplication())
-        .learningHistory().orElse(null) : null;
+    StudentLearningHistory store = (usesOnlineDraft || softwareFieldVisit)
+        ? learningHistory() : null;
     if (store != null) {
       if (saved == null) recording = store.begin();
       else if (savedOwner != null) recording = store.begin(savedOwner);
@@ -86,7 +92,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
     if (routeRestored) return;
     routeRestored = true;
     Bundle saved = pendingState;
-    String name = saved == null ? pendingDepartment : saved.getString("department");
+    String name = softwareFieldVisit || saved == null ? pendingDepartment : saved.getString("department");
     pendingDepartment = null;
     pendingState = null;
     StudentTourCatalog.Tour selected = catalog.byName(name);
@@ -94,6 +100,11 @@ public final class StudentTourViewModel extends AndroidViewModel {
     resetTour(selected);
     directEntry = pendingDirectDraft || saved == null || saved.getBoolean("direct_entry");
     pendingDirectDraft = false;
+    if (softwareFieldVisit) {
+      directEntry = true;
+      restoreOfficeVisit(saved);
+      return;
+    }
     if (saved == null) return;
     submitted = saved.getBoolean("submitted");
     discovered = saved.getBoolean("discovered");
@@ -131,6 +142,14 @@ public final class StudentTourViewModel extends AndroidViewModel {
       return;
     }
     out.putString("department", tour == null ? null : tour.name);
+    if (softwareFieldVisit) {
+      out.putString("office_page", page.name());
+      out.putString("office_answer", officeAnswer);
+      out.putBoolean("office_answer_rejected", officeAnswerRejected);
+      if (recording != null) out.putString("history_owner", recording.sessionKey());
+      out.putBoolean("office_saved", history.getValue() == History.SAVED);
+      return;
+    }
     out.putString("page", page.name());
     out.putInt("section", section);
     out.putInt("question", question);
@@ -213,7 +232,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
   }
 
   void complete() {
-    if (page != Page.QUIZ || !tour.hasAllAnswers(answers)) return;
+    if (softwareFieldVisit || page != Page.QUIZ || !tour.hasAllAnswers(answers)) return;
     page = Page.RESULT;
     submitted = true;
     if (usesOnlineDraft && "software".equals(tour.id)) StudentTourDraft.clear(getApplication(), recording);
@@ -222,9 +241,12 @@ public final class StudentTourViewModel extends AndroidViewModel {
 
   boolean ownerStillCurrent() {
     if (recording == null) return true;
-    StudentLearningHistory store = FirebaseIdentityRuntime.get(getApplication())
-        .learningHistory().orElse(null);
+    StudentLearningHistory store = learningHistory();
     return store != null && store.begin(recording.sessionKey()) != null;
+  }
+
+  private StudentLearningHistory learningHistory() {
+    return H07VariantFactory.create(getApplication()).learningHistory().orElse(null);
   }
 
   void persistDraft() {
@@ -236,7 +258,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
   }
 
   void recordResult() {
-    if (recording == null || page != Page.RESULT || history.getValue() == History.PENDING
+    if (softwareFieldVisit || recording == null || page != Page.RESULT || history.getValue() == History.PENDING
         || history.getValue() == History.SAVED) return;
     final long request = ++recordRequest;
     history.setValue(History.PENDING);
@@ -244,6 +266,50 @@ public final class StudentTourViewModel extends AndroidViewModel {
         saved -> {
           if (request == recordRequest) history.setValue(saved ? History.SAVED : History.FAILED);
         });
+  }
+
+  private void restoreOfficeVisit(Bundle saved) {
+    if (saved == null) return;
+    String previousPage = saved.getString("office_page");
+    if (Page.OFFICE_FIND.name().equals(previousPage)) {
+      page = Page.OFFICE_FIND;
+      officeAnswer = saved.getString("office_answer", "");
+      officeAnswerRejected = saved.getBoolean("office_answer_rejected");
+    } else if (Page.OFFICE_CONFIRMED.name().equals(previousPage)) {
+      page = Page.OFFICE_CONFIRMED;
+      if (recording != null) {
+        history.setValue(saved.getBoolean("office_saved") ? History.SAVED : History.FAILED);
+      }
+    }
+  }
+
+  void confirmOfficeVisit() {
+    if (!softwareFieldVisit || page != Page.OFFICE_FIND || !ownerStillCurrent()) return;
+    String room = Normalizer.normalize(officeAnswer, Normalizer.Form.NFKC).trim()
+        .replace('–', '-').replace('—', '-').replace('−', '-');
+    if (!room.matches("(151\\s*-\\s*)?104(\\s*호)?")) {
+      officeAnswerRejected = true;
+      return;
+    }
+    page = Page.OFFICE_CONFIRMED;
+    officeAnswer = "";
+    officeAnswerRejected = false;
+    recordOfficeVisit();
+  }
+
+  void recordOfficeVisit() {
+    if (!softwareFieldVisit || page != Page.OFFICE_CONFIRMED
+        || history.getValue() == History.PENDING || history.getValue() == History.SAVED) return;
+    if (recording == null || !ownerStillCurrent()) {
+      history.setValue(History.UNAVAILABLE);
+      return;
+    }
+    long request = ++recordRequest;
+    history.setValue(History.PENDING);
+    recording.completeSoftwareOfficeVisit(saved -> {
+      if (request == recordRequest) history.setValue(saved && ownerStillCurrent()
+          ? History.SAVED : History.FAILED);
+    });
   }
 
   private long recordRequest;

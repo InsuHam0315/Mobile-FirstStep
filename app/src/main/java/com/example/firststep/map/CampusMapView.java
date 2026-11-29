@@ -60,7 +60,7 @@ public final class CampusMapView extends View {
                         ? "일부 지도를 불러오지 못했어요. 네트워크를 확인하고 다시 불러오기를 눌러 주세요."
                         : "지도 데이터: OpenStreetMap");
             });
-    setContentDescription("군산대학교 주변 지도. 드래그로 이동하고 확대·축소 버튼을 사용할 수 있습니다.");
+    setContentDescription(context.getString(com.example.firststep.R.string.map_browse_description));
   }
 
   public void configure(List<Mission> missions, Listener listener) {
@@ -97,7 +97,8 @@ public final class CampusMapView extends View {
 
   public void markVisitEntrance(ArrivalRegion entrance) {
     visitEntrance = entrance;
-    center(entrance.latitude, entrance.longitude);
+    if (entrance != null) center(entrance.latitude, entrance.longitude);
+    else invalidate();
   }
 
   public void current(Location location) {

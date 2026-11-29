@@ -74,6 +74,4 @@
     <string name="student_tour_existing_korean">기존 국어국문학과 안내</string>
     <string name="student_tour_field_intro_title">소프트웨어학과 소개</string>
     <string name="student_tour_field_greeting">나를 찾았구나! 디지털정보관에 온 걸 환영해. 여기서 소프트웨어학과 학생들이 무엇을 배우는지 함께 살펴볼까?</string>
-    <string name="student_tour_field_result">소프트웨어학과 현장 탐방 퀴즈를 마쳤어요.</string>
-    <string name="student_tour_field_finish">탐방 마치기</string>
 </resources>
