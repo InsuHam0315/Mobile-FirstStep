@@ -18,9 +18,26 @@
                 android:layout_marginStart="12dp" android:src="@drawable/game_narration_kangrin"
                 android:scaleType="fitCenter" android:importantForAccessibility="no" />
         </LinearLayout>
+        <TextView android:id="@+id/student_explore_department" style="@style/GameCampusGlassText"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:textSize="20sp" android:textStyle="bold"
+            android:accessibilityHeading="true" />
+        <Button android:id="@+id/student_explore_choose" style="@style/GameCampusGlassQuiet"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/game_glass_choose" />
         <Button android:id="@+id/student_explore_selected" style="@style/GameCampusGlassPrimary"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="24dp" android:visibility="gone" />
+            android:layout_marginTop="8dp" android:text="@string/student_explore_department_info"
+            android:visibility="gone" />
+        <Button android:id="@+id/student_explore_learning" style="@style/GameCampusGlassQuiet"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/student_explore_learning" android:visibility="gone" />
+        <Button android:id="@+id/student_explore_resources" style="@style/GameCampusGlassQuiet"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/student_explore_resources" android:visibility="gone" />
+        <Button android:id="@+id/student_explore_destination" style="@style/GameCampusGlassQuiet"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/student_explore_destination" android:visibility="gone" />
         <Button android:id="@+id/student_explore_catalog" style="@style/GameCampusGlassQuiet"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:text="@string/student_explore_catalog" />

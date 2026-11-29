@@ -33,7 +33,7 @@ import com.example.firststep.R;
 import com.example.firststep.game.auth.*;
 import com.example.firststep.game.composition.identity.H07VariantFactory;
 import com.example.firststep.game.presentation.home.entry.CampusChoice;
-import com.example.firststep.game.ui.guide.GuideActivity;
+import com.example.firststep.game.ui.tours.StudentTourActivity;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import java.util.HashMap;
 import java.util.Map;
@@ -161,20 +161,22 @@ public final class AcademicPickerRouteTest {
   private static void pair(ActivityScenario<IdentityActivity> s, String college, String department) {
     choose(R.id.game_identity_college, college); waitEnabled(s, R.id.game_identity_department); choose(R.id.game_identity_department, department);
   }
-  private void route(ActivityScenario<IdentityActivity> s, String college, String dept, boolean korean) {
-    pair(s, college, dept); tap(R.id.game_identity_save); waitSaved(s); tap(R.id.game_nav_home); waitEnabled(s, R.id.game_main_open_guide);
+  private void route(ActivityScenario<IdentityActivity> s, String college, String dept) {
+    pair(s, college, dept); tap(R.id.game_identity_save); waitSaved(s); tap(R.id.game_nav_tour); waitEnabled(s, R.id.student_explore_selected);
     int previousLoads = fake.loads.size();
     Profile savedProfile = fake.savedProfiles.get(fake.savedProfiles.size() - 1);
     Instrumentation inst = InstrumentationRegistry.getInstrumentation();
-    Instrumentation.ActivityMonitor m = inst.addMonitor(GuideActivity.class.getName(), null, false);
-    try { tap(R.id.game_main_open_guide); Activity a = inst.waitForMonitorWithTimeout(m, 5000); assertNotNull(a);
+    Instrumentation.ActivityMonitor m = inst.addMonitor(StudentTourActivity.class.getName(), null, false);
+    try {
+      tap(R.id.student_explore_selected);
+      Activity tour = inst.waitForMonitorWithTimeout(m, 5000);
+      assertNotNull(tour);
       try {
-        GuideActivity focusedGuide = awaitFocusedActivity(GuideActivity.class, R.id.game_guide_root);
-        assertSame(a, focusedGuide);
-        assertEquals(korean ? "com.example.firststep.guide.KOREAN" : null, focusedGuide.getIntent().getAction());
-      } finally { main(a::finish); inst.waitForIdleSync(); }
+        assertSame(tour, awaitFocusedActivity(StudentTourActivity.class, R.id.game_student_tour_title));
+        onView(withId(R.id.game_student_tour_title)).check(matches(withText(dept)));
+      } finally { main(tour::finish); inst.waitForIdleSync(); }
     } finally { inst.removeMonitor(m); }
-    awaitFocusedActivity(IdentityActivity.class, R.id.game_main_dashboard);
+    awaitFocusedActivity(IdentityActivity.class, R.id.student_explore_tab);
     confirmResumedProfile(previousLoads, savedProfile);
     tap(R.id.game_nav_my);
     awaitFocusedActivity(IdentityActivity.class, R.id.game_identity_root);
@@ -182,7 +184,7 @@ public final class AcademicPickerRouteTest {
     tap(R.id.game_identity_begin_edit);
     waitEnabled(s, R.id.game_identity_college);
   }
-  @Test public void catalogCascadeNoKeyboardAndActualGuideRoutes() {
+  @Test public void catalogCascadeNoKeyboardAndSelectedDepartmentRoutes() {
     try (ActivityScenario<IdentityActivity> s = signedInForm()) {
       s.onActivity(a -> {
         AutoCompleteTextView c = a.findViewById(R.id.game_identity_college), d = a.findViewById(R.id.game_identity_department);
@@ -209,8 +211,8 @@ public final class AcademicPickerRouteTest {
       confirmResumedProfile(beforeRecreate, null);
       waitEnabled(s, R.id.game_identity_college);
       identityView(R.id.game_identity_department).check(matches(withText(CampusChoice.KOREAN_DEPARTMENT)));
-      route(s, CampusChoice.SOFTWARE_COLLEGE, CampusChoice.SOFTWARE_DEPARTMENT, false);
-      route(s, CampusChoice.KOREAN_COLLEGE, CampusChoice.KOREAN_DEPARTMENT, true);
+      route(s, CampusChoice.SOFTWARE_COLLEGE, CampusChoice.SOFTWARE_DEPARTMENT);
+      route(s, CampusChoice.KOREAN_COLLEGE, CampusChoice.KOREAN_DEPARTMENT);
       choose(R.id.game_identity_college, "대학원");
       s.onActivity(a -> assertEquals(4, ((AutoCompleteTextView)a.findViewById(R.id.game_identity_department)).getAdapter().getCount()));
       tap(R.id.game_academic_clear);
@@ -253,11 +255,21 @@ public final class AcademicPickerRouteTest {
       tap(R.id.game_identity_save);
       waitSaved(scenario);
       tap(R.id.game_nav_home);
-      identityView(R.id.student_home_title).check(matches(withText(CampusChoice.SOFTWARE_DEPARTMENT)));
-      identityView(R.id.student_home_office).check(matches(isDisplayed()));
+      identityView(R.id.student_home_title).check(matches(withText(R.string.student_home_default_title)));
+      identityView(R.id.student_home_search).perform(reveal()).check(matches(isDisplayed()));
+      tap(R.id.student_home_search);
+      onView(withId(R.id.map_building_category)).check(matches(isDisplayed()));
+      onView(withText(R.string.map_dialog_close)).perform(click());
+      awaitFocusedActivity(com.example.firststep.RouteMapActivity.class, R.id.campus_map);
+      androidx.test.espresso.Espresso.pressBack();
+      awaitFocusedActivity(IdentityActivity.class, R.id.game_main_dashboard);
+      scenario.onActivity(a -> assertTrue(((android.widget.TextView) a.findViewById(R.id.game_main_choice))
+          .getText().toString().contains(CampusChoice.SOFTWARE_DEPARTMENT)));
       scenario.onActivity(a -> assertFalse(a.findViewById(R.id.game_main_choose).isShown()));
       tap(R.id.game_nav_tour);
-      identityView(R.id.student_explore_selected).check(matches(withText(R.string.student_home_software_tour)));
+      identityView(R.id.student_explore_department).check(matches(withText(CampusChoice.SOFTWARE_DEPARTMENT)));
+      identityView(R.id.student_explore_selected).check(matches(withText(R.string.student_explore_department_info)));
+      identityView(R.id.student_explore_destination).check(matches(withText(R.string.student_explore_destination)));
       identityView(R.id.student_explore_catalog).check(matches(isEnabled()));
       tap(R.id.game_nav_map);
       awaitFocusedActivity(com.example.firststep.RouteMapActivity.class, R.id.campus_map);

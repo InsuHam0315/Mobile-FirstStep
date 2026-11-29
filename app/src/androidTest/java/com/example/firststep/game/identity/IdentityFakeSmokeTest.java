@@ -31,7 +31,7 @@ import com.example.firststep.R;
 import com.example.firststep.game.auth.*;
 import com.example.firststep.game.composition.identity.H07VariantFactory;
 import com.example.firststep.game.presentation.home.entry.CampusChoice;
-import com.example.firststep.game.ui.guide.GuideActivity;
+import com.example.firststep.game.ui.tours.StudentTourActivity;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import java.util.HashMap;
 import java.util.Map;
@@ -368,7 +368,38 @@ public final class IdentityFakeSmokeTest {
       screen.onActivity(a -> { assertEquals("fake-B", a.stateForTest().getUid()); assertEquals("B", a.stateForTest().getDraft().getName()); });
     }
   }
-  @Test public void accountChoiceRoutesToGuideAndTabsReturn() {
+  @Test public void campusLifeLinksOpenTheMatchingUniversityService() {
+    fake.uid = "campus-life-reader";
+    Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    AtomicReference<Intent> opened = new AtomicReference<>();
+    Instrumentation.ActivityMonitor browser = new Instrumentation.ActivityMonitor() {
+      @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
+        if (!Intent.ACTION_VIEW.equals(intent.getAction())) return null;
+        opened.set(new Intent(intent));
+        throw new android.content.ActivityNotFoundException("Simulated missing browser");
+      }
+    };
+    instrumentation.addMonitor(browser);
+    try (ActivityScenario<IdentityActivity> screen = launch()) {
+      main(() -> fake.serverLatest(null));
+      onView(withId(R.id.student_home_title)).check(matches(withText("국립군산대학교 첫발자국")));
+      int[] buttons = {R.id.student_home_canteen, R.id.student_home_bus, R.id.student_home_calendar};
+      String[] menus = {"DOM_000000105006001000", "DOM_000000105006002003", "DOM_000000103001000000"};
+      for (int i = 0; i < buttons.length; i++) {
+        tap(buttons[i]);
+        Intent visit = opened.getAndSet(null);
+        assertNotNull(visit);
+        assertEquals("https", visit.getData().getScheme());
+        assertEquals("www.kunsan.ac.kr", visit.getData().getHost());
+        assertEquals(menus[i], visit.getData().getQueryParameter("menuCd"));
+        if (i == 0) assertEquals("BBS_0000641", visit.getData().getQueryParameter("boardId"));
+      }
+    } finally {
+      instrumentation.removeMonitor(browser);
+    }
+  }
+
+  @Test public void accountChoiceRoutesToDepartmentAndTabsReturn() {
     try (ActivityScenario<IdentityActivity> screen = launch()) {
       tap(R.id.game_identity_welcome_login); main(() -> fake.loginAs("route-account"));
       main(() -> fake.serverLatest(null)); my(); waitEnabled(screen, R.id.game_identity_name);
@@ -379,35 +410,26 @@ public final class IdentityFakeSmokeTest {
       choose(R.id.game_identity_department, "경영학과");
       tap(R.id.game_identity_save); waitLocalSaved(screen);
       main(() -> { int last = fake.saves.size() - 1; fake.saves.get(last).onResult(null); fake.serverLatest(fake.savedProfiles.get(last)); });
-      tap(R.id.game_nav_home); onView(withId(R.id.game_main_open_guide)).check(matches(notEnabled()));
+      tap(R.id.game_nav_tour);
+      onView(withId(R.id.student_explore_selected)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+      onView(withId(R.id.student_explore_catalog)).check(matches(isEnabled()));
       my(); tap(R.id.game_identity_begin_edit); choose(R.id.game_identity_college, CampusChoice.SOFTWARE_COLLEGE);
       waitEnabled(screen, R.id.game_identity_department);
       choose(R.id.game_identity_department, CampusChoice.SOFTWARE_DEPARTMENT);
       tap(R.id.game_identity_save); waitLocalSaved(screen);
       main(() -> { int last = fake.saves.size() - 1; fake.saves.get(last).onResult(null); fake.serverLatest(fake.savedProfiles.get(last)); });
-      screen.recreate(); tap(R.id.game_nav_home); waitEnabled(screen, R.id.game_main_open_guide);
+      screen.recreate(); tap(R.id.game_nav_home); waitEnabled(screen, R.id.student_tour_open);
       Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-      Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(GuideActivity.class.getName(), null, false);
+      Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(StudentTourActivity.class.getName(), null, false);
       try {
-        tap(R.id.game_main_open_guide);
-        android.app.Activity guide = instrumentation.waitForMonitorWithTimeout(monitor, 5000);
-        assertNotNull(guide);
+        tap(R.id.student_tour_open);
+        Activity tour = instrumentation.waitForMonitorWithTimeout(monitor, 5000);
+        assertNotNull(tour);
         try {
-          GuideActivity actual = awaitFocusedActivity(GuideActivity.class, R.id.game_guide_root);
-          assertSame(guide, actual);
-          boolean[] loaded = {false};
-          long deadline = SystemClock.elapsedRealtime() + 5000;
-          do {
-            main(() -> loaded[0] = actual.guideForTest() != null);
-            if (loaded[0]) break;
-            SystemClock.sleep(40);
-          } while (SystemClock.elapsedRealtime() < deadline);
-          assertTrue("selected software asset must load", loaded[0]);
-          main(() -> {
-            assertEquals("software_guide_v1", actual.guideForTest().getDatasetId());
-            assertEquals("digital_information_software", actual.guideForTest().getTargetId());
-          });
-        } finally { main(guide::finish); instrumentation.waitForIdleSync(); }
+          assertSame(tour, awaitFocusedActivity(StudentTourActivity.class, R.id.game_student_tour_title));
+          onView(withId(R.id.game_student_tour_title))
+              .check(matches(withText(CampusChoice.SOFTWARE_DEPARTMENT)));
+        } finally { main(tour::finish); instrumentation.waitForIdleSync(); }
       } finally { instrumentation.removeMonitor(monitor); }
       IdentityActivity home = awaitFocusedActivity(IdentityActivity.class, R.id.game_main_dashboard);
       displayed(home, R.id.game_main_dashboard);
