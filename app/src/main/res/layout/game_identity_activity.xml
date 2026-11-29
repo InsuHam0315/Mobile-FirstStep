@@ -25,7 +25,8 @@
                             android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/game_main_kakao" />
                         <com.google.android.material.button.MaterialButton android:id="@+id/game_identity_welcome_login"
                             style="@style/GameIdentityGoogleButton" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" android:text="@string/game_identity_login" />
+                            android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                            android:text="@string/game_identity_login" />
                         <Button android:id="@+id/game_identity_welcome_cancel" style="@style/GameCampusGlassPrimary"
                             android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:text="@string/game_main_cancel_login" android:visibility="gone" />
