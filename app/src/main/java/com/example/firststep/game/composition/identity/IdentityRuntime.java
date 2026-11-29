@@ -25,6 +25,10 @@ public interface IdentityRuntime extends AutoCloseable {
     return Optional.empty();
   }
 
+  default Optional<StudentLearningHistory> learningHistory() {
+    return Optional.empty();
+  }
+
   Kind kind();
 
   void attach(Activity activity);

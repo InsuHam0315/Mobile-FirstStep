@@ -1,0 +1,542 @@
+package com.example.firststep.game.ui.tours;
+
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.AppCompatRadioButton;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.OneShotPreDrawListener;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.ViewModelProvider;
+import com.example.firststep.R;
+import com.example.firststep.game.content.StudentTourCatalog;
+import com.example.firststep.game.ui.guide.GuideActivity;
+import com.example.firststep.game.ui.visual.ArtworkGlassLayout;
+import com.google.android.material.button.MaterialButton;
+import java.util.List;
+import java.util.function.IntConsumer;
+
+public final class StudentTourActivity extends AppCompatActivity {
+  private static final String EXTRA_DEPARTMENT = "student_tour_department";
+  private static final String KOREAN_GUIDE_ACTION = "com.example.firststep.guide.KOREAN";
+  private StudentTourViewModel model;
+  private ScrollView scroll;
+  private LinearLayout content;
+  private int restoredScroll;
+  private TextView historyStatus;
+  private MaterialButton retrySave;
+  private TourShakeInput shakeInput;
+  private TextView discoveryInstructions;
+  private boolean resumed;
+  private boolean ready;
+
+  public static Intent intent(Context context) {
+    return new Intent(context, StudentTourActivity.class);
+  }
+
+  public static Intent intent(Context context, String department) {
+    return intent(context).putExtra(EXTRA_DEPARTMENT, department);
+  }
+
+  public static boolean supports(String department) {
+    return StudentTourCatalog.supportsDepartment(department);
+  }
+
+  @Override
+  protected void onCreate(Bundle saved) {
+    super.onCreate(saved);
+    setContentView(R.layout.game_student_tour_activity);
+    shakeInput = new TourShakeInput(this, this::revealKangrin);
+    content = findViewById(R.id.game_student_tour_content);
+    scroll = findViewById(R.id.game_student_tour_scroll);
+    ViewCompat.setOnApplyWindowInsetsListener(scroll, (view, insets) -> {
+      androidx.core.graphics.Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+          | WindowInsetsCompat.Type.displayCutout());
+      view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+      return insets;
+    });
+    restoredScroll = saved == null ? 0 : saved.getInt("scroll");
+    getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+      @Override public void handleOnBackPressed() {
+        back();
+      }
+    });
+    hero(getString(R.string.student_tour_title), getString(R.string.student_tour_loading), false);
+    model = new ViewModelProvider(this).get(StudentTourViewModel.class);
+    model.initialize(getIntent().getStringExtra(EXTRA_DEPARTMENT), saved);
+    model.loaded.observe(this, loaded -> {
+      if (!loaded) {
+        content.removeAllViews();
+        hero(getString(R.string.student_tour_title), getString(R.string.student_tour_error), false);
+        button(content, R.string.student_tour_close, false, this::finish);
+        return;
+      }
+      ready = true;
+      model.restoreRoute();
+      render();
+    });
+    model.history.observe(this, this::showHistory);
+  }
+
+  @Override
+  protected void onSaveInstanceState(Bundle out) {
+    super.onSaveInstanceState(out);
+    model.save(out);
+    out.putInt("scroll", ready ? scroll.getScrollY() : restoredScroll);
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    resumed = true;
+    updateDiscoveryInput();
+  }
+
+  @Override
+  protected void onPause() {
+    resumed = false;
+    shakeInput.stop();
+    super.onPause();
+  }
+
+  private void render() {
+    content.removeAllViews();
+    historyStatus = null;
+    retrySave = null;
+    discoveryInstructions = null;
+    switch (model.page) {
+      case CHOOSER: chooser(); break;
+      case INTRO: intro(); break;
+      case KANGRIN: kangrin(); break;
+      case DISCOVERY: discovery(); break;
+      case DESK: desk(); break;
+      case QUIZ: quiz(); break;
+      case RESULT: result(); break;
+    }
+    int position = restoredScroll;
+    restoredScroll = 0;
+    OneShotPreDrawListener.add(scroll, () -> scroll.scrollTo(0, position));
+    updateDiscoveryInput();
+  }
+
+  private void chooser() {
+    hero(getString(R.string.student_tour_title), getString(R.string.student_tour_picker_intro), false);
+    LinearLayout list = card(content);
+    for (StudentTourCatalog.Tour candidate : model.catalog.tours) {
+      button(list, candidate.name, false, () -> {
+        model.open(candidate);
+        render();
+      }).setTag("student_tour_department_" + candidate.id);
+    }
+    button(content, R.string.student_tour_close, false, this::finish);
+  }
+
+  private void intro() {
+    hero(getString(R.string.student_tour_intro_title), model.tour.name, true);
+    LinearLayout welcome = card(content);
+    body(welcome, model.tour.intro);
+    body(welcome, getString(R.string.student_tour_character_notice));
+    body(welcome, getString(R.string.student_tour_disclosure));
+    button(content, R.string.student_tour_discovery_open, true,
+        () -> move(StudentTourViewModel.Page.DISCOVERY));
+    button(content, R.string.student_tour_kangrin_open, false, () -> {
+      model.beginKangrin();
+      render();
+    });
+    button(content, R.string.student_tour_open_desk, true,
+        () -> move(StudentTourViewModel.Page.DESK));
+    sources();
+    if ("software".equals(model.tour.id)) {
+      button(content, R.string.student_tour_existing_software, false,
+          () -> startActivity(new Intent(this, GuideActivity.class)));
+    } else if ("korean".equals(model.tour.id)) {
+      button(content, R.string.student_tour_existing_korean, false,
+          () -> startActivity(new Intent(this, GuideActivity.class).setAction(KOREAN_GUIDE_ACTION)));
+    }
+    button(content, R.string.student_tour_choose_other, false, this::chooseOther);
+    button(content, R.string.student_tour_close, false, this::finish);
+  }
+
+  private void kangrin() {
+    hero(getString(R.string.student_tour_kangrin_title),
+        getString(R.string.student_tour_desk_subtitle, model.tour.name,
+            model.caption + 1, model.captionCount()), true);
+    LinearLayout speech = card(content);
+    if (model.caption == 0) {
+      heading(speech, getString(R.string.student_tour_kangrin_greeting));
+      body(speech, model.tour.intro);
+      body(speech, getString(R.string.student_tour_character_notice));
+    } else {
+      StudentTourCatalog.Section passage = model.tour.sections.get(model.caption - 1);
+      heading(speech, passage.title);
+      body(speech, passage.body);
+    }
+    boolean last = model.caption + 1 == model.captionCount();
+    button(content, last ? R.string.student_tour_kangrin_finish : R.string.student_tour_next,
+        true, () -> {
+          if (last) move(StudentTourViewModel.Page.DESK);
+          else {
+            model.caption++;
+            render();
+          }
+        });
+    button(content, R.string.student_tour_previous, false, this::back);
+    if (!last) {
+      button(content, R.string.student_tour_kangrin_skip, false,
+          () -> move(StudentTourViewModel.Page.DESK));
+    }
+    sources();
+  }
+
+  private void desk() {
+    hero(getString(R.string.student_tour_desk_title),
+        getString(R.string.student_tour_desk_subtitle, model.tour.name,
+            model.section + 1, model.tour.sections.size()), false);
+    StudentTourCatalog.Section section = model.tour.sections.get(model.section);
+    LinearLayout panel = card(content);
+    heading(panel, section.title);
+    body(panel, section.body);
+    LinearLayout interaction = card(content);
+    ImageView kangrin = new ImageView(this);
+    kangrin.setImageResource(R.drawable.game_narration_kangrin);
+    kangrin.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    kangrin.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    interaction.addView(kangrin, new LinearLayout.LayoutParams(dp(64), dp(64)));
+    body(interaction, getString(R.string.student_tour_kangrin_question));
+    heading(interaction, section.prompt);
+    TextView note = new TextView(this);
+    select(interaction, section.observations, model.observations[model.section],
+        "student_tour_observation_", choice -> {
+          model.chooseObservation(choice);
+          updateObservation(note, section);
+        });
+    styleBody(note);
+    note.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    interaction.addView(note);
+    updateObservation(note, section);
+    boolean last = model.section == model.tour.sections.size() - 1;
+    button(content, last ? R.string.student_tour_open_quiz : R.string.student_tour_next, true, () -> {
+      if (last) {
+        model.beginQuiz();
+        render();
+      } else {
+        model.section++;
+        render();
+      }
+    });
+    button(content, R.string.student_tour_previous, false, this::back);
+  }
+
+  private void discovery() {
+    int heading = model.discovered ? R.string.student_tour_discovery_found
+        : R.string.student_tour_discovery_open;
+    hero(getString(heading), model.tour.name, model.discovered);
+    LinearLayout panel = card(content);
+    if (model.discovered) {
+      body(panel, getString(R.string.student_tour_discovery_greeting));
+      button(content, R.string.student_tour_open_desk, true,
+          () -> move(StudentTourViewModel.Page.DESK));
+    } else {
+      discoveryInstructions = body(panel, getString(R.string.student_tour_discovery_button_hint));
+      button(content, R.string.student_tour_discovery_tap, true, this::revealKangrin);
+    }
+    button(content, R.string.student_tour_previous, false, this::back);
+  }
+
+  private void updateDiscoveryInput() {
+    if (discoveryInstructions == null || !resumed) {
+      shakeInput.stop();
+      return;
+    }
+    discoveryInstructions.setText(shakeInput.start() ? R.string.student_tour_discovery_shake_hint
+        : R.string.student_tour_discovery_button_hint);
+  }
+
+  private void revealKangrin() {
+    if (!resumed || model.page != StudentTourViewModel.Page.DISCOVERY || model.discovered) return;
+    model.discovered = true;
+    render();
+  }
+
+  private void updateObservation(TextView note, StudentTourCatalog.Section section) {
+    int current = model.observations[model.section];
+    note.setVisibility(current < 0 ? View.GONE : View.VISIBLE);
+    if (current >= 0) {
+      note.setText(getString(R.string.student_tour_desk_observed,
+          section.observations.get(current), section.title));
+    }
+  }
+
+  private void quiz() {
+    hero(getString(R.string.student_tour_quiz_title),
+        getString(R.string.student_tour_desk_subtitle, model.tour.name,
+            model.question + 1, model.tour.quiz.size()), false);
+    StudentTourCatalog.Question question = model.tour.quiz.get(model.question);
+    LinearLayout panel = card(content);
+    heading(panel, question.question);
+    TextView message = body(panel, "");
+    message.setVisibility(View.GONE);
+    message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    select(panel, question.options, model.answers[model.question], "student_tour_answer_", choice -> {
+      model.answer(choice);
+      message.setVisibility(View.GONE);
+    });
+    boolean last = model.question == model.tour.quiz.size() - 1;
+    button(content, last ? R.string.student_tour_quiz_submit : R.string.student_tour_next, true, () -> {
+      if (model.answers[model.question] < 0) {
+        message.setText(R.string.student_tour_quiz_answer_required);
+        message.setVisibility(View.VISIBLE);
+      } else if (last) {
+        model.complete();
+        render();
+      } else {
+        model.question++;
+        render();
+      }
+    });
+    button(content, R.string.student_tour_previous, false, this::back);
+  }
+
+  private void result() {
+    hero(getString(R.string.student_tour_result_title), model.tour.name, false);
+    LinearLayout summary = card(content);
+    ImageView seal = new ImageView(this);
+    seal.setImageResource(R.drawable.game_tour_result_seal);
+    seal.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.game_reskin_link)));
+    seal.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(64), dp(64));
+    size.gravity = Gravity.START;
+    summary.addView(seal, size);
+    heading(summary, getString(R.string.student_tour_score,
+        model.tour.score(model.answers), model.tour.quiz.size()));
+    body(summary, getString(R.string.student_tour_disclosure));
+    historyStatus = body(summary, "");
+    historyStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    retrySave = button(summary, R.string.student_tour_history_retry, false, model::recordResult);
+    showHistory(model.history.getValue());
+    for (int index = 0; index < model.tour.quiz.size(); index++) {
+      StudentTourCatalog.Question question = model.tour.quiz.get(index);
+      LinearLayout explanation = card(content);
+      heading(explanation, question.question);
+      body(explanation, getString(R.string.student_tour_quiz_your_answer,
+          question.options.get(model.answers[index])));
+      body(explanation, getString(R.string.student_tour_quiz_correct_answer,
+          question.options.get(question.answerIndex)));
+      body(explanation, question.explanation);
+    }
+    button(content, R.string.student_tour_review, true, this::review);
+    button(content, R.string.student_tour_retry_quiz, false, () -> {
+      model.retryQuiz();
+      render();
+    });
+    button(content, R.string.student_tour_choose_other, false, this::chooseOther);
+    button(content, R.string.student_tour_close, false, this::finish);
+  }
+
+  private void showHistory(StudentTourViewModel.History state) {
+    if (historyStatus == null || state == null) return;
+    int message = R.string.student_tour_history_unavailable;
+    if (state == StudentTourViewModel.History.PENDING) message = R.string.student_tour_history_pending;
+    if (state == StudentTourViewModel.History.SAVED) message = R.string.student_tour_history_saved;
+    if (state == StudentTourViewModel.History.FAILED) message = R.string.student_tour_history_failed;
+    historyStatus.setText(message);
+    retrySave.setVisibility(state == StudentTourViewModel.History.FAILED ? View.VISIBLE : View.GONE);
+  }
+
+  private void sources() {
+    LinearLayout panel = card(content);
+    heading(panel, getString(R.string.student_tour_source_title));
+    for (StudentTourCatalog.Source source : model.tour.sources) {
+      button(panel, source.label, false, () -> openSource(source));
+      body(panel, source.url).setTextIsSelectable(true);
+    }
+  }
+
+  private void openSource(StudentTourCatalog.Source source) {
+    try {
+      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(source.url))
+          .addCategory(Intent.CATEGORY_BROWSABLE));
+    } catch (ActivityNotFoundException | SecurityException exception) {
+      Toast.makeText(this, R.string.student_tour_source_unavailable, Toast.LENGTH_LONG).show();
+    }
+  }
+
+  private void select(LinearLayout parent, List<String> labels, int current, String tagPrefix,
+      IntConsumer selected) {
+    RadioGroup group = new RadioGroup(this);
+    group.setOrientation(RadioGroup.VERTICAL);
+    group.setSaveEnabled(false);
+    int[] ids = new int[labels.size()];
+    int checked = ContextCompat.getColor(this, R.color.game_reskin_link);
+    int unchecked = ContextCompat.getColor(this, R.color.game_reskin_muted);
+    ColorStateList tint = new ColorStateList(
+        new int[][] {{android.R.attr.state_checked}, {}}, new int[] {checked, unchecked});
+    for (int index = 0; index < labels.size(); index++) {
+      AppCompatRadioButton option = new AppCompatRadioButton(this);
+      option.setId(View.generateViewId());
+      ids[index] = option.getId();
+      option.setTag(tagPrefix + index);
+      option.setSaveEnabled(false);
+      option.setText(labels.get(index));
+      option.setTextSize(16);
+      option.setTextColor(ContextCompat.getColor(this, R.color.game_color_text));
+      option.setButtonTintList(tint);
+      option.setMinHeight(dp(48));
+      option.setGravity(Gravity.CENTER_VERTICAL);
+      option.setPaddingRelative(dp(4), dp(8), dp(10), dp(8));
+      option.setCompoundDrawablePadding(dp(8));
+      RadioGroup.LayoutParams params = new RadioGroup.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+      group.addView(option, params);
+    }
+    if (current >= 0) group.check(ids[current]);
+    group.setOnCheckedChangeListener((ignored, id) -> {
+      for (int index = 0; index < ids.length; index++) {
+        if (ids[index] == id) {
+          selected.accept(index);
+          return;
+        }
+      }
+    });
+    parent.addView(group);
+  }
+
+  private void hero(String title, String subtitle, boolean showCharacter) {
+    LinearLayout hero = (LinearLayout) getLayoutInflater()
+        .inflate(R.layout.game_student_tour_hero, content, false);
+    View character = hero.findViewById(R.id.game_student_tour_character);
+    character.setVisibility(showCharacter ? View.VISIBLE : View.GONE);
+    TextView heading = hero.findViewById(R.id.game_student_tour_title);
+    heading.setText(title);
+    ViewCompat.setAccessibilityHeading(heading, true);
+    ((TextView) hero.findViewById(R.id.game_student_tour_subtitle)).setText(subtitle);
+    content.addView(hero);
+  }
+
+  private LinearLayout card(LinearLayout parent) {
+    LinearLayout card = new ArtworkGlassLayout(this);
+    card.setOrientation(LinearLayout.VERTICAL);
+    int padding = dp(16);
+    card.setPadding(padding, padding, padding, padding);
+    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    params.topMargin = dp(12);
+    parent.addView(card, params);
+    return card;
+  }
+
+  private void heading(LinearLayout parent, String caption) {
+    TextView text = new TextView(this);
+    text.setText(caption);
+    text.setTextColor(ContextCompat.getColor(this, R.color.game_color_text));
+    text.setTextSize(19);
+    text.setTypeface(null, Typeface.BOLD);
+    ViewCompat.setAccessibilityHeading(text, true);
+    parent.addView(text);
+  }
+
+  private TextView body(LinearLayout parent, String caption) {
+    TextView text = new TextView(this);
+    text.setText(caption);
+    styleBody(text);
+    parent.addView(text);
+    return text;
+  }
+
+  private void styleBody(TextView text) {
+    text.setTextSize(16);
+    text.setTextColor(ContextCompat.getColor(this, R.color.game_reskin_muted));
+    text.setPadding(0, dp(8), 0, dp(2));
+    text.setLineSpacing(dp(2), 1f);
+  }
+
+  private MaterialButton button(LinearLayout parent, int label, boolean primary, Runnable click) {
+    return button(parent, getString(label), primary, click);
+  }
+
+  private MaterialButton button(LinearLayout parent, String label, boolean primary, Runnable click) {
+    MaterialButton button = (MaterialButton) getLayoutInflater().inflate(primary
+        ? R.layout.game_student_tour_primary : R.layout.game_student_tour_secondary, parent, false);
+    button.setText(label);
+    button.setOnClickListener(ignored -> click.run());
+    parent.addView(button);
+    return button;
+  }
+
+  private void move(StudentTourViewModel.Page target) {
+    model.page = target;
+    render();
+  }
+
+  private void chooseOther() {
+    model.chooseDepartment();
+    render();
+  }
+
+  private void review() {
+    model.section = 0;
+    move(StudentTourViewModel.Page.DESK);
+  }
+
+  private void back() {
+    if (!ready || model.page == StudentTourViewModel.Page.CHOOSER) {
+      finish();
+      return;
+    }
+    switch (model.page) {
+      case INTRO:
+        if (model.directEntry) finish();
+        else chooseOther();
+        break;
+      case KANGRIN:
+        if (model.caption == 0) move(StudentTourViewModel.Page.INTRO);
+        else {
+          model.caption--;
+          render();
+        }
+        break;
+      case DISCOVERY:
+        move(StudentTourViewModel.Page.INTRO);
+        break;
+      case DESK:
+        if (model.section == 0) move(StudentTourViewModel.Page.INTRO);
+        else {
+          model.section--;
+          render();
+        }
+        break;
+      case QUIZ:
+        if (model.question == 0) move(StudentTourViewModel.Page.DESK);
+        else {
+          model.question--;
+          render();
+        }
+        break;
+      case RESULT:
+        review();
+        break;
+      default:
+        throw new AssertionError(model.page);
+    }
+  }
+
+  private int dp(int size) {
+    return Math.round(size * getResources().getDisplayMetrics().density);
+  }
+}

@@ -31,6 +31,8 @@ import com.example.firststep.game.presentation.home.account.AccountHomeState;
 import com.example.firststep.game.presentation.home.entry.CampusChoice;
 import com.example.firststep.game.ui.authored.AuthoredEpisodeActivity;
 import com.example.firststep.game.ui.guide.GuideActivity;
+import com.example.firststep.game.ui.tours.StudentTourActivity;
+import com.example.firststep.game.content.StudentTourCatalog;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -54,6 +56,7 @@ public final class IdentityActivity extends AppCompatActivity {
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private final Handler main = new Handler(Looper.getMainLooper());
   private AccountHomeController progress;
+  private Runnable stopHistory;
   private final Runnable tick = new Runnable() {
     public void run() {
       if (!progressActive) return;
@@ -147,6 +150,13 @@ public final class IdentityActivity extends AppCompatActivity {
     findViewById(R.id.game_nav_map).setOnClickListener(v -> {
       if (!openingChild) { openingChild = true; startActivity(RouteMapActivity.mainBrowseIntent(this)); }
     });
+    findViewById(R.id.student_tour_open).setOnClickListener(v -> {
+      if (openingChild) return;
+      openingChild = true;
+      String departmentName = model.choice.getDepartment();
+      startActivity(StudentTourActivity.supports(departmentName)
+          ? StudentTourActivity.intent(this, departmentName) : StudentTourActivity.intent(this));
+    });
     findViewById(R.id.game_main_open_guide).setOnClickListener(v -> openGuide());
     findViewById(R.id.game_identity_open_campus).setOnClickListener(v -> {
       if (!openingChild) { openingChild = true; startActivity(CampusHomeRoute.intent(this)); }
@@ -179,12 +189,21 @@ public final class IdentityActivity extends AppCompatActivity {
     model.runtime.attach(this);
     model.controller.resume();
     model.controller.setListener(this::render);
+    model.runtime.learningHistory().ifPresent(history -> {
+      stopHistory = history.observe(this::renderHistory);
+      history.refresh();
+      findViewById(R.id.student_record_refresh).setOnClickListener(v -> history.refresh());
+    });
     render(model.controller.state());
     findViewById(R.id.game_identity_host).setVisibility(View.VISIBLE);
   }
 
   @Override protected void onPause() {
     resumed = false;
+    if (stopHistory != null) {
+      stopHistory.run();
+      stopHistory = null;
+    }
     updateProgressLifecycle();
     findViewById(R.id.game_identity_host).setVisibility(View.INVISIBLE);
     model.controller.setListener(null);
@@ -311,6 +330,15 @@ public final class IdentityActivity extends AppCompatActivity {
     update(student, draft.getStudentNumber(), ownerChanged);
     name.setEnabled(canEdit);
     student.setEnabled(canEdit);
+    if (s.getStage() == SessionState.Stage.COMPLETE && model.localReady && model.catalog != null) {
+      for (AcademicCatalog.Group group : model.catalog.groups()) {
+        if (group.departments.contains(draft.getDepartment())) {
+          model.choice = new CampusChoice(group.label, draft.getDepartment());
+          model.collegeDraft = group.label;
+          break;
+        }
+      }
+    }
     renderPickers(draft, canEdit, ownerChanged);
     visible(R.id.game_identity_welcome, !entered);
     visible(R.id.game_main_dashboard, entered && tab == HOME);
@@ -344,8 +372,11 @@ public final class IdentityActivity extends AppCompatActivity {
     String choiceText = homeChoice.getCollege().isEmpty() && homeChoice.getDepartment().isEmpty()
         ? getString(R.string.game_main_choice_empty)
         : getString(R.string.game_main_choice, homeChoice.getCollege(), homeChoice.getDepartment());
-    if (model.choice.getGuide() == CampusChoice.Guide.NONE && !model.choice.getDepartment().isEmpty())
-      choiceText += "\n" + getString(R.string.game_main_unsupported);
+    Button tours = findViewById(R.id.student_tour_open);
+    boolean selectedTour = StudentTourActivity.supports(homeChoice.getDepartment());
+    tours.setText(selectedTour ? getString(R.string.student_tour_selected, homeChoice.getDepartment())
+        : getString(R.string.student_tour_browse_all));
+    visible(R.id.game_main_open_guide, model.localReady && model.choice.getGuide() != CampusChoice.Guide.NONE);
     ((TextView) findViewById(R.id.game_main_choice)).setText(choiceText);
     findViewById(R.id.game_main_open_guide).setEnabled(model.localReady && model.choice.getGuide() != CampusChoice.Guide.NONE);
     findViewById(R.id.game_nav_home).setSelected(tab == HOME);
@@ -437,7 +468,30 @@ public final class IdentityActivity extends AppCompatActivity {
     else { main.removeCallbacks(tick); progress.pause(); }
   }
 
+  private void renderHistory(StudentLearningHistory.State state) {
+    TextView text = findViewById(R.id.student_tour_history);
+    StringBuilder lines = new StringBuilder();
+    int message;
+    switch (state.status) {
+      case NO_ACCOUNT: message = R.string.student_tour_history_guest; break;
+      case LOADING: message = R.string.student_record_loading; break;
+      case FAILED: message = R.string.student_record_offline; break;
+      default: message = state.syncPending ? R.string.student_record_pending
+          : state.entries.isEmpty() ? R.string.student_record_empty : R.string.student_record_done;
+    }
+    lines.append(getString(message));
+    for (StudentLearningHistory.Entry entry : state.entries) {
+      lines.append("\n").append(getString(R.string.student_record_row,
+          StudentTourCatalog.departmentNameForId(entry.tourId), entry.score, entry.total));
+    }
+    text.setText(lines);
+    visible(R.id.student_record_refresh, state.status == StudentLearningHistory.Status.FAILED || state.syncPending);
+  }
+
   private void renderProgress(AccountHomeState s) {
+    boolean available = s.status != AccountHomeState.Status.UNAVAILABLE;
+    ((View) findViewById(R.id.game_main_progress).getParent()).setVisibility(available ? View.VISIBLE : View.GONE);
+    visible(R.id.game_main_authored, available);
     int label;
     switch (s.status) {
       case UNAVAILABLE: label = R.string.game_campus_progress_unavailable; break;

@@ -108,6 +108,20 @@
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:text="@string/game_main_local_note" android:textColor="@color/game_glass_muted" android:textSize="14sp" />
                     </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
+                    <com.example.firststep.game.ui.visual.ArtworkGlassLayout
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp" android:padding="16dp" android:orientation="vertical">
+                        <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
+                            android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold"
+                            android:text="@string/student_tour_history_heading" />
+                        <TextView android:id="@+id/student_tour_history" style="@style/GameCampusGlassText"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"
+                            android:text="@string/student_tour_history_guest" />
+                        <Button android:id="@+id/student_record_refresh" style="@style/GameCampusProfileAction"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:text="@string/student_record_refresh" android:visibility="gone" />
+                    </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
                     <com.google.android.material.button.MaterialButton android:id="@+id/game_identity_login"
                         style="@style/GameIdentityGoogleButton" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="16dp" android:text="@string/game_identity_login" />

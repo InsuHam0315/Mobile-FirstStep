@@ -116,10 +116,9 @@ public final class ReskinVisualSmokeTest {
   @Test public void campusHomeReachesBundledGuideNarrationAndTransientPractice() throws Exception {
     try (ActivityScenario<CampusHomeActivity> screen =
         ActivityScenario.launch(CampusHomeRoute.intent(context))) {
-      ready(CampusHomeActivity.class, activity -> showsText(activity,
-          R.id.game_campus_progress_state, R.string.game_campus_progress_unavailable));
+      ready(CampusHomeActivity.class, activity -> !activity.findViewById(R.id.game_campus_progress_state).isShown());
       capture(CampusHomeActivity.class, "campus-home-closed-registration");
-      onView(withId(R.id.game_campus_progress_state)).perform(reveal()).check(matches(isDisplayed()));
+      screen.onActivity(activity -> assertFalse(activity.findViewById(R.id.game_campus_home_authored).isShown()));
       onView(withId(R.id.game_campus_home_map)).perform(reveal()).check(matches(isEnabled()));
       onView(withId(R.id.game_campus_home_facilities)).perform(reveal()).check(matches(isEnabled()));
       tap(R.id.game_campus_home_guide);

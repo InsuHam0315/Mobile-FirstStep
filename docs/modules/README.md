@@ -6,6 +6,7 @@ This index is management-owned. Each implementation owner maintains its own `doc
 
 | Module | Responsibility | Contract-page owner / state |
 | --- | --- | --- |
+| [student-tours](student-tours/README.md) | Seven academic learning tours and per-account first completion | Official course content, shared navigation, device queue and Firestore restore. |
 | [foundation](foundation/README.md) | Replaceable Java/XML screen and port boundaries | Source-based contract recorded; implementation evidence/limits in linked page |
 | [progress](progress/README.md) | Local progress, timing, quiz scoring and reward rules | Source-based contract recorded; implementation evidence/limits in linked page |
 | [discovery](discovery/README.md) | Camera overlay and explicitly labeled fallback discovery | Source-based contract recorded; implementation evidence/limits in linked page |

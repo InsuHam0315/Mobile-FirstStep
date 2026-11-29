@@ -110,6 +110,8 @@ public final class CampusHomeActivity extends AppCompatActivity {
       default: status = R.string.game_campus_progress_loading;
     }
     TextView current = findViewById(R.id.game_campus_progress_state);
+    ((View) current.getParent()).setVisibility(state.status == AccountHomeState.Status.UNAVAILABLE
+        ? View.GONE : View.VISIBLE);
     if (state.status == AccountHomeState.Status.WAITING) {
       long seconds = state.remainingMillis / 1000 + (state.remainingMillis % 1000 == 0 ? 0 : 1);
       current.setText(getString(R.string.game_campus_progress_waiting, seconds / 60, seconds % 60));
