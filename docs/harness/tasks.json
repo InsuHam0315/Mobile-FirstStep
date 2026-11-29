@@ -1,11 +1,21 @@
 {
   "schemaVersion": 1,
+  "studentHome": {
+    "branch": "student-home",
+    "baseMain": "f88fffe439f2388a7464624295e68e4ac409860f",
+    "applicationCommit": "69d78c9",
+    "debugApkSha256": "7024A5C8903ADF566F77F9E207B5E1B187728EABA412EC1F64FC933BF21EC9BC",
+    "checks": "247 JVM tests and 8 Android route checks passed. Seven map checks also passed in both portrait and landscape. Lint reported 0 errors and 197 warnings.",
+    "pending": ["Field arrival at the software department entrance", "Live Kakao history restoration on two student devices"],
+    "scope": "Software department first. Independent Home, Map, Explore and My Page destinations. Office information, local course continuation and building lookup do not authorize field arrival."
+  },
   "kakaoLogin": {
     "branch": "kakao-login",
     "baseMain": "f54a5d1fd3d3b4693ccccd0634fb06188cfc460a",
-    "status": "pending_live_provider",
+    "status": "integrated",
+    "integratedSha": "f88fffe439f2388a7464624295e68e4ac409860f",
     "firebaseProvider": "oidc.kakao",
-    "operatorGate": "Firebase project has basic Authentication and no oidc.kakao provider. Kakao console setup, Identity Platform activation, server provider configuration and rules deployment are pending.",
+    "operatorGate": "Kakao provider configured and profile save reported by operator. Verify production history rules and two-device restoration separately.",
     "scope": "Google and Kakao launcher entry, confirmed UID-scoped profiles and learning history, no implicit account linking."
   },
   "studentToursIntegration": {
