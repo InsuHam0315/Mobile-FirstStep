@@ -63,14 +63,12 @@ public final class KoreanGuideRouteTest {
   private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
   private final Context context = instrumentation.getTargetContext();
 
-  @Test public void guestPracticeRecreationAndReturnKeepSoftwareStateSeparate() throws Exception {
+  @Test public void signedInPracticeRecreationAndReturnKeepSoftwareStateSeparate() throws Exception {
     Map<String, String> before = databaseHashes();
-    onMain(() -> { H07VariantFactory.setTestFactory(DisabledIdentity::new); return null; });
+    onMain(() -> { H07VariantFactory.setTestFactory(SignedInIdentity::new); return null; });
     try (ActivityScenario<IdentityActivity> identity =
              ActivityScenario.launch(new Intent(context, IdentityActivity.class));
          AutoCloseable children = trackGuideChildren()) {
-      awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_identity_welcome).isShown());
-      tap(R.id.game_identity_welcome_guest);
       awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_main_dashboard).isShown());
       tap(R.id.game_identity_open_campus);
       awaitActivity(CampusHomeActivity.class, a -> a.findViewById(R.id.game_campus_home_guide).isEnabled());
@@ -173,14 +171,12 @@ public final class KoreanGuideRouteTest {
     assertEquals(before, databaseHashes());
   }
 
-  @Test public void guestKoreanHeroNarrationBackSkipAndFinishStayInKoreanPractice() throws Exception {
+  @Test public void signedInKoreanHeroNarrationBackSkipAndFinishStayInKoreanPractice() throws Exception {
     Map<String, String> before = databaseHashes();
-    onMain(() -> { H07VariantFactory.setTestFactory(DisabledIdentity::new); return null; });
+    onMain(() -> { H07VariantFactory.setTestFactory(SignedInIdentity::new); return null; });
     try (ActivityScenario<IdentityActivity> identity =
              ActivityScenario.launch(new Intent(context, IdentityActivity.class));
          AutoCloseable children = trackGuideChildren()) {
-      awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_identity_welcome).isShown());
-      tap(R.id.game_identity_welcome_guest);
       awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_main_dashboard).isShown());
       tap(R.id.game_identity_open_campus);
       awaitActivity(CampusHomeActivity.class, a -> a.findViewById(R.id.game_campus_home_guide).isEnabled());
@@ -405,18 +401,18 @@ public final class KoreanGuideRouteTest {
     return hashes;
   }
 
-  private static final class DisabledIdentity implements IdentityRuntime {
+  private static final class SignedInIdentity implements IdentityRuntime {
     private final AuthPort auth = new AuthPort() {
-      public boolean isConfigured() { return false; }
-      public String currentUid() { return null; }
-      public Subscription observe(AuthObserver observer) { observer.onChanged(null); return () -> {}; }
+      public boolean isConfigured() { return true; }
+      public String currentUid() { return "route-test-account"; }
+      public Subscription observe(AuthObserver observer) { observer.onChanged("route-test-account"); return () -> {}; }
       public void signIn(boolean reselect, Completion callback) { throw new AssertionError("Unexpected sign-in"); }
       public void signOut(Completion callback) { throw new AssertionError("Unexpected sign-out"); }
     };
     public AuthPort auth() { return auth; }
     public ProfilePort profiles() {
       return new ProfilePort() {
-        public void load(String uid, ProfileCallback callback) { throw new AssertionError("Unexpected profile read"); }
+        public void load(String uid, ProfileCallback callback) { callback.onResult(null, ProfilePort.Source.SERVER, null); }
         public void save(String uid, Profile profile, AuthPort.Completion callback) {
           throw new AssertionError("Unexpected profile write");
         }

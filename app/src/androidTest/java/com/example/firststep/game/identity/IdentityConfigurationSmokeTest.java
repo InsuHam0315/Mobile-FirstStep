@@ -27,11 +27,8 @@ public final class IdentityConfigurationSmokeTest {
             assertNull(a.stateForTest().getUid());
             assertTrue(a.findViewById(R.id.game_identity_welcome).isShown());
             assertFalse(a.findViewById(R.id.game_identity_welcome_login).isEnabled());
-            assertTrue(a.findViewById(R.id.game_identity_welcome_guest).performClick());
-            assertTrue(a.findViewById(R.id.game_main_dashboard).isShown());
-            assertTrue(a.findViewById(R.id.game_nav_my).performClick());
-            assertTrue(a.findViewById(R.id.game_identity_login).isShown());
-            assertFalse(a.findViewById(R.id.game_identity_login).isEnabled());
+            assertFalse(a.findViewById(R.id.game_identity_welcome_kakao).isEnabled());
+            assertFalse(a.findViewById(R.id.game_main_dashboard).isShown());
             assertNull(a.stateForTest().getUid());
           });
     }

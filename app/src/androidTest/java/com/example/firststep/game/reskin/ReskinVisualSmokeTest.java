@@ -94,22 +94,9 @@ public final class ReskinVisualSmokeTest {
       });
       onView(withId(R.id.game_identity_welcome_login)).perform(reveal())
           .check(matches(allOf(not(isEnabled()), isDisplayed())));
-      onView(withId(R.id.game_identity_welcome_guest)).perform(reveal())
-          .check(matches(isDisplayed()));
+      onView(withId(R.id.game_identity_welcome_kakao)).perform(reveal())
+          .check(matches(allOf(not(isEnabled()), isDisplayed())));
       capture(IdentityActivity.class, "identity-welcome");
-      tap(R.id.game_identity_welcome_guest);
-      ready(IdentityActivity.class, activity ->
-          activity.findViewById(R.id.game_main_dashboard).isShown());
-      onView(withId(R.id.game_nav_home)).check(matches(isDisplayed()));
-      onView(withId(R.id.game_nav_map)).check(matches(isDisplayed()));
-      onView(withId(R.id.game_nav_my)).check(matches(isDisplayed()));
-      capture(IdentityActivity.class, "identity-home");
-      tap(R.id.game_nav_my);
-      onView(withId(R.id.game_identity_login)).perform(reveal()).check(matches(
-          allOf(withText(R.string.game_identity_login), not(isEnabled()), isDisplayed())));
-      onView(withId(R.id.game_identity_status)).perform(reveal())
-          .check(matches(withText(R.string.game_main_unconfigured)));
-      capture(IdentityActivity.class, "identity-unconfigured-controls");
     }
   }
 

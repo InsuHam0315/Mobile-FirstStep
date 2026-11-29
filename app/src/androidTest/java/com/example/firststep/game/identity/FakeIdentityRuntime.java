@@ -10,14 +10,19 @@ import java.util.List;
 final class FakeIdentityRuntime implements IdentityRuntime {
   String uid;
   AuthPort.AuthObserver observer;
-  AuthPort.Completion login, logout;
+  AuthPort.Completion login, logout, kakaoLogin;
   final List<ProfilePort.ProfileCallback> loads = new ArrayList<>();
   final List<AuthPort.Completion> saves = new ArrayList<>();
+  final List<Profile> savedProfiles = new ArrayList<>();
   final AuthPort auth =
       new AuthPort() {
         public boolean isConfigured() {
           return true;
         }
+
+        public boolean isKakaoConfigured() { return true; }
+
+        public void signInKakao(Completion callback) { kakaoLogin = callback; }
 
         public String currentUid() {
           return uid;
@@ -43,6 +48,7 @@ final class FakeIdentityRuntime implements IdentityRuntime {
         }
 
         public void save(String uid, Profile profile, AuthPort.Completion callback) {
+          savedProfiles.add(profile);
           saves.add(callback);
         }
       };

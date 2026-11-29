@@ -14,7 +14,7 @@ $null=Adb @('shell','settings','put','system','accelerometer_rotation','0')
 $null=Adb @('shell','settings','put','system','user_rotation',$rotation)
 $null=Adb @('shell','settings','put','system','font_scale',$scale)
 $classes='com.example.firststep.game.identity.IdentityFakeSmokeTest,com.example.firststep.game.identity.IdentityConfigurationSmokeTest#cleanUnconfiguredRouteNeverStartsMockLogin'
-$names=@('optionalLoginAndMatchingServerConfirmation','cacheAndReadFailureNeverConfirmButBrowsingRemainsAvailable','canceledLoginAndFailedSaveCanRetry','staleUidAndLogoutCallbacksCannotRestoreOldProfile','draftSurvivesRecreationAndClearsOnSwitch','recreatedShellBrowsesDuringNewAccountConfirmation','guestChoiceRoutesToGuideAndTabsReturn','cleanUnconfiguredRouteNeverStartsMockLogin')
+$names=@('optionalLoginAndMatchingServerConfirmation','cacheAndReadFailureNeverConfirmButBrowsingRemainsAvailable','canceledLoginAndFailedSaveCanRetry','staleUidAndLogoutCallbacksCannotRestoreOldProfile','draftSurvivesRecreationAndClearsOnSwitch','recreatedShellBrowsesDuringNewAccountConfirmation','accountChoiceRoutesToGuideAndTabsReturn','kakaoSignInOpensHomeAndOwnerProfile','kakaoCollisionExplainsOriginalLogin','kakaoCancelRecreateAndReturnIntentStaySignedOut','cleanUnconfiguredRouteNeverStartsMockLogin')
 function Run-Instrumentation([string]$ClassFilter,[string[]]$ExpectedNames,[string]$LogName){
  $idle=Adb @('shell','dumpsys','activity','processes')
  if($idle -notmatch 'mForceBackgroundCheck=' -or $idle -match '(?im)^\s*(Active instrumentation:|Instrumentation #)'){throw 'Instrumentation not proven idle'}
