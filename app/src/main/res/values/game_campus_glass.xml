@@ -1,0 +1,46 @@
+<resources>
+    <color name="game_ksnu_blue">#27348B</color>
+    <color name="game_ksnu_orange">#EAA400</color>
+    <color name="game_glass_surface">#C2111D43</color>
+    <color name="game_glass_border">#66FFFFFF</color>
+    <color name="game_glass_text">#FFFFFF</color>
+    <color name="game_glass_muted">#DFE7FA</color>
+    <color name="game_glass_disabled_surface">#D11C2946</color>
+    <color name="game_glass_disabled_text">#C3CDE3</color>
+    <dimen name="game_glass_radius">28dp</dimen>
+    <string name="game_glass_choose">내 학과 선택</string>
+    <style name="GameCampusGlassText">
+        <item name="android:textColor">@color/game_glass_text</item>
+        <item name="android:shadowColor">#DD050C21</item>
+        <item name="android:shadowRadius">4</item>
+        <item name="android:shadowDy">1</item>
+    </style>
+    <style name="GameCampusGlassPrimary" parent="GameActionButton">
+        <item name="backgroundTint">@color/game_glass_primary_background</item>
+        <item name="android:textColor">@color/game_glass_control_text</item>
+        <item name="cornerRadius">@dimen/game_glass_radius</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="strokeColor">#55FFFFFF</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="rippleColor">#33FFFFFF</item>
+    </style>
+    <style name="GameCampusGlassSecondary" parent="GameCampusGlassPrimary">
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+    </style>
+    <style name="GameCampusGlassQuiet" parent="GameCampusGlassSecondary">
+        <item name="backgroundTint">@color/game_glass_quiet_background</item>
+        <item name="strokeColor">@color/game_glass_border</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+    </style>
+</resources>

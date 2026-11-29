@@ -1,0 +1,26 @@
+<resources>
+    <style name="GameCampusProfileField" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@drawable/game_campus_input_background</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">@color/game_campus_field_text</item>
+        <item name="android:textColorHint">@color/game_campus_field_hint</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:padding">16dp</item>
+    </style>
+    <style name="GameCampusProfileDropdown" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxBackgroundColor">@color/game_campus_field_fill</item>
+        <item name="boxStrokeColor">@color/game_campus_field_stroke</item>
+        <item name="android:textColorHint">@color/game_campus_field_hint</item>
+        <item name="hintTextColor">@color/game_campus_field_hint</item>
+        <item name="endIconTint">@color/game_campus_field_hint</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+    </style>
+    <style name="GameCampusProfileAction" parent="GameCampusGlassQuiet">
+        <item name="android:textSize">16sp</item>
+    </style>
+</resources>

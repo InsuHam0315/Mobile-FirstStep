@@ -1,0 +1,4 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:color="#C3CDE3" />
+    <item android:color="@color/game_glass_text" />
+</selector>

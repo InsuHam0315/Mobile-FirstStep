@@ -1,38 +1,131 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/map_root"
- android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/game_color_surface">
- <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="국립군산대 캠퍼스 지도" android:textSize="@dimen/game_text_title" android:accessibilityHeading="true" android:textStyle="bold" android:textColor="@color/game_color_text" android:padding="16dp" />
- <TextView android:id="@+id/map_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="지도 불러오는 중 · 미션 지점은 현장 확인 후 표시합니다." android:textColor="@color/game_reskin_muted" android:paddingHorizontal="16dp" android:paddingBottom="12dp" android:textSize="14sp" />
- <TextView
-     android:id="@+id/map_facility_context"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:accessibilityLiveRegion="polite"
-     android:paddingHorizontal="16dp"
-     android:textColor="@color/game_color_text"
-     android:visibility="gone" />
- <com.example.firststep.map.CampusMapView android:id="@+id/campus_map" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginHorizontal="@dimen/game_space_medium" android:background="@drawable/game_reskin_card" android:clipToOutline="true" />
- <TextView android:id="@+id/map_attribution" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="© OpenStreetMap contributors · 지도 출처/이용 조건" android:textSize="12sp" android:textColor="@color/game_reskin_link" android:padding="8dp" android:minHeight="@dimen/game_touch_min" android:gravity="center" />
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginHorizontal="@dimen/game_space_medium">
-  <Button style="@style/GameMapButton" android:id="@+id/map_zoom_in" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="확대" />
-  <Button style="@style/GameMapButton" android:id="@+id/map_zoom_out" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="축소" />
-  <Button style="@style/GameMapButton" android:id="@+id/map_campus" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="학교" />
- </LinearLayout>
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginHorizontal="@dimen/game_space_medium">
-  <Button style="@style/GameActionButton" android:id="@+id/map_location" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="내 위치" />
-  <Button style="@style/GameMapButton" android:id="@+id/map_retry" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="다시 불러오기" />
- </LinearLayout>
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginHorizontal="@dimen/game_space_medium">
-  <Button style="@style/GameMapButton" android:id="@+id/map_route" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="탐방 순서도" />
-  <Button
-      style="@style/GameMapButton"
-      android:id="@+id/map_facility_lookup"
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:text="@string/map_facility_lookup"
-      android:visibility="gone" />
-  <Button style="@style/GameMapButton" android:id="@+id/map_back" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="돌아가기" />
- </LinearLayout>
- <include layout="@layout/game_main_navigation" android:visibility="gone" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/map_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/game_campus_map_background"
+    android:orientation="vertical">
+
+    <com.example.firststep.game.ui.visual.ArtworkGlassLayout
+        android:layout_width="match_parent"
+        android:layout_height="68dp"
+        android:layout_marginStart="8dp" android:layout_marginEnd="8dp"
+        android:layout_marginTop="4dp" android:layout_marginBottom="4dp"
+        android:orientation="vertical"
+        android:paddingStart="14dp" android:paddingEnd="14dp">
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+            <TextView
+                android:id="@+id/map_status"
+                style="@style/GameCampusMapStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/game_campus_map_loading" />
+            <TextView
+                android:id="@+id/map_facility_context"
+                style="@style/GameCampusMapStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone" />
+            </LinearLayout>
+        </ScrollView>
+    </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp" android:layout_marginEnd="8dp"
+        android:orientation="vertical">
+            <com.example.firststep.map.CampusMapView
+                android:id="@+id/campus_map"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@drawable/game_reskin_card"
+                android:clipToOutline="true" />
+            <TextView
+                android:id="@+id/map_attribution"
+                style="@style/GameCampusMapAttribution"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/game_campus_map_attribution" />
+    </LinearLayout>
+
+    <com.example.firststep.game.ui.visual.ArtworkGlassLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp" android:layout_marginEnd="8dp"
+        android:orientation="vertical"
+        android:paddingStart="4dp" android:paddingEnd="4dp">
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fillViewport="false"
+            android:scrollbars="horizontal">
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/map_zoom_in"
+                    style="@style/GameCampusMapControl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/game_campus_map_zoom_in" />
+                <Button
+                    android:id="@+id/map_zoom_out"
+                    style="@style/GameCampusMapControl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/game_campus_map_zoom_out" />
+                <Button
+                    android:id="@+id/map_campus"
+                    style="@style/GameCampusMapControl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/game_campus_map_campus" />
+                <Button
+                    android:id="@+id/map_location"
+                    style="@style/GameCampusMapLocation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/game_campus_map_location" />
+                <Button
+                    android:id="@+id/map_retry"
+                    style="@style/GameCampusMapControl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/game_campus_map_retry" />
+                <Button
+                    android:id="@+id/map_route"
+                    style="@style/GameCampusMapControl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/game_campus_map_route" />
+                <Button
+                    android:id="@+id/map_facility_lookup"
+                    style="@style/GameCampusMapControl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/map_facility_lookup"
+                    android:visibility="gone" />
+                <Button
+                    android:id="@+id/map_back"
+                    style="@style/GameCampusMapControl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/game_campus_map_back" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
+
+    <include layout="@layout/game_main_navigation" android:visibility="gone" />
 </LinearLayout>

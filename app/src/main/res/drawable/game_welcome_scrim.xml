@@ -3,5 +3,5 @@
         android:angle="270"
         android:startColor="#33000000"
         android:centerColor="#33000000"
-        android:endColor="#F0110B15" />
+        android:endColor="#F00D1933" />
 </shape>

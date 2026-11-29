@@ -1,9 +1,9 @@
 <resources>
-    <color name="game_welcome_background">#110B15</color>
-    <color name="game_welcome_pink">#FFC0D0</color>
-    <color name="game_welcome_ink">#2A1B29</color>
-    <color name="game_welcome_muted">#F0DFE5</color>
-    <color name="game_welcome_guest_fill">#302B3733</color>
+    <color name="game_welcome_background">#0D1933</color>
+    <color name="game_welcome_pink">#27348B</color>
+    <color name="game_welcome_ink">#FFFFFF</color>
+    <color name="game_welcome_muted">#DFE7FA</color>
+    <color name="game_welcome_guest_fill">#C2111D43</color>
 
     <string name="game_welcome_brand">국립군산대학교 캠퍼스 탐방</string>
     <string name="game_welcome_tagline">당신의 첫 번째 캠퍼스 탐험이 시작됩니다.</string>

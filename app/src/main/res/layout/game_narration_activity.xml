@@ -23,19 +23,19 @@
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:fillViewport="true">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:paddingHorizontal="@dimen/game_space_medium">
+            android:orientation="vertical" android:paddingStart="@dimen/game_space_medium" android:paddingEnd="@dimen/game_space_medium">
             <TextView android:id="@+id/narration_disclosure"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:paddingVertical="8dp" android:text="@string/game_narration_limit"
+                android:paddingTop="8dp" android:paddingBottom="8dp" android:text="@string/game_narration_limit"
                 android:textColor="@color/game_color_text" android:textSize="@dimen/game_text_body" />
             <TextView android:id="@+id/narration_position"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center" android:paddingVertical="8dp"
+                android:gravity="center" android:paddingTop="8dp" android:paddingBottom="8dp"
                 android:textSize="@dimen/game_text_body" android:textStyle="bold"
                 android:textColor="@color/game_color_text" />
             <com.google.android.material.progressindicator.LinearProgressIndicator
                 android:id="@+id/narration_progress" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginHorizontal="6dp"
+                android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_marginEnd="6dp"
                 android:importantForAccessibility="no" app:indicatorColor="@color/game_color_action"
                 app:trackColor="@color/game_reskin_tinted" app:trackThickness="8dp" app:trackCornerRadius="4dp" />
             <ImageView android:layout_width="match_parent" android:layout_height="248dp"
@@ -68,7 +68,7 @@
                     android:text="@string/game_narration_replay_short" android:enabled="false" />
                 <Button android:id="@+id/narration_source" style="@style/GameNarrationTextButton"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:textColor="@color/game_color_action" android:visibility="gone" />
+                    android:textColor="@color/game_reskin_link" android:visibility="gone" />
             </LinearLayout>
             <TextView android:id="@+id/narration_status" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:textSize="@dimen/game_text_body"
@@ -76,7 +76,7 @@
         </LinearLayout>
     </ScrollView>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:paddingHorizontal="@dimen/game_space_medium"
+        android:orientation="vertical" android:paddingStart="@dimen/game_space_medium" android:paddingEnd="@dimen/game_space_medium"
         android:paddingBottom="8dp">
         <LinearLayout android:id="@+id/narration_controls"
             android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -93,6 +93,6 @@
         </LinearLayout>
         <Button android:id="@+id/narration_skip" style="@style/GameNarrationTextButton"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/game_narration_skip" android:textColor="@color/game_color_action" />
+            android:text="@string/game_narration_skip" android:textColor="@color/game_reskin_link" />
     </LinearLayout>
 </LinearLayout>

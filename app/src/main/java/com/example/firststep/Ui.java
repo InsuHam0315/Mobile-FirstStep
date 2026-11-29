@@ -11,12 +11,13 @@ import android.widget.TextView;
 
 /** Shared visual language for the route and mission screens. */
 final class Ui {
-  static final int INK = Color.rgb(30, 43, 57),
-      MUTED = Color.rgb(99, 105, 105),
-      RUST = Color.rgb(171, 83, 54),
-      PAPER = Color.rgb(250, 247, 239),
+  static final int INK = Color.WHITE,
+      MUTED = Color.rgb(223, 231, 250),
+      RUST = Color.rgb(39, 52, 139),
+      ACCENT = Color.rgb(234, 164, 0),
+      PAPER = Color.rgb(13, 25, 51),
       WHITE = Color.WHITE,
-      LINE = Color.rgb(230, 224, 211);
+      LINE = Color.argb(102, 255, 255, 255);
 
   static int dp(Context c, float n) {
     return (int) (n * c.getResources().getDisplayMetrics().density + .5f);
@@ -51,7 +52,9 @@ final class Ui {
     b.setTextSize(15);
     b.setAllCaps(false);
     b.setTextColor(primary ? WHITE : INK);
-    b.setBackground(bg(primary ? RUST : Color.rgb(239, 234, 222), dp(c, 14)));
+    GradientDrawable surface = bg(primary ? RUST : Color.argb(224, 26, 42, 74), dp(c, 28));
+    surface.setStroke(dp(c, 1), LINE);
+    b.setBackground(surface);
     b.setMinHeight(dp(c, 52));
     return b;
   }
@@ -64,12 +67,14 @@ final class Ui {
   static LinearLayout card(Context c) {
     LinearLayout l = column(c);
     l.setPadding(dp(c, 20), dp(c, 20), dp(c, 20), dp(c, 20));
-    l.setBackground(bg(WHITE, dp(c, 18)));
+    GradientDrawable surface = bg(Color.argb(224, 26, 42, 74), dp(c, 24));
+    surface.setStroke(dp(c, 1), LINE);
+    l.setBackground(surface);
     return l;
   }
 
   static TextView label(Context c, String s) {
-    TextView t = text(c, s, 12, RUST, true);
+    TextView t = text(c, s, 12, ACCENT, true);
     t.setLetterSpacing(.1f);
     return t;
   }

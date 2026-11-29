@@ -193,7 +193,7 @@ public final class RouteMapActivity extends AppCompatActivity {
             String[] inputs={"사진으로 관찰","빛으로 발견","목소리로 기억","방향 알아보기","움직임으로 완성"};
             Path path=new Path();path.moveTo(xs[0],top);
             for(int i=1;i<5;i++)path.cubicTo(xs[i-1],top+(i-.5f)*step,xs[i],top+(i-.5f)*step,xs[i],top+i*step);
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3*density);paint.setColor(0xFFE0D6C7);canvas.drawPath(path,paint);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3*density);paint.setColor(Ui.LINE);canvas.drawPath(path,paint);
             paint.setStyle(Paint.Style.FILL);
             for(int i=0;i<5;i++){
                 float y=top+i*step;paint.setColor(Ui.RUST);canvas.drawCircle(xs[i],y,20*density,paint);

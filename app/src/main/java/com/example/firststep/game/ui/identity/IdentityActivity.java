@@ -354,7 +354,7 @@ public final class IdentityActivity extends AppCompatActivity {
     ViewCompat.setStateDescription(findViewById(R.id.game_nav_my), tab == MY ? getString(R.string.game_main_my) : null);
     back.setEnabled(entered);
     WindowCompat.getInsetsController(getWindow(), findViewById(R.id.game_identity_host)).setAppearanceLightStatusBars(false);
-    WindowCompat.getInsetsController(getWindow(), findViewById(R.id.game_identity_host)).setAppearanceLightNavigationBars(true);
+    WindowCompat.getInsetsController(getWindow(), findViewById(R.id.game_identity_host)).setAppearanceLightNavigationBars(false);
     binding = false;
     updateProgressLifecycle();
   }

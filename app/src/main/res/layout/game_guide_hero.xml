@@ -19,11 +19,6 @@
             android:text="@string/game_guide_hero"
             android:textColor="@color/game_color_text"
             android:textSize="20sp"
-            android:maxLines="1"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="12sp"
-            app:autoSizeMaxTextSize="20sp"
-            app:autoSizeStepGranularity="1sp"
             android:textStyle="bold" />
         <ImageView
             android:layout_width="108dp"

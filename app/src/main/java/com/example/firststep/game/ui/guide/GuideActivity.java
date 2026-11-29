@@ -219,15 +219,18 @@ public final class GuideActivity extends AppCompatActivity {
     placeControls(quizFlow);
     findViewById(R.id.game_guide_fixed_controls).setVisibility(quizFlow ? View.VISIBLE : View.GONE);
     findViewById(R.id.game_guide_backdrop).setVisibility(introduction ? View.VISIBLE : View.GONE);
+    findViewById(R.id.game_guide_backdrop_scrim)
+        .setVisibility(introduction ? View.VISIBLE : View.GONE);
     androidx.core.view.WindowInsetsControllerCompat bars =
         androidx.core.view.WindowCompat.getInsetsController(getWindow(), scroll);
-    bars.setAppearanceLightStatusBars(!introduction);
-    bars.setAppearanceLightNavigationBars(!introduction);
+    bars.setAppearanceLightStatusBars(false);
+    bars.setAppearanceLightNavigationBars(false);
     TextView arrivalNotice = findViewById(R.id.game_guide_unverified_notice);
     arrivalNotice.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, introduction ? 14 : 16);
     findViewById(R.id.game_guide_masthead).setVisibility(introduction ? View.VISIBLE : View.GONE);
     View panel = findViewById(R.id.game_guide_panel);
-    panel.setBackgroundResource(introduction ? R.drawable.game_guide_translucent_panel : 0);
+    ((com.example.firststep.game.ui.visual.ArtworkGlassLayout) panel)
+        .setSurfaceVisible(!introduction);
     LinearLayout.LayoutParams panelSize = (LinearLayout.LayoutParams) panel.getLayoutParams();
     int margin = introduction ? getResources().getDimensionPixelSize(R.dimen.game_space_large) : 0;
     if (panelSize.getMarginStart() != margin) {
