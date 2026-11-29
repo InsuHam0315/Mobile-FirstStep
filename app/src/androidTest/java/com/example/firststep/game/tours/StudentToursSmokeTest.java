@@ -73,6 +73,10 @@ public final class StudentToursSmokeTest {
   }
 
   @Test public void softwareAndKoreanVisitButtonsOpenDestinationMapsAndReturnToDepartment() {
+    // The software visit requests location as soon as its map opens.
+    assertTrue("Grant precise location on the QA device before opening the field route",
+        context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+            == android.content.pm.PackageManager.PERMISSION_GRANTED);
     try (ActivityScenario<StudentTourActivity> scenario =
              ActivityScenario.launch(StudentTourActivity.intent(context))) {
       awaitText("소프트웨어학과");
@@ -89,6 +93,41 @@ public final class StudentToursSmokeTest {
         onView(withId(R.id.game_student_tour_title)).check(matches(withText(item[0])));
         tap("이전");
       }
+    }
+  }
+
+  @Test public void fieldDiscoveryIntroducesSoftwareBeforeQuizAndRestoresAnswers() {
+    try (ActivityScenario<StudentTourActivity> scenario =
+             ActivityScenario.launch(StudentTourActivity.fieldIntroductionIntent(context))) {
+      awaitText("소프트웨어학과 소개");
+      scenario.recreate();
+      awaitText("소프트웨어학과 소개");
+      onView(withText("함께 만드는 소프트웨어")).perform(reveal()).check(matches(isDisplayed()));
+      onView(withId(R.id.student_tour_more)).check(doesNotExist());
+      tap("퀴즈 풀기");
+      pressBack();
+      awaitText("소프트웨어학과 소개");
+      tap("퀴즈 풀기");
+      tap("프로젝트 중심 교육");
+      scenario.recreate();
+      awaitText("프로젝트 중심 교육");
+      onView(withText("프로젝트 중심 교육")).check(matches(isChecked()));
+      tap("다음");
+      tap("창의형·융합형·실무형");
+      tap("다음");
+      tap("소프트웨어 응용과 융합");
+      tap("결과 보기");
+      onView(withText("정답 3 / 3")).perform(reveal()).check(matches(isDisplayed()));
+      onView(withText(R.string.student_tour_field_result)).perform(reveal()).check(matches(isDisplayed()));
+      onView(withText(R.string.student_tour_choose_other)).check(doesNotExist());
+      tap("탐방 마치기");
+      long finishDeadline = android.os.SystemClock.elapsedRealtime() + 5000;
+      while (scenario.getState() != androidx.lifecycle.Lifecycle.State.DESTROYED
+          && android.os.SystemClock.elapsedRealtime() < finishDeadline) {
+        android.os.SystemClock.sleep(50);
+      }
+      assertTrue("Finish closes the field introduction and quiz",
+          scenario.getState() == androidx.lifecycle.Lifecycle.State.DESTROYED);
     }
   }
 

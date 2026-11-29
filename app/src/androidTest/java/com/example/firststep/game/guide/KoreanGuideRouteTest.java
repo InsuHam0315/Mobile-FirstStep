@@ -144,8 +144,7 @@ public final class KoreanGuideRouteTest {
       assertSame(software, guide(GuideDecoder.DATASET_ID, "GUIDE"));
       assertEquals(Collections.singletonMap("location", "library"),
           onMain(software::answersForTest));
-      onView(withId(R.id.game_guide_demo_entry)).perform(reveal())
-          .check(matches(isEnabled()));
+      onView(withId(R.id.game_guide_demo_entry)).check(matches(withEffectiveVisibility(Visibility.GONE)));
       onView(withId(R.id.game_narration_entry)).perform(reveal()).check(matches(isEnabled()));
       tap(R.id.game_guide_primary);
       guide(GuideDecoder.DATASET_ID, "PRACTICE");

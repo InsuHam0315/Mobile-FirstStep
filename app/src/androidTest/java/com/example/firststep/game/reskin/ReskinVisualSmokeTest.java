@@ -117,7 +117,7 @@ public final class ReskinVisualSmokeTest {
           activity.guideForTest() != null && "GUIDE".equals(activity.panelForTest()));
       onView(withText(R.string.game_guide_unverified)).perform(reveal()).check(matches(isDisplayed()));
       capture(GuideActivity.class, "software-guide-bundled");
-      onView(withId(R.id.game_guide_demo_entry)).perform(reveal()).check(matches(isEnabled()));
+      onView(withId(R.id.game_guide_demo_entry)).check(matches(withEffectiveVisibility(Visibility.GONE)));
       tap(R.id.game_narration_entry);
 
       ready(NarrationActivity.class, activity -> activity.findViewById(R.id.narration_controls).isShown());

@@ -54,3 +54,5 @@ Historical pre-integration continuation (superseded by167923d and final7cd25b9):
 Team design integration `fa3f505` includes the welcome, guide, narration, discovery, booklet and quiz screens. See [design handoff](../harness/handoffs/Design.md) for the source and [integration checks](../harness/tasks.json) for the final emulator results.
 
 [Korean department guide](korean-guide/README.md) adds offline introduction and practice to the existing guest and campus guide routes. The API 35 portrait and landscape checks passed for `dab8fdc`.
+
+[Software department field tour](software-field-tour/README.md) connects the Digital Information Hall entrance, camera discovery, department introduction and quiz.

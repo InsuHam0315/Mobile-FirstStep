@@ -1,5 +1,16 @@
 {
   "schemaVersion": 1,
+  "softwareFieldTour": {
+    "branch": "codex/software-field-tour",
+    "baseMain": "87f4b5857cbfeff5270333f7b62bb70e95344d56",
+    "applicationCommit": "eb124ee637bec2904897152fe6f12068b7330d3c",
+    "debugApkSha256": "01361DCD7024F30217450B44A812B10E1E933EABB0D3D912E2E3822CD996D6E7",
+    "scope": "Digital Information Hall software visit only. The A51 entrance point was measured; the 25 m radius and 15 m maximum accuracy are provisional.",
+    "integration": "Feature branch for student testing. Main integration is separate.",
+    "checks": "253 JVM cases, zero failures or skips. Configured debug APK, test APK and lint passed (0 errors, 214 warnings). Final combined incremental build: 7 tasks ran, 74 reused. Related instrumentation: 17/18 passed initially, final remaining case passed after waiting for Activity destruction. On the final build 3/3 cases each passed in portrait and landscape using a synthetic fix and streaming camera. An extra permission-denied field journey passed via the explicit camera-free option.",
+    "runtime": "Emulator-5590 tested the normal entry, far and mock rejection, synthetic arrival, camera discovery, introduction, restored selections and quiz completion. Emulator-5586 installed and launched the configured APK. Physical arrival and motion on the A51 need a new run.",
+    "ownership": "Map/arrival, CameraX discovery, and introduction/quiz were developed in separate agent scopes and integrated by the coordinator. The coordinator validated the combined branch, including the end-to-end route."
+  },
   "campusLife": {
     "branch": "campus-life",
     "baseBranch": "student-home",
