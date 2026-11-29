@@ -81,6 +81,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:visibility="gone" />
+                    <Button
+                        android:id="@+id/map_location"
+                        style="@style/GameCampusMapLocation"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/game_campus_map_location" />
 
                     <TextView
                         android:id="@+id/map_status"
@@ -113,12 +119,6 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/game_campus_map_campus" />
-                    <Button
-                        android:id="@+id/map_location"
-                        style="@style/GameCampusMapLocation"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/game_campus_map_location" />
                     <Button
                         android:id="@+id/map_retry"
                         style="@style/GameCampusMapControl"

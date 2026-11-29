@@ -11,6 +11,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.withHint;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.allOf;
 
 import android.content.Context;
 import androidx.test.core.app.ActivityScenario;
@@ -51,13 +52,34 @@ public final class CampusBuildingMapTest {
     @Test public void officeShortcutOpensThePublishedBuildingDirectly() {
         try (ActivityScenario<RouteMapActivity> ignored =
                      ActivityScenario.launch(RouteMapActivity.digitalInformationHallIntent(context))) {
+            onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
+            onView(withId(R.id.map_location)).check(matches(isDisplayed()));
+            onView(withId(R.id.map_official_tour)).check(matches(isDisplayed()));
+            onView(withId(R.id.map_building_selection))
+                    .check(matches(withText(containsString("1층 151-104호"))))
+                    .perform(click());
             assertPublishedDetails();
             onView(withText(R.string.map_building_office)).check(doesNotExist());
         }
     }
 
     private static void assertPublishedDetails() {
-        onView(withText(containsString("1층 151-104호"))).check(matches(isDisplayed()));
+        onView(allOf(withId(android.R.id.message), withText(containsString("1층 151-104호"))))
+                .check(matches(isDisplayed()));
         onView(withText(R.string.map_building_source)).check(matches(isDisplayed()));
+    }
+
+    @Test public void searchShortcutRetainsCategoryAndFindsDining() {
+        try (ActivityScenario<RouteMapActivity> scenario =
+                     ActivityScenario.launch(RouteMapActivity.buildingSearchIntent(context))) {
+            onView(withHint(R.string.map_building_query)).check(matches(isDisplayed()));
+            onView(withText("식당")).perform(click());
+            scenario.recreate();
+            onView(withText("제1학생회관")).perform(click());
+            onView(allOf(withId(android.R.id.message), withText(containsString("학생식당"))))
+                    .check(matches(isDisplayed()));
+            onView(withText(R.string.map_dialog_close)).perform(click());
+            onView(withId(R.id.game_main_navigation)).check(matches(isDisplayed()));
+        }
     }
 }

@@ -13,11 +13,13 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.AttributeSet;
 import android.view.View;
+import android.widget.RadioButton;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
@@ -31,6 +33,7 @@ import com.example.firststep.facility.FacilityRepository;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import com.example.firststep.map.CampusBuildingDirectory;
 import com.example.firststep.map.CampusBuildingDirectory.Building;
+import com.example.firststep.map.CampusBuildingDirectory.Category;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -42,8 +45,10 @@ public final class RouteMapActivity extends SessionActivity {
     private static final String EXTRA_MAIN_NAV = "firststep.campus_map.main_navigation";
 
     private static final String EXTRA_BUILDING_ID = "firststep.campus_map.building_id";
+    private static final String EXTRA_BUILDING_SEARCH = "firststep.campus_map.building_search";
     private static final String STATE_BUILDING_DIALOG = "building_dialog";
     private static final String STATE_BUILDING_QUERY = "building_query";
+    private static final String STATE_BUILDING_CATEGORY = "building_category";
     private static final String STATE_MAP_VIEWPORT = "map_viewport";
 
     public static Intent digitalInformationHallIntent(Context context) {
@@ -51,9 +56,18 @@ public final class RouteMapActivity extends SessionActivity {
                 .putExtra(EXTRA_BUILDING_ID, CampusBuildingDirectory.DIGITAL_INFORMATION_HALL.id);
     }
 
+    public static Intent humanitiesOfficeIntent(Context context) {
+        return browseIntent(context)
+                .putExtra(EXTRA_BUILDING_ID, CampusBuildingDirectory.HUMANITIES_OFFICE.id);
+    }
+
     /** Main tab uses the approved browse-only map without constructing legacy missions. */
     public static Intent mainBrowseIntent(Context context) {
         return browseIntent(context).putExtra(EXTRA_MAIN_NAV, true);
+    }
+
+    public static Intent buildingSearchIntent(Context context) {
+        return mainBrowseIntent(context).putExtra(EXTRA_BUILDING_SEARCH, true);
     }
 
     /** Opens campus map browsing without a legacy route or mission repository. */
@@ -72,6 +86,7 @@ public final class RouteMapActivity extends SessionActivity {
     private AlertDialog buildingDialog;
     private String buildingDialogMode;
     private String buildingQuery = "";
+    private Category buildingCategory = Category.ALL;
     private int facilityRead;
     private final ExecutorService facilityWorker = Executors.newSingleThreadExecutor();
     private final ActivityResultLauncher<Intent> lookupFacility = registerForActivityResult(
@@ -103,11 +118,18 @@ public final class RouteMapActivity extends SessionActivity {
             String buildingId = state == null ? getIntent().getStringExtra(EXTRA_BUILDING_ID)
                     : state.getString(EXTRA_BUILDING_ID);
             building = CampusBuildingDirectory.find(buildingId);
-            if (state != null) buildingQuery = state.getString(STATE_BUILDING_QUERY, "");
+            if (state != null) {
+                buildingQuery = state.getString(STATE_BUILDING_QUERY, "");
+                int category = state.getInt(STATE_BUILDING_CATEGORY);
+                if (category >= 0 && category < Category.values().length) {
+                    buildingCategory = Category.values()[category];
+                }
+            }
         }
         geographic();
         if (viewport != null) map.restoreViewport(viewport);
-        String dialog = state == null ? (building == null ? null : "details")
+        String dialog = state == null
+                ? (getIntent().getBooleanExtra(EXTRA_BUILDING_SEARCH, false) ? "search" : null)
                 : state.getString(STATE_BUILDING_DIALOG);
         if ("search".equals(dialog)) showBuildingSearch();
         if ("details".equals(dialog) && building != null) showBuildingDetails();
@@ -152,7 +174,9 @@ public final class RouteMapActivity extends SessionActivity {
             findViewById(R.id.map_building_actions).setVisibility(View.VISIBLE);
             findViewById(R.id.map_building_lookup).setOnClickListener(v -> showBuildingSearch());
             findViewById(R.id.map_official_tour).setOnClickListener(v ->
-                    openLink(CampusBuildingDirectory.OFFICIAL_TOUR));
+                    openLink(building == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL
+                            ? CampusBuildingDirectory.OFFICIAL_CAMPUS_PLAN
+                            : CampusBuildingDirectory.OFFICIAL_TOUR));
             showBuildingContext();
             showFacilityContext();
         }
@@ -163,7 +187,7 @@ public final class RouteMapActivity extends SessionActivity {
         Button selected = findViewById(R.id.map_building_selection);
         selected.setVisibility(building == null ? View.GONE : View.VISIBLE);
         if (building == null) return;
-        selected.setText(getString(R.string.map_building_selection, building.name));
+        selected.setText(getString(R.string.map_building_selection, building.name, building.detail));
         selected.setOnClickListener(v -> showBuildingDetails());
     }
 
@@ -175,7 +199,22 @@ public final class RouteMapActivity extends SessionActivity {
         query.setText(buildingQuery);
         query.setSelection(query.length());
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
+        RadioGroup filter = new RadioGroup(this);
+        filter.setId(R.id.map_building_category);
+        filter.setOrientation(LinearLayout.HORIZONTAL);
+        filter.setContentDescription(getString(R.string.map_building_category_label));
+        String[] categoryNames = getResources().getStringArray(R.array.map_building_categories);
+        for (Category category : Category.values()) {
+            RadioButton choice = new RadioButton(this);
+            choice.setId(View.generateViewId());
+            choice.setText(categoryNames[category.ordinal()]);
+            choice.setTag(category);
+            choice.setMinHeight(Math.round(48 * getResources().getDisplayMetrics().density));
+            filter.addView(choice);
+            if (category == buildingCategory) filter.check(choice.getId());
+        }
+
+        ArrayAdapter<Building> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
         ListView results = new ListView(this);
         results.setAdapter(adapter);
         TextView empty = new TextView(this);
@@ -188,6 +227,7 @@ public final class RouteMapActivity extends SessionActivity {
         body.setPadding(inset, 0, inset, 0);
         body.setOrientation(LinearLayout.VERTICAL);
         body.addView(query);
+        body.addView(filter);
         body.addView(empty);
         body.addView(results, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, resultsHeight));
@@ -196,17 +236,24 @@ public final class RouteMapActivity extends SessionActivity {
         int height = getResources().getDisplayMetrics().heightPixels;
         results.getLayoutParams().height = Math.min(resultsHeight, height / 3);
 
-        updateBuildingResults(adapter, buildingQuery);
+        updateBuildingResults(adapter);
+        filter.setOnCheckedChangeListener((group, checkedId) -> {
+            RadioButton selected = group.findViewById(checkedId);
+            if (selected != null) {
+                buildingCategory = (Category) selected.getTag();
+                updateBuildingResults(adapter);
+            }
+        });
         query.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
                 buildingQuery = text.toString();
-                updateBuildingResults(adapter, buildingQuery);
+                updateBuildingResults(adapter);
             }
             @Override public void afterTextChanged(Editable editable) {}
         });
         results.setOnItemClickListener((parent, row, index, id) -> {
-            building = CampusBuildingDirectory.search(buildingQuery).get(index);
+            building = adapter.getItem(index);
             facilityId = null;
             showFacilityContext();
             showBuildingContext();
@@ -223,16 +270,18 @@ public final class RouteMapActivity extends SessionActivity {
                 android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
     }
 
-    private void updateBuildingResults(ArrayAdapter<String> adapter, String term) {
+    private void updateBuildingResults(ArrayAdapter<Building> adapter) {
         adapter.clear();
-        for (Building result : CampusBuildingDirectory.search(term)) adapter.add(result.name);
+        adapter.addAll(CampusBuildingDirectory.search(buildingQuery, buildingCategory));
     }
 
     private void showBuildingDetails() {
         Building selected = building;
         AlertDialog.Builder details = new AlertDialog.Builder(this)
                 .setTitle(selected.name)
-                .setMessage(getString(R.string.map_building_details, selected.detail))
+                .setMessage(getString(selected == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL
+                        ? R.string.map_software_destination_details : R.string.map_building_details,
+                        selected.detail))
                 .setNeutralButton(R.string.map_building_source, (dialog, which) ->
                         openLink(selected.sourceUrl))
                 .setNegativeButton(R.string.map_dialog_close, null);
@@ -319,6 +368,7 @@ public final class RouteMapActivity extends SessionActivity {
             state.putString(EXTRA_BUILDING_ID, building == null ? null : building.id);
             state.putString(STATE_BUILDING_DIALOG, buildingDialogMode);
             state.putString(STATE_BUILDING_QUERY, buildingQuery);
+            state.putInt(STATE_BUILDING_CATEGORY, buildingCategory.ordinal());
         }
     }
 

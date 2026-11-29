@@ -8,6 +8,7 @@ import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static org.hamcrest.Matchers.containsString;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -35,9 +36,9 @@ public final class SoftwareOfficeRouteTest {
                     .check(matches(isDisplayed()));
 
             onView(withId(R.id.software_office_map)).perform(scrollTo(), click());
-            onView(withText("디지털정보관")).check(matches(isDisplayed()));
-            onView(withText(R.string.map_dialog_close)).perform(click());
-            onView(withId(R.id.map_building_selection)).check(matches(isDisplayed()));
+            onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
+            onView(withId(R.id.map_building_selection))
+                    .check(matches(withText(containsString("디지털정보관"))));
             pressBack();
             onView(withId(R.id.software_office_map)).check(matches(isDisplayed()));
         }
