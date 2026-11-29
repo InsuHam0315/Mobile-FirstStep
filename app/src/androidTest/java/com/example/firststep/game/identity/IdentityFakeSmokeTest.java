@@ -4,9 +4,11 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.*;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.*;
+import static androidx.test.espresso.matcher.RootMatchers.withDecorView;
 import static org.junit.Assert.*;
 
 import android.app.Instrumentation;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -23,6 +25,8 @@ import androidx.test.espresso.UiController;
 import androidx.test.espresso.ViewAction;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 import com.example.firststep.R;
 import com.example.firststep.game.auth.*;
 import com.example.firststep.game.composition.identity.H07VariantFactory;
@@ -31,6 +35,7 @@ import com.example.firststep.game.ui.guide.GuideActivity;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import java.io.File;
 import java.io.FileOutputStream;
 import org.hamcrest.Matcher;
@@ -45,7 +50,7 @@ public final class IdentityFakeSmokeTest {
   private SharedPreferences prefs;
   private Map<String, ?> original;
   private IdentityActivity launched;
-  private static Profile profile(String name) { return new Profile(name, "00123", "Sample department"); }
+  private static Profile profile(String name) { return new Profile(name, "00123", CampusChoice.SOFTWARE_DEPARTMENT); }
   private static void main(Runnable r) { InstrumentationRegistry.getInstrumentation().runOnMainSync(r); }
 
   @Before public void setup() {
@@ -120,6 +125,38 @@ public final class IdentityFakeSmokeTest {
     };
   }
   private static void tap(int id) { onView(withId(id)).perform(reveal(), click()); }
+  private static <T extends Activity> T awaitFocusedActivity(Class<T> type, int expectedView) {
+    long deadline = SystemClock.elapsedRealtime() + 10000;
+    AtomicReference<T> focused = new AtomicReference<>();
+    do {
+      main(() -> {
+        for (Activity activity : ActivityLifecycleMonitorRegistry.getInstance()
+            .getActivitiesInStage(Stage.RESUMED)) {
+          if (!type.isInstance(activity) || activity.isFinishing() || activity.isDestroyed()) continue;
+          View decor = activity.getWindow().getDecorView();
+          View target = activity.findViewById(expectedView);
+          if (decor.isShown() && decor.hasWindowFocus() && target != null && target.isShown()) {
+            focused.set(type.cast(activity));
+            break;
+          }
+        }
+      });
+      if (focused.get() != null) return focused.get();
+      SystemClock.sleep(40);
+    } while (SystemClock.elapsedRealtime() < deadline);
+    throw new AssertionError("Expected focused " + type.getSimpleName() + " view " + expectedView);
+  }
+  private static Matcher<androidx.test.espresso.Root> activityRoot(Activity activity) {
+    View[] decor = {null};
+    main(() -> decor[0] = activity.getWindow().getDecorView());
+    return withDecorView(org.hamcrest.Matchers.is(decor[0]));
+  }
+  private static void tap(Activity activity, int id) {
+    onView(withId(id)).inRoot(activityRoot(activity)).perform(reveal(), click());
+  }
+  private static void displayed(Activity activity, int id) {
+    onView(withId(id)).inRoot(activityRoot(activity)).check(matches(isDisplayed()));
+  }
   private static void fill(int id, String value) {
     onView(withId(id)).perform(reveal(), replaceText(value), closeSoftKeyboard());
   }
@@ -152,10 +189,18 @@ public final class IdentityFakeSmokeTest {
     onView(withId(R.id.game_main_dashboard)).check(matches(isDisplayed()));
   }
   private static void my() { tap(R.id.game_nav_my); }
-  private static void form() {
+  private static void choose(int id, String value) {
+    tap(id);
+    androidx.test.espresso.Espresso.onData(org.hamcrest.Matchers.is(value))
+        .inRoot(androidx.test.espresso.matcher.RootMatchers.isPlatformPopup()).perform(click());
+  }
+  private static void form(ActivityScenario<IdentityActivity> screen) {
     fill(R.id.game_identity_name, "Sample");
     fill(R.id.game_identity_student, "00123");
-    fill(R.id.game_identity_department, "Sample department");
+    waitEnabled(screen, R.id.game_identity_college);
+    choose(R.id.game_identity_college, CampusChoice.SOFTWARE_COLLEGE);
+    waitEnabled(screen, R.id.game_identity_department);
+    choose(R.id.game_identity_department, CampusChoice.SOFTWARE_DEPARTMENT);
   }
   @Test public void optionalLoginAndMatchingServerConfirmation() {
     try (ActivityScenario<IdentityActivity> screen = launch()) {
@@ -171,7 +216,7 @@ public final class IdentityFakeSmokeTest {
       login();
       screen.onActivity(a -> assertEquals(SessionState.Stage.PROFILE_LOADING, a.stateForTest().getStage()));
       my(); main(() -> fake.serverLatest(null));
-      waitEnabled(screen, R.id.game_identity_name); form();
+      waitEnabled(screen, R.id.game_identity_name); form(screen);
       onView(withId(R.id.game_identity_student)).check(matches(withText("00123")));
       tap(R.id.game_identity_save); waitLocalSaved(screen); main(() -> fake.saves.get(0).onResult(null));
       main(() -> fake.latestLoad().onResult(profile("Sample"), ProfilePort.Source.CACHE, null));
@@ -231,7 +276,7 @@ public final class IdentityFakeSmokeTest {
       screen.onActivity(a -> assertEquals(Failure.CANCELED, a.stateForTest().getFailure()));
       tap(R.id.game_identity_welcome_guest); onView(withId(R.id.game_main_dashboard)).check(matches(isDisplayed()));
       tap(R.id.game_main_google); main(() -> fake.loginAs("fake-A")); my();
-      main(() -> fake.serverLatest(null)); waitEnabled(screen, R.id.game_identity_name); form();
+      main(() -> fake.serverLatest(null)); waitEnabled(screen, R.id.game_identity_name); form(screen);
       tap(R.id.game_identity_save); waitLocalSaved(screen); main(() -> fake.saves.get(0).onResult(Failure.PERMISSION_DENIED));
       onView(withId(R.id.game_identity_student)).check(matches(withText("00123")));
       screen.onActivity(a -> assertEquals(Failure.PERMISSION_DENIED, a.stateForTest().getFailure()));
@@ -286,11 +331,15 @@ public final class IdentityFakeSmokeTest {
     try (ActivityScenario<IdentityActivity> screen = launch()) {
       tap(R.id.game_identity_welcome_guest); my(); waitEnabled(screen, R.id.game_identity_name);
       fill(R.id.game_identity_name, "Guest"); fill(R.id.game_identity_student, "00001");
-      fill(R.id.game_identity_college, "Other college"); fill(R.id.game_identity_department, CampusChoice.SOFTWARE_DEPARTMENT);
+      waitEnabled(screen, R.id.game_identity_college);
+      choose(R.id.game_identity_college, "사회과학대학");
+      waitEnabled(screen, R.id.game_identity_department);
+      choose(R.id.game_identity_department, "경영학과");
       tap(R.id.game_identity_save); waitLocalSaved(screen);
       tap(R.id.game_nav_home); onView(withId(R.id.game_main_open_guide)).check(matches(notEnabled()));
-      my(); fill(R.id.game_identity_college, CampusChoice.SOFTWARE_COLLEGE);
-      fill(R.id.game_identity_department, CampusChoice.SOFTWARE_DEPARTMENT);
+      my(); choose(R.id.game_identity_college, CampusChoice.SOFTWARE_COLLEGE);
+      waitEnabled(screen, R.id.game_identity_department);
+      choose(R.id.game_identity_department, CampusChoice.SOFTWARE_DEPARTMENT);
       tap(R.id.game_identity_save); waitLocalSaved(screen);
       screen.recreate(); tap(R.id.game_nav_home); waitEnabled(screen, R.id.game_main_open_guide);
       Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
@@ -300,7 +349,8 @@ public final class IdentityFakeSmokeTest {
         android.app.Activity guide = instrumentation.waitForMonitorWithTimeout(monitor, 5000);
         assertNotNull(guide);
         try {
-          GuideActivity actual = (GuideActivity) guide;
+          GuideActivity actual = awaitFocusedActivity(GuideActivity.class, R.id.game_guide_root);
+          assertSame(guide, actual);
           boolean[] loaded = {false};
           long deadline = SystemClock.elapsedRealtime() + 5000;
           do {
@@ -315,16 +365,29 @@ public final class IdentityFakeSmokeTest {
           });
         } finally { main(guide::finish); instrumentation.waitForIdleSync(); }
       } finally { instrumentation.removeMonitor(monitor); }
-      tap(R.id.game_nav_map); onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
+      IdentityActivity home = awaitFocusedActivity(IdentityActivity.class, R.id.game_main_dashboard);
+      displayed(home, R.id.game_main_dashboard);
+      tap(home, R.id.game_nav_map);
+      com.example.firststep.RouteMapActivity map = awaitFocusedActivity(
+          com.example.firststep.RouteMapActivity.class, R.id.campus_map);
+      displayed(map, R.id.campus_map);
       evidence("map");
-      tap(R.id.game_nav_my); onView(withId(R.id.game_identity_root)).check(matches(isDisplayed()));
-      tap(R.id.game_nav_home); screen.recreate();
-      onView(withId(R.id.game_main_dashboard)).check(matches(isDisplayed()));
-      tap(R.id.game_nav_map); onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
-      tap(R.id.game_nav_home); onView(withId(R.id.game_main_dashboard)).check(matches(isDisplayed()));
-      my(); screen.recreate();
-      onView(withId(R.id.game_identity_root)).check(matches(isDisplayed()));
-      tap(R.id.game_nav_home); evidence("home");
+      tap(map, R.id.game_nav_my);
+      home = awaitFocusedActivity(IdentityActivity.class, R.id.game_identity_root);
+      displayed(home, R.id.game_identity_root);
+      tap(home, R.id.game_nav_home); screen.recreate();
+      home = awaitFocusedActivity(IdentityActivity.class, R.id.game_main_dashboard);
+      displayed(home, R.id.game_main_dashboard);
+      tap(home, R.id.game_nav_map);
+      map = awaitFocusedActivity(com.example.firststep.RouteMapActivity.class, R.id.campus_map);
+      displayed(map, R.id.campus_map);
+      tap(map, R.id.game_nav_home);
+      home = awaitFocusedActivity(IdentityActivity.class, R.id.game_main_dashboard);
+      displayed(home, R.id.game_main_dashboard);
+      tap(home, R.id.game_nav_my); screen.recreate();
+      home = awaitFocusedActivity(IdentityActivity.class, R.id.game_identity_root);
+      displayed(home, R.id.game_identity_root);
+      tap(home, R.id.game_nav_home); evidence("home");
     }
   }
 }

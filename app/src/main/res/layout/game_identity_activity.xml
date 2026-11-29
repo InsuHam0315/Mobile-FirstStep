@@ -61,14 +61,37 @@
                                 android:layout_height="wrap_content" android:minHeight="48dp" android:singleLine="true"
                                 android:inputType="textNoSuggestions" android:hint="@string/game_identity_student"
                                 android:saveEnabled="false" android:importantForAutofill="no" />
-                            <AutoCompleteTextView android:id="@+id/game_identity_college" android:layout_width="match_parent"
-                                android:layout_height="wrap_content" android:minHeight="48dp" android:singleLine="true"
-                                android:inputType="text" android:completionThreshold="0" android:hint="@string/game_main_college"
-                                android:saveEnabled="false" android:importantForAutofill="no" />
-                            <AutoCompleteTextView android:id="@+id/game_identity_department" android:layout_width="match_parent"
-                                android:layout_height="wrap_content" android:minHeight="48dp" android:singleLine="true"
-                                android:inputType="text" android:completionThreshold="0" android:hint="@string/game_identity_department"
-                                android:saveEnabled="false" android:importantForAutofill="no" />
+                            <com.google.android.material.textfield.TextInputLayout
+                                android:id="@+id/game_academic_college_layout"
+                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp" android:hint="@string/game_academic_college">
+                                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                    android:id="@+id/game_identity_college" android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" android:minHeight="56dp"
+                                    android:inputType="none" android:maxLines="3" android:singleLine="false"
+                                    android:saveEnabled="false" android:importantForAutofill="no" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                            <com.google.android.material.textfield.TextInputLayout
+                                android:id="@+id/game_academic_department_layout"
+                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp" android:hint="@string/game_academic_department">
+                                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                    android:id="@+id/game_identity_department" android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" android:minHeight="56dp"
+                                    android:inputType="none" android:maxLines="3" android:singleLine="false"
+                                    android:enabled="false" android:saveEnabled="false" android:importantForAutofill="no" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                            <TextView android:id="@+id/game_academic_status" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:textColor="@color/game_color_text"
+                                android:accessibilityLiveRegion="polite" android:layout_marginTop="8dp" />
+                            <Button android:id="@+id/game_academic_clear" style="@style/GameSecondaryButton"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="@string/game_academic_clear" />
+                            <Button android:id="@+id/game_academic_retry" style="@style/GameSecondaryButton"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="@string/game_academic_retry" android:visibility="gone" />
                         </LinearLayout>
                         <Button android:id="@+id/game_identity_begin_edit" style="@style/GameSecondaryButton"
                             android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/game_main_edit" />

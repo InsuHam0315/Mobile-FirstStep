@@ -5,7 +5,8 @@ import java.util.Objects;
 /** A bounded, locally selected college and department. */
 public final class CampusChoice {
   public static final int MAX_LENGTH = 120;
-  public static final String SOFTWARE_COLLEGE = "컴퓨터소프트웨어특성화대학";
+  public static final String SOFTWARE_COLLEGE = "AIㆍ첨단대학";
+  public static final String LEGACY_SOFTWARE_COLLEGE = "컴퓨터소프트웨어특성화대학";
   public static final String SOFTWARE_DEPARTMENT = "소프트웨어학과";
   public static final String KOREAN_COLLEGE = "인문콘텐츠융합대학";
   public static final String KOREAN_DEPARTMENT = "국어국문학과";
@@ -40,8 +41,16 @@ public final class CampusChoice {
     return department;
   }
 
+  public CampusChoice canonical() {
+    if (LEGACY_SOFTWARE_COLLEGE.equals(college) && SOFTWARE_DEPARTMENT.equals(department)) {
+      return new CampusChoice(SOFTWARE_COLLEGE, department);
+    }
+    return this;
+  }
+
   public Guide getGuide() {
-    if (SOFTWARE_COLLEGE.equals(college) && SOFTWARE_DEPARTMENT.equals(department)) {
+    if ((SOFTWARE_COLLEGE.equals(college) || LEGACY_SOFTWARE_COLLEGE.equals(college))
+        && SOFTWARE_DEPARTMENT.equals(department)) {
       return Guide.SOFTWARE;
     }
     if (KOREAN_COLLEGE.equals(college) && KOREAN_DEPARTMENT.equals(department)) {

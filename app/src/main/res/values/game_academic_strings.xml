@@ -1,0 +1,15 @@
+<resources>
+    <string name="game_academic_college">단과대학 · 대학원</string>
+    <string name="game_academic_department">학과 · 대학원명</string>
+    <string name="game_academic_loading">2027 학과 목록을 불러오고 있어요.</string>
+    <string name="game_academic_error">학과 목록을 불러오지 못했어요. 기존 정보는 유지돼요.</string>
+    <string name="game_academic_retry">학과 목록 다시 불러오기</string>
+    <string name="game_academic_choose_parent">단과대학이나 대학원을 먼저 선택해 주세요.</string>
+    <string name="game_academic_choose_child">선택한 단과대학의 학과를 선택해 주세요.</string>
+    <string name="game_academic_choose_school">대학원명을 선택해 주세요. 세부 전공은 등록하지 않아요.</string>
+    <string name="game_academic_legacy">기존 정보를 유지하고 있어요. 2027 목록에서 단과대학과 학과를 다시 선택해 주세요.</string>
+    <string name="game_academic_alias">기존 소프트웨어학과 선택을 2027 명칭으로 표시해요. 저장하기 전에는 기존 기록을 바꾸지 않아요.</string>
+    <string name="game_academic_ready">2027 공식 학과 목록 · 선택한 조합을 저장할 수 있어요.</string>
+    <string name="game_academic_clear">학과 선택 초기화</string>
+    <string name="game_academic_empty">선택할 수 있는 항목이 없어요. 기존 정보는 유지돼요.</string>
+</resources>

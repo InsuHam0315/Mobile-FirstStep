@@ -19,6 +19,7 @@ import com.example.firststep.R;
 import com.example.firststep.game.auth.*;
 import com.example.firststep.game.composition.identity.*;
 import com.example.firststep.game.ui.identity.IdentityActivity;
+import com.example.firststep.game.presentation.home.entry.CampusChoice;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.*;
 import com.google.firebase.auth.*;
@@ -38,7 +39,7 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public final class IdentityEmulatorSmokeTest {
   private LocalRuntime runtime;
-  private static final Profile DATA = new Profile("로컬 시험 사용자", "000123", "직접 입력 예시 학과");
+  private static final Profile DATA = new Profile("로컬 시험 사용자", "000123", CampusChoice.SOFTWARE_DEPARTMENT);
 
   static void main(Runnable r) {
     if (Looper.myLooper() == Looper.getMainLooper()) r.run();
@@ -172,10 +173,18 @@ public final class IdentityEmulatorSmokeTest {
     onView(withId(id)).perform(reveal(), replaceText(value), closeSoftKeyboard());
   }
 
-  private static void fill() {
+  private static void choose(int id, String value) {
+    tap(id);
+    androidx.test.espresso.Espresso.onData(org.hamcrest.Matchers.is(value))
+        .inRoot(androidx.test.espresso.matcher.RootMatchers.isPlatformPopup()).perform(click());
+  }
+  private static void fill(ActivityScenario<IdentityActivity> s) {
     text(R.id.game_identity_name, DATA.getName());
     text(R.id.game_identity_student, DATA.getStudentNumber());
-    text(R.id.game_identity_department, DATA.getDepartment());
+    await(() -> { boolean[] enabled = {false}; s.onActivity(a -> enabled[0] = a.findViewById(R.id.game_identity_college).isEnabled()); return enabled[0]; });
+    choose(R.id.game_identity_college, CampusChoice.SOFTWARE_COLLEGE);
+    await(() -> { boolean[] enabled = {false}; s.onActivity(a -> enabled[0] = a.findViewById(R.id.game_identity_department).isEnabled()); return enabled[0]; });
+    choose(R.id.game_identity_department, DATA.getDepartment());
   }
 
   private static void capture(ActivityScenario<IdentityActivity> s, String name) throws Exception {
@@ -212,7 +221,7 @@ public final class IdentityEmulatorSmokeTest {
       stage(s, SessionState.Stage.LOGGED_OUT);
       tap(R.id.game_identity_login);
       stage(s, SessionState.Stage.FORM);
-      fill();
+      fill(s);
       tap(R.id.game_identity_save);
       stage(s, SessionState.Stage.COMPLETE);
       assertEquals(DATA, state(s).getDraft());
@@ -366,7 +375,7 @@ public final class IdentityEmulatorSmokeTest {
     try (ActivityScenario<IdentityActivity> s = launch()) {
       tap(R.id.game_identity_login);
       stage(s, SessionState.Stage.FORM);
-      fill();
+      fill(s);
       Map<String, Object> data = new HashMap<>();
       data.put("schemaVersion", 1);
       data.put("uid", runtime.uidA);
@@ -399,7 +408,7 @@ public final class IdentityEmulatorSmokeTest {
     try (ActivityScenario<IdentityActivity> s = launch()) {
       tap(R.id.game_identity_login);
       stage(s, SessionState.Stage.FORM);
-      fill();
+      fill(s);
       assertEquals(runtime.uidA, state(s).getUid());
       assertFalse(
           "Initial local profile must be missing",

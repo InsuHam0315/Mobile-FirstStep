@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.firststep.R;
 import com.example.firststep.RouteMapActivity;
 import com.example.firststep.game.auth.*;
+import com.example.firststep.game.content.academic.AcademicCatalog;
 import com.example.firststep.game.composition.home.CampusHomeRoute;
 import com.example.firststep.game.composition.home.account.AccountHomeReader;
 import com.example.firststep.game.composition.home.account.AccountHomeTestRuntime;
@@ -31,6 +32,11 @@ import com.example.firststep.game.presentation.home.entry.CampusChoice;
 import com.example.firststep.game.ui.authored.AuthoredEpisodeActivity;
 import com.example.firststep.game.ui.guide.GuideActivity;
 import java.util.Objects;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+import com.google.android.material.textfield.TextInputLayout;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -40,7 +46,8 @@ public final class IdentityActivity extends AppCompatActivity {
   private static final int HOME = 0, MY = 1;
   private IdentityViewModel model;
   private EditText name, student;
-  private AutoCompleteTextView college, department;
+  private MaterialAutoCompleteTextView college, department;
+  private List<String> collegeOptions = Collections.emptyList(), departmentOptions = Collections.emptyList();
   private boolean binding, entered, signInRequested, resumed, openingChild, progressActive;
   private int tab;
   private String displayedOwner;
@@ -97,26 +104,17 @@ public final class IdentityActivity extends AppCompatActivity {
     department = findViewById(R.id.game_identity_department);
     name.setFilters(new InputFilter[] {new InputFilter.LengthFilter(80)});
     student.setFilters(new InputFilter[] {new InputFilter.LengthFilter(40)});
-    college.setFilters(new InputFilter[] {new InputFilter.LengthFilter(120)});
-    department.setFilters(new InputFilter[] {new InputFilter.LengthFilter(120)});
-    college.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line,
-        new String[] {CampusChoice.SOFTWARE_COLLEGE, CampusChoice.KOREAN_COLLEGE}));
-    college.setOnClickListener(v -> college.showDropDown());
-    department.setOnClickListener(v -> {
-      String selected = college.getText().toString().trim();
-      String[] options = CampusChoice.SOFTWARE_COLLEGE.equals(selected)
-          ? new String[] {CampusChoice.SOFTWARE_DEPARTMENT}
-          : CampusChoice.KOREAN_COLLEGE.equals(selected) ? new String[] {CampusChoice.KOREAN_DEPARTMENT}
-              : new String[] {CampusChoice.SOFTWARE_DEPARTMENT, CampusChoice.KOREAN_DEPARTMENT};
-      department.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, options));
-      department.showDropDown();
-    });
+    configurePicker(college);
+    configurePicker(department);
+    college.setOnItemClickListener((parent, view, position, id) ->
+        selectCollege((String) parent.getItemAtPosition(position)));
+    department.setOnItemClickListener((parent, view, position, id) ->
+        selectDepartment((String) parent.getItemAtPosition(position)));
     TextWatcher watcher = new TextWatcher() {
       public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
       public void afterTextChanged(Editable s) {}
       public void onTextChanged(CharSequence s, int start, int before, int count) {
         if (binding) return;
-        model.collegeDraft = college.getText().toString();
         Profile draft = inputProfile();
         if (model.controller.state().getUid() == null) model.guestDraft = draft;
         else model.controller.edit(draft.getName(), draft.getStudentNumber(), draft.getDepartment());
@@ -124,10 +122,6 @@ public final class IdentityActivity extends AppCompatActivity {
     };
     name.addTextChangedListener(watcher);
     student.addTextChangedListener(watcher);
-    college.addTextChangedListener(watcher);
-    department.addTextChangedListener(watcher);
-    department.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line,
-        new String[] {CampusChoice.SOFTWARE_DEPARTMENT, CampusChoice.KOREAN_DEPARTMENT}));
     ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.game_identity_shell), (view, insets) -> {
       androidx.core.graphics.Insets bars = insets.getInsets(
           WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
@@ -145,6 +139,8 @@ public final class IdentityActivity extends AppCompatActivity {
     findViewById(R.id.game_identity_retry).setOnClickListener(v -> model.controller.retry());
     findViewById(R.id.game_identity_begin_edit).setOnClickListener(v -> model.controller.beginEdit());
     findViewById(R.id.game_identity_save).setOnClickListener(v -> save());
+    findViewById(R.id.game_academic_retry).setOnClickListener(v -> model.loadCatalog());
+    findViewById(R.id.game_academic_clear).setOnClickListener(v -> selectCollege(""));
     findViewById(R.id.game_main_choose).setOnClickListener(v -> selectMyPage());
     findViewById(R.id.game_nav_home).setOnClickListener(v -> { tab = HOME; render(model.controller.state()); });
     findViewById(R.id.game_nav_my).setOnClickListener(v -> selectMyPage());
@@ -218,17 +214,66 @@ public final class IdentityActivity extends AppCompatActivity {
   }
 
   private Profile inputProfile() {
-    return new Profile(name.getText().toString(), student.getText().toString(), department.getText().toString());
+    Profile current = currentProfile();
+    return new Profile(name.getText().toString(), student.getText().toString(), current.getDepartment());
+  }
+
+  private Profile currentProfile() {
+    SessionState state = model.controller.state();
+    Profile current = isGuest(state) ? model.guestDraft : state.getDraft();
+    return current == null ? new Profile("", "", "") : current;
+  }
+
+  private void configurePicker(MaterialAutoCompleteTextView picker) {
+    picker.setKeyListener(null);
+    picker.setShowSoftInputOnFocus(false);
+    picker.setCursorVisible(false);
+    View.OnFocusChangeListener previous = picker.getOnFocusChangeListener();
+    picker.setOnFocusChangeListener((view, focused) -> {
+      if (previous != null) previous.onFocusChange(view, focused);
+      if (focused) WindowCompat.getInsetsController(getWindow(), view).hide(WindowInsetsCompat.Type.ime());
+    });
+  }
+
+  private boolean canChoose() {
+    SessionState state = model.controller.state();
+    return resumed && model.localReady && !model.localBusy && !model.catalogLoading
+        && model.catalog != null && !model.catalog.groups().isEmpty() && (isGuest(state) || state.canEdit());
+  }
+
+  private void selectCollege(String selected) {
+    if (!canChoose() || !selected.isEmpty() && model.catalog.findGroup(selected) == null) return;
+    String current = model.displayCollege(currentProfile());
+    if (!selected.isEmpty() && selected.equals(current)) return;
+    model.collegeDraft = selected;
+    replaceDepartment("");
+  }
+
+  private void selectDepartment(String selected) {
+    if (!canChoose()) return;
+    String parent = model.displayCollege(currentProfile());
+    if (!model.catalog.contains(parent, selected)) return;
+    model.collegeDraft = parent;
+    replaceDepartment(selected);
+  }
+
+  private void replaceDepartment(String selected) {
+    college.dismissDropDown();
+    department.dismissDropDown();
+    Profile old = inputProfile();
+    Profile draft = new Profile(old.getName(), old.getStudentNumber(), selected);
+    if (isGuest(model.controller.state())) model.guestDraft = draft;
+    else model.controller.edit(draft.getName(), draft.getStudentNumber(), draft.getDepartment());
+    render(model.controller.state());
   }
 
   private void save() {
     SessionState s = model.controller.state();
     boolean guest = isGuest(s);
-    if (!model.localReady || model.localBusy || (!guest && !s.canSave())) return;
+    if (!resumed || !model.localReady || model.localBusy || (!guest && !s.canSave())) return;
     Profile p = inputProfile();
-    model.collegeDraft = college.getText().toString();
-    model.saveLocal(p, new CampusChoice(model.collegeDraft, p.getDepartment()));
-    if (!guest) model.controller.save();
+    if (!model.validSelection(p)) return;
+    if (model.saveLocal(p, model.displayChoice(p)) && !guest) model.controller.save();
   }
 
   private void openGuide() {
@@ -264,16 +309,16 @@ public final class IdentityActivity extends AppCompatActivity {
     if (draft == null) draft = new Profile("", "", "");
     update(name, draft.getName(), ownerChanged);
     update(student, draft.getStudentNumber(), ownerChanged);
-    update(department, draft.getDepartment(), ownerChanged);
-    update(college, model.collegeDraft, ownerChanged);
-    for (EditText field : new EditText[] {name, student, college, department}) field.setEnabled(canEdit);
+    name.setEnabled(canEdit);
+    student.setEnabled(canEdit);
+    renderPickers(draft, canEdit, ownerChanged);
     visible(R.id.game_identity_welcome, !entered);
     visible(R.id.game_main_dashboard, entered && tab == HOME);
     visible(R.id.game_identity_root, entered && tab == MY);
     visible(R.id.game_main_navigation, entered);
     visible(R.id.game_identity_begin_edit, s.getStage() == SessionState.Stage.COMPLETE);
     visible(R.id.game_identity_save, guest || s.canEdit());
-    findViewById(R.id.game_identity_save).setEnabled(canEdit && (guest || s.canSave()));
+    findViewById(R.id.game_identity_save).setEnabled(canEdit && (guest || s.canSave()) && model.validSelection(draft));
     visible(R.id.game_identity_retry, s.getStage() == SessionState.Stage.PENDING_FAILURE);
     visible(R.id.game_identity_reselect, s.getUid() != null && s.getStage() != SessionState.Stage.SAVING);
     visible(R.id.game_identity_logout, s.getUid() != null || s.getStage() == SessionState.Stage.AUTH_BUSY);
@@ -295,9 +340,10 @@ public final class IdentityActivity extends AppCompatActivity {
     int environment = model.runtime.kind() == IdentityRuntime.Kind.FAKE ? R.string.game_identity_fake
         : model.runtime.kind() == IdentityRuntime.Kind.LOCAL_EMULATOR ? R.string.game_identity_emulator : R.string.game_identity_live;
     ((TextView) findViewById(R.id.game_identity_environment)).setText(environment);
-    String choiceText = model.choice.getCollege().isEmpty() && model.choice.getDepartment().isEmpty()
+    CampusChoice homeChoice = model.choice.canonical();
+    String choiceText = homeChoice.getCollege().isEmpty() && homeChoice.getDepartment().isEmpty()
         ? getString(R.string.game_main_choice_empty)
-        : getString(R.string.game_main_choice, model.choice.getCollege(), model.choice.getDepartment());
+        : getString(R.string.game_main_choice, homeChoice.getCollege(), homeChoice.getDepartment());
     if (model.choice.getGuide() == CampusChoice.Guide.NONE && !model.choice.getDepartment().isEmpty())
       choiceText += "\n" + getString(R.string.game_main_unsupported);
     ((TextView) findViewById(R.id.game_main_choice)).setText(choiceText);
@@ -313,9 +359,51 @@ public final class IdentityActivity extends AppCompatActivity {
     updateProgressLifecycle();
   }
 
+  private void renderPickers(Profile draft, boolean editable, boolean ownerChanged) {
+    AcademicCatalog catalog = model.catalog;
+    boolean ready = !model.catalogLoading && catalog != null && !catalog.groups().isEmpty();
+    String displayCollege = model.displayCollege(draft);
+    String displayDepartment = draft.getDepartment();
+    List<String> parents = new ArrayList<>();
+    if (ready) for (AcademicCatalog.Group group : catalog.groups()) parents.add(group.label);
+    List<String> children = ready ? catalog.departments(displayCollege) : Collections.emptyList();
+    if (!parents.equals(collegeOptions)) {
+      college.dismissDropDown();
+      collegeOptions = parents;
+      college.setAdapter(new ArrayAdapter<>(this, R.layout.game_academic_dropdown_item, parents));
+    }
+    if (!children.equals(departmentOptions)) {
+      department.dismissDropDown();
+      departmentOptions = children;
+      department.setAdapter(new ArrayAdapter<>(this, R.layout.game_academic_dropdown_item, children));
+    }
+    if (ownerChanged) { college.dismissDropDown(); department.dismissDropDown(); }
+    update(college, displayCollege, ownerChanged);
+    update(department, displayDepartment, ownerChanged);
+    ((TextInputLayout) findViewById(R.id.game_academic_college_layout)).setEnabled(editable && ready);
+    ((TextInputLayout) findViewById(R.id.game_academic_department_layout))
+        .setEnabled(editable && ready && !children.isEmpty());
+    findViewById(R.id.game_academic_clear).setEnabled(editable && ready);
+    visible(R.id.game_academic_retry, model.catalogFailed || catalog != null && catalog.groups().isEmpty());
+    int message;
+    if (model.catalogLoading) message = R.string.game_academic_loading;
+    else if (catalog == null) message = R.string.game_academic_error;
+    else if (catalog.groups().isEmpty()) message = R.string.game_academic_empty;
+    else if (displayCollege.isEmpty() && displayDepartment.isEmpty()) message = R.string.game_academic_choose_parent;
+    else if (catalog.findGroup(displayCollege) == null
+        || !displayDepartment.isEmpty() && !catalog.contains(displayCollege, displayDepartment))
+      message = R.string.game_academic_legacy;
+    else if (displayDepartment.isEmpty()) message = "대학원".equals(displayCollege)
+        ? R.string.game_academic_choose_school : R.string.game_academic_choose_child;
+    else if (!displayCollege.equals(model.collegeDraft)) message = R.string.game_academic_alias;
+    else message = R.string.game_academic_ready;
+    ((TextView) findViewById(R.id.game_academic_status)).setText(message);
+  }
+
   private void update(EditText field, String text, boolean force) {
     if (force) field.clearFocus();
-    if ((force || !field.hasFocus()) && !field.getText().toString().equals(text)) {
+    if ((force || field instanceof AutoCompleteTextView || !field.hasFocus())
+        && !field.getText().toString().equals(text)) {
       if (field instanceof AutoCompleteTextView) ((AutoCompleteTextView) field).setText(text, false);
       else field.setText(text);
     }

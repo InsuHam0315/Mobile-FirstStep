@@ -19,6 +19,18 @@ public final class CampusChoiceTest {
   }
 
   @Test
+  public void canonicalizesOnlyExactLegacySoftwarePair() {
+    CampusChoice legacy = new CampusChoice("컴퓨터소프트웨어특성화대학", "소프트웨어학과");
+    assertEquals("컴퓨터소프트웨어특성화대학", legacy.getCollege());
+    assertEquals(new CampusChoice("AIㆍ첨단대학", "소프트웨어학과"), legacy.canonical());
+    assertEquals(CampusChoice.Guide.SOFTWARE, legacy.getGuide());
+    assertEquals(CampusChoice.Guide.SOFTWARE, legacy.canonical().getGuide());
+    CampusChoice unrelated = new CampusChoice("컴퓨터소프트웨어특성화대학", "다른학과");
+    assertSame(unrelated, unrelated.canonical());
+    assertEquals(CampusChoice.Guide.NONE, unrelated.getGuide());
+  }
+
+  @Test
   public void boundsTrimmedValues() {
     String maximum = new String(new char[120]).replace('\0', 'x');
     assertEquals(maximum, new CampusChoice(" " + maximum + " ", "").getCollege());
