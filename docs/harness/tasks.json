@@ -1,6 +1,13 @@
 {
   "schemaVersion": 1,
   "softwareFieldTour": {
+    "officeCloudSync": {
+      "applicationCommit": "0b63a7ddeb4640cbcc791510795c9c315cff6b91",
+      "debugApkSha256": "C36E42A8E73C4558DAE12B29F9F6D29E5964B48444A6969BB0F8053E488887F1",
+      "scope": "Offline-first software office first visit, automatic v2 upload and independent-device My Page restore with the building map. Separate from quiz sync.",
+      "production": "firststep-a952f live baseline rules matched b82fab6 before deployment. Released only Firestore rules, then fetched active ruleset 27962fc1-7a77-4421-8889-32bcffbd14c3 and compared its source with the tested file.",
+      "validation": "260 JVM tests, 0 failures or skips. 0 lint errors, 217 warnings. Initial combined gate: 28 executed/53 reused; final gate: 7 executed/74 reused. Rules emulator 12/12. Android/Firebase emulator suite 4/4 with isolated clients, separate SQLite files, fresh login, offline upgrade, earliest-date reconciliation, map round trip and account switch. A suite setup failure from recycled Auth emulator settings was fixed with independent test client API keys. Physical-device and live-account round trip pending."
+    },
     "officeMission": {
       "applicationCommit": "4e7d20d6bb8e41049248f317646e2d1b3323e7a3",
       "debugApkSha256": "BF8DA4E4660FDEDAFD10A36886CA8F463B3A70EB2D78E8AC857D24CE8CE874F8",

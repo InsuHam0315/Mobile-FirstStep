@@ -41,6 +41,7 @@ import com.example.firststep.RouteMapActivity;
 import com.example.firststep.game.auth.AuthPort;
 import com.example.firststep.game.auth.ConfirmedOwnerObserver;
 import com.example.firststep.game.auth.ProfilePort;
+import com.example.firststep.game.composition.identity.StudentLearningHistory.VisitStatus;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import com.example.firststep.game.ui.tours.StudentTourActivity;
 import com.google.android.gms.tasks.Task;
@@ -143,20 +144,22 @@ public final class StudentLearningHistoryEmulatorTest {
     }
   }
 
-  @Test public void officeVisitSurvivesMigrationReopenAndEmptyServerHistory() throws Exception {
+  @Test public void officeVisitUploadsAfterMigrationAndRestoresOnAnotherDevice() throws Exception {
     assumeTrue("Requires dedicated history emulator configuration",
         "true".equals(InstrumentationRegistry.getArguments().getString("firststepStudentHistorySdk")));
     assertTrue(BuildConfig.DEBUG);
     Context context = instrumentation.getTargetContext();
     String run = UUID.randomUUID().toString();
-    String localDatabase = "history-office-" + run + ".db";
+    String writerDatabase = "history-office-" + run + "-writer.db";
+    String readerDatabase = "history-office-" + run + "-reader.db";
 
-    try (Client client = new Client(context, run + "-office")) {
-      String uid = client.signIn(run + "-owner");
-      seedVersionOneQuiz(context, localDatabase, uid);
-      await(client.db.disableNetwork());
+    try (Client writer = new Client(context, run + "-office-writer");
+        Client reader = new Client(context, run + "-office-reader")) {
+      String uid = writer.signIn(run + "-owner");
+      seedVersionOneQuiz(context, writerDatabase, uid);
+      await(writer.db.disableNetwork());
 
-      StudentLearningHistory original = client.history(localDatabase);
+      StudentLearningHistory original = writer.history(writerDatabase);
       confirm(original, uid);
       StudentLearningHistory.State migrated = awaitState(original, state -> state.entries.size() == 1);
       assertEquals(2, migrated.entries.get(0).score);
@@ -164,7 +167,9 @@ public final class StudentLearningHistoryEmulatorTest {
       StudentLearningHistory.Recording launch = original.begin();
       assertNotNull(launch);
       assertTrue(completeOffice(launch));
-      long firstVisit = awaitState(original, state -> state.softwareOfficeVisitedAtMillis > 0)
+      long firstVisit = awaitState(original,
+          state -> state.softwareOfficeVisitStatus == VisitStatus.PENDING
+              && state.softwareOfficeVisitedAtMillis > 0)
           .softwareOfficeVisitedAtMillis;
       assertTrue(completeOffice(launch));
       assertEquals(firstVisit, awaitState(original, state -> true).softwareOfficeVisitedAtMillis);
@@ -172,30 +177,105 @@ public final class StudentLearningHistoryEmulatorTest {
       assertEquals(0, awaitState(original, state -> true).softwareOfficeVisitedAtMillis);
       assertFalse(completeOffice(launch));
 
-      StudentLearningHistory reopened = client.history(localDatabase);
+      StudentLearningHistory reopened = writer.history(writerDatabase);
       confirm(reopened, uid);
-      assertEquals(firstVisit, awaitState(reopened, state -> state.entries.size() == 1)
+      assertEquals(firstVisit, awaitState(reopened, state -> state.softwareOfficeVisitStatus == VisitStatus.PENDING
+          && state.entries.size() == 1 && state.softwareOfficeVisitedAtMillis > 0)
           .softwareOfficeVisitedAtMillis);
-      await(client.db.enableNetwork());
+      await(writer.db.enableNetwork());
       instrumentation.runOnMainSync(reopened::refresh);
-      assertEquals(firstVisit, awaitState(reopened, ready(0)).softwareOfficeVisitedAtMillis);
-      assertTrue(await(client.db.collection("users").document(uid)
+      assertEquals(firstVisit, awaitState(reopened, state -> ready(0).test(state)
+          && state.softwareOfficeVisitStatus == VisitStatus.SYNCED).softwareOfficeVisitedAtMillis);
+      assertTrue(await(writer.db.collection("users").document(uid)
           .collection("studentLearningHistory").get(Source.SERVER)).isEmpty());
+      var visitDocument = writer.db.collection("users").document(uid)
+          .collection("fieldVisits").document("software-office");
+      var savedVisit = await(visitDocument.get(Source.SERVER));
+      assertTrue(savedVisit.exists());
+      assertEquals(2, savedVisit.getData().size());
+      assertEquals(Long.valueOf(1), savedVisit.getLong("schemaVersion"));
+      assertEquals(Long.valueOf(firstVisit), savedVisit.getLong("visitedAtMillis"));
 
-      StudentLearningHistory.Recording reopenedLaunch = reopened.begin();
-      assertNotNull(reopenedLaunch);
-      client.auth.signOut();
-      assertEquals(0, awaitState(reopened, state -> state.status == StudentLearningHistory.Status.NO_ACCOUNT)
+      assertFalse(context.getDatabasePath(readerDatabase).exists());
+      StudentLearningHistory remote = reader.history(readerDatabase);
+      assertEquals(StudentLearningHistory.Status.NO_ACCOUNT, awaitState(remote, state -> true).status);
+      assertEquals(uid, reader.signIn(run + "-owner"));
+      StudentLearningHistory.Recording oldOwner;
+      instrumentation.runOnMainSync(
+          () -> H07VariantFactory.setTestFactory(() -> new LocalOfficeIdentity(reader, remote)));
+      try (ActivityScenario<IdentityActivity> ignored =
+               ActivityScenario.launch(IdentityActivity.tabIntent(context, true))) {
+        awaitState(remote, state -> state.softwareOfficeVisitStatus == VisitStatus.SYNCED
+            && state.softwareOfficeVisitedAtMillis == firstVisit);
+        assertVisitMapRoundTrip(context, firstVisit);
+
+        long earlierVisit = firstVisit - TimeUnit.DAYS.toMillis(1);
+        await(visitDocument.update("visitedAtMillis", earlierVisit));
+        instrumentation.runOnMainSync(remote::refresh);
+        awaitState(remote, state -> state.softwareOfficeVisitStatus == VisitStatus.SYNCED
+            && state.softwareOfficeVisitedAtMillis == earlierVisit);
+        oldOwner = remote.begin();
+        assertNotNull(oldOwner);
+      } finally {
+        instrumentation.runOnMainSync(() -> H07VariantFactory.setTestFactory(null));
+      }
+
+      reader.auth.signOut();
+      assertEquals(0, awaitState(remote, state -> state.status == StudentLearningHistory.Status.NO_ACCOUNT)
           .softwareOfficeVisitedAtMillis);
-      String other = client.signIn(run + "-other");
+      String other = reader.signIn(run + "-other");
       assertNotEquals(uid, other);
-      confirm(reopened, other);
-      assertEquals(0, awaitState(reopened, ready(0)).softwareOfficeVisitedAtMillis);
-      assertFalse(completeOffice(reopenedLaunch));
-      assertEquals(0, awaitState(reopened, state -> true).softwareOfficeVisitedAtMillis);
+      confirm(remote, other);
+      assertEquals(0, awaitState(remote, state -> state.softwareOfficeVisitStatus == VisitStatus.EMPTY)
+          .softwareOfficeVisitedAtMillis);
+      assertFalse(await(reader.db.collection("users").document(other)
+          .collection("fieldVisits").document("software-office").get(Source.SERVER)).exists());
+      assertFalse(completeOffice(oldOwner));
+      assertEquals(0, awaitState(remote, state -> true).softwareOfficeVisitedAtMillis);
+      confirm(remote, null);
       confirm(reopened, null);
     } finally {
-      context.deleteDatabase(localDatabase);
+      context.deleteDatabase(writerDatabase);
+      context.deleteDatabase(readerDatabase);
+    }
+  }
+
+  @Test public void archivedVersionTwoVisitReplacesLaterServerTimestamp() throws Exception {
+    assumeTrue("Requires dedicated history emulator configuration",
+        "true".equals(InstrumentationRegistry.getArguments().getString("firststepStudentHistorySdk")));
+    assertTrue(BuildConfig.DEBUG);
+    Context context = instrumentation.getTargetContext();
+    String run = UUID.randomUUID().toString();
+    String databaseName = "history-office-v2-" + run + ".db";
+    long laterVisit = System.currentTimeMillis();
+    long earlierVisit = laterVisit - TimeUnit.DAYS.toMillis(1);
+
+    try (Client client = new Client(context, run + "-office-v2")) {
+      String uid = client.signIn(run + "-owner");
+      var visitDocument = client.db.collection("users").document(uid)
+          .collection("fieldVisits").document("software-office");
+      Map<String, Object> serverVisit = new HashMap<>();
+      serverVisit.put("schemaVersion", 1L);
+      serverVisit.put("visitedAtMillis", laterVisit);
+      await(visitDocument.set(serverVisit));
+      seedVersionTwoVisit(context, databaseName, uid, earlierVisit);
+
+      await(client.db.disableNetwork());
+      StudentLearningHistory history = client.history(databaseName);
+      confirm(history, uid);
+      assertEquals(earlierVisit, awaitState(history,
+          state -> state.softwareOfficeVisitStatus == VisitStatus.PENDING)
+          .softwareOfficeVisitedAtMillis);
+      await(client.db.enableNetwork());
+      instrumentation.runOnMainSync(history::refresh);
+      assertEquals(earlierVisit, awaitState(history,
+          state -> state.softwareOfficeVisitStatus == VisitStatus.SYNCED)
+          .softwareOfficeVisitedAtMillis);
+      assertEquals(Long.valueOf(earlierVisit),
+          await(visitDocument.get(Source.SERVER)).getLong("visitedAtMillis"));
+      confirm(history, null);
+    } finally {
+      context.deleteDatabase(databaseName);
     }
   }
 
@@ -211,7 +291,8 @@ public final class StudentLearningHistoryEmulatorTest {
       String uid = client.signIn(run + "-owner");
       StudentLearningHistory history = client.history(localDatabase);
       confirm(history, uid);
-      assertEquals(0, awaitState(history, ready(0)).softwareOfficeVisitedAtMillis);
+      assertEquals(0, awaitState(history, state -> state.softwareOfficeVisitStatus == VisitStatus.EMPTY)
+          .softwareOfficeVisitedAtMillis);
       IdentityRuntime runtime = new LocalOfficeIdentity(client, history);
       instrumentation.runOnMainSync(() -> H07VariantFactory.setTestFactory(() -> runtime));
       try (ActivityScenario<StudentTourActivity> ignored =
@@ -225,28 +306,13 @@ public final class StudentLearningHistoryEmulatorTest {
         onView(withText("소프트웨어학과 사무실 방문 확인")).perform(reveal())
             .check(matches(isDisplayed()));
         StudentLearningHistory.State saved = awaitState(history,
-            state -> state.softwareOfficeVisitedAtMillis > 0);
+            state -> ready(0).test(state) && state.softwareOfficeVisitStatus == VisitStatus.SYNCED
+                && state.softwareOfficeVisitedAtMillis > 0);
         assertTrue(saved.entries.isEmpty());
         assertFalse(saved.syncPending);
 
         onView(withId(R.id.software_office_my_page)).perform(reveal(), click());
-        awaitView(withId(R.id.student_visit_map));
-        assertVisitHistory();
-        onView(withId(R.id.student_visit_map)).perform(reveal(), click());
-
-        onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
-        instrumentation.runOnMainSync(() -> assertTrue(ActivityLifecycleMonitorRegistry.getInstance()
-            .getActivitiesInStage(Stage.RESUMED).stream().anyMatch(RouteMapActivity.class::isInstance)));
-        onView(withId(R.id.map_building_selection))
-            .check(matches(withText(containsString("151-104호"))));
-        onView(withId(R.id.map_building_lookup)).check(matches(isDisplayed()));
-        onView(withId(R.id.map_facility_lookup)).check(matches(isDisplayed()));
-        onView(withId(R.id.map_route)).check(matches(withEffectiveVisibility(GONE)));
-
-        pressBack();
-        awaitView(withId(R.id.student_visit_map));
-        assertVisitHistory();
-        onView(withId(R.id.student_visit_map)).perform(reveal()).check(matches(isDisplayed()));
+        assertVisitMapRoundTrip(context, saved.softwareOfficeVisitedAtMillis);
       } finally {
         instrumentation.runOnMainSync(() -> {
           var monitor = ActivityLifecycleMonitorRegistry.getInstance();
@@ -266,11 +332,34 @@ public final class StudentLearningHistoryEmulatorTest {
     }
   }
 
-  private static void assertVisitHistory() {
+  private void assertVisitMapRoundTrip(Context context, long visitedAtMillis) {
+    String date = android.text.format.DateFormat.getDateFormat(context)
+        .format(new java.util.Date(visitedAtMillis));
+    awaitView(withId(R.id.student_visit_map));
+    assertVisitHistory(date);
+    onView(withId(R.id.student_visit_map)).perform(reveal(), click());
+
+    onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
+    instrumentation.runOnMainSync(() -> assertTrue(ActivityLifecycleMonitorRegistry.getInstance()
+        .getActivitiesInStage(Stage.RESUMED).stream().anyMatch(RouteMapActivity.class::isInstance)));
+    onView(withId(R.id.map_building_selection))
+        .check(matches(withText(containsString("151-104호"))));
+    onView(withId(R.id.map_building_lookup)).check(matches(isDisplayed()));
+    onView(withId(R.id.map_facility_lookup)).check(matches(isDisplayed()));
+    onView(withId(R.id.map_route)).check(matches(withEffectiveVisibility(GONE)));
+
+    pressBack();
+    awaitView(withId(R.id.student_visit_map));
+    assertVisitHistory(date);
+    onView(withId(R.id.student_visit_map)).perform(reveal()).check(matches(isDisplayed()));
+  }
+
+  private static void assertVisitHistory(String date) {
     onView(withId(R.id.student_visit_history)).perform(reveal())
         .check(matches(withText(containsString("소프트웨어학과"))))
         .check(matches(withText(containsString("151-104호"))))
         .check(matches(withText(containsString("첫 방문"))))
+        .check(matches(withText(containsString(date))))
         .check(matches(isDisplayed()));
   }
 
@@ -325,9 +414,24 @@ public final class StudentLearningHistoryEmulatorTest {
     public void close() {}
   }
 
-  private static void seedVersionOneQuiz(Context context, String databaseName, String uid) throws Exception {
-    String ownerKey = Base64.encodeToString(MessageDigest.getInstance("SHA-256")
+  private static void seedVersionTwoVisit(Context context, String databaseName, String uid,
+      long visitedAtMillis) throws Exception {
+    try (SQLiteDatabase database = context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null)) {
+      database.execSQL("CREATE TABLE history (owner TEXT PRIMARY KEY NOT NULL, rows TEXT NOT NULL)");
+      database.execSQL("CREATE TABLE software_office_visit "
+          + "(owner TEXT PRIMARY KEY NOT NULL, visited_at_millis INTEGER NOT NULL)");
+      database.execSQL("INSERT INTO software_office_visit(owner, visited_at_millis) VALUES (?, ?)",
+          new Object[]{ownerKey(uid), visitedAtMillis});
+      database.setVersion(2);
+    }
+  }
+
+  private static String ownerKey(String uid) throws Exception {
+    return Base64.encodeToString(MessageDigest.getInstance("SHA-256")
         .digest((PROJECT + "/" + uid).getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
+  }
+
+  private static void seedVersionOneQuiz(Context context, String databaseName, String uid) throws Exception {
     JSONObject entry = new JSONObject().put("schemaVersion", 1).put("tourId", "software")
         .put("contentVersion", VERSION).put("score", 2).put("total", 3).put("completedAtMillis", 1000L);
     JSONObject rows = new JSONObject().put("software_" + VERSION,
@@ -335,7 +439,7 @@ public final class StudentLearningHistoryEmulatorTest {
     try (SQLiteDatabase database = context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null)) {
       database.execSQL("CREATE TABLE history (owner TEXT PRIMARY KEY NOT NULL, rows TEXT NOT NULL)");
       database.execSQL("INSERT INTO history(owner, rows) VALUES (?, ?)",
-          new Object[]{ownerKey, rows.toString()});
+          new Object[]{ownerKey(uid), rows.toString()});
       database.setVersion(1);
     }
   }
@@ -390,7 +494,7 @@ public final class StudentLearningHistoryEmulatorTest {
     Client(Context context, String label) {
       this.context = context;
       app = FirebaseApp.initializeApp(context, new FirebaseOptions.Builder().setProjectId(PROJECT)
-          .setApplicationId("1:1234567890:android:" + label).setApiKey("local-history-only")
+          .setApplicationId("1:1234567890:android:" + label).setApiKey("local-history-" + label)
           .build(), "StudentHistorySdk-" + label);
       auth = FirebaseAuth.getInstance(app);
       auth.useEmulator(HOST, AUTH_PORT);
