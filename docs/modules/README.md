@@ -6,6 +6,7 @@ This index is management-owned. Each implementation owner maintains its own `doc
 
 | Module | Responsibility | Contract-page owner / state |
 | --- | --- | --- |
+| [campus-life](campus-life/README.md) | University services, campus search and on-site department visit information | Signed-in common home, separate field and online actions. |
 | [student-home](student-home/README.md) | Student dashboard, independent map and exploration tabs, software-first visits | Android shared navigation and department-specific destinations. |
 | [kakao-login](kakao-login/README.md) | Google and Kakao launcher, OIDC setup and UID-scoped learning history | Android routes and operator configuration. |
 | [student-tours](student-tours/README.md) | Seven academic learning tours and per-account first completion | Official course content, shared navigation, device queue and Firestore restore. |

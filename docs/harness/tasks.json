@@ -1,5 +1,18 @@
 {
   "schemaVersion": 1,
+  "campusLife": {
+    "branch": "campus-life",
+    "baseBranch": "student-home",
+    "baseCommit": "4ea94b097396c7bb0dca524c6968ddeb108b00f4",
+    "applicationCommit": "149048ed15f359c86aaf84b35f8e5158956660b0",
+    "debugApkSha256": "B5AADD729EAA6D20E6557D4F446F78A22C5E86D66DA1EC90244334E060AD958F",
+    "publication": "Feature commits verified on origin/campus-life as hye21ds. Not merged to main.",
+    "checks": "251 JVM tests passed without failures or skips. Configured debug APK and Android test APK assembled. Lint: 0 errors, 214 warnings. Emulator route suite: 20/20 passed after making the category filters directly selectable. Final APK reinstallation: 5/5 portrait and 5/5 landscape cases passed, with overlapping coverage.",
+    "pending": [
+      "Campus field measurement of entrances and arrival radii",
+      "Student validation on physical Galaxy A51 and second phone"
+    ]
+  },
   "studentHome": {
     "branch": "student-home",
     "baseMain": "f88fffe439f2388a7464624295e68e4ac409860f",
