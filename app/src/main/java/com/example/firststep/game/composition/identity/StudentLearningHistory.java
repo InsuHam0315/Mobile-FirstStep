@@ -67,11 +67,14 @@ public final class StudentLearningHistory {
     public final Status status;
     public final List<Entry> entries;
     public final boolean syncPending;
+    public final long softwareOfficeVisitedAtMillis;
 
-    private State(Status status, List<Entry> entries, boolean syncPending) {
+    private State(Status status, List<Entry> entries, boolean syncPending,
+        long softwareOfficeVisitedAtMillis) {
       this.status = status;
       this.entries = Collections.unmodifiableList(entries);
       this.syncPending = syncPending;
+      this.softwareOfficeVisitedAtMillis = softwareOfficeVisitedAtMillis;
     }
   }
 
@@ -82,6 +85,37 @@ public final class StudentLearningHistory {
     private Recording(Owner owner) { this.owner = owner; }
 
     public String sessionKey() { return owner.key; }
+
+    /** Store the first software office visit recorded by the course for this account. */
+    public void completeSoftwareOfficeVisit(Consumer<Boolean> saved) {
+      long now = System.currentTimeMillis();
+      if (now <= 0 || now > MAX_DATE || !current(owner)) {
+        main.post(() -> saved.accept(false));
+        return;
+      }
+      worker.execute(() -> {
+        long visitedAt = 0;
+        try {
+          if (current(owner)) {
+            ContentValues values = new ContentValues();
+            values.put("owner", owner.key);
+            values.put("visited_at_millis", now);
+            storage.getWritableDatabase().insertWithOnConflict("software_office_visit", null,
+                values, SQLiteDatabase.CONFLICT_IGNORE);
+            visitedAt = readSoftwareOfficeVisit(owner);
+          }
+        } catch (Exception storageFailure) {
+          publishFailure(owner);
+        }
+        long recordedAt = visitedAt;
+        main.post(() -> {
+          if (recordedAt > 0 && current(owner)) {
+            update(new State(state.status, state.entries, state.syncPending, recordedAt));
+          }
+          saved.accept(recordedAt > 0 && current(owner));
+        });
+      });
+    }
 
     public void complete(String tourId, String contentVersion, int score, int total,
         Consumer<Boolean> saved) {
@@ -148,7 +182,7 @@ public final class StudentLearningHistory {
   private final Executor worker = Executors.newSingleThreadExecutor();
   private final Set<Consumer<State>> observers = new HashSet<>();
   private volatile Owner owner;
-  private State state = new State(Status.NO_ACCOUNT, Collections.emptyList(), false);
+  private State state = emptyState(Status.NO_ACCOUNT);
 
   StudentLearningHistory(Context context, FirebaseAuth auth, FirebaseFirestore db, String projectId,
       Predicate<String> authorized) {
@@ -166,13 +200,16 @@ public final class StudentLearningHistory {
     this.db = db;
     this.projectId = projectId;
     this.authorized = authorized;
-    storage = new SQLiteOpenHelper(context, databaseName, null, 1) {
+    storage = new SQLiteOpenHelper(context, databaseName, null, 2) {
       @Override public void onCreate(SQLiteDatabase database) {
         database.execSQL("CREATE TABLE history (owner TEXT PRIMARY KEY NOT NULL, rows TEXT NOT NULL)");
+        createSoftwareOfficeVisitTable(database);
       }
 
       @Override public void onUpgrade(SQLiteDatabase database, int oldVersion, int newVersion) {
-        throw new IllegalStateException("No learning history database migration");
+        if (oldVersion != 1 || newVersion != 2)
+          throw new IllegalStateException("No learning history database migration");
+        createSoftwareOfficeVisitTable(database);
       }
     };
     auth.addAuthStateListener(ignored -> {
@@ -186,7 +223,7 @@ public final class StudentLearningHistory {
     if (owner == null && uid == null || owner != null && owner.uid.equals(uid)) return;
     Owner next = uid == null ? null : new Owner(uid, ownerKey(uid));
     owner = next;
-    update(new State(next == null ? Status.NO_ACCOUNT : Status.LOADING, Collections.emptyList(), false));
+    update(emptyState(next == null ? Status.NO_ACCOUNT : Status.LOADING));
     if (next != null) refresh();
   }
 
@@ -205,7 +242,7 @@ public final class StudentLearningHistory {
   /** Register on the main thread and unsubscribe when the UI is hidden. */
   public Runnable observe(Consumer<State> observer) {
     observers.add(observer);
-    observer.accept(current(owner) ? state : new State(Status.NO_ACCOUNT, Collections.emptyList(), false));
+    observer.accept(current(owner) ? state : emptyState(Status.NO_ACCOUNT));
     return () -> observers.remove(observer);
   }
 
@@ -343,6 +380,10 @@ public final class StudentLearningHistory {
     }
   }
 
+  private static State emptyState(Status status) {
+    return new State(status, Collections.emptyList(), false, 0);
+  }
+
   private void publish(Owner captured, Status status, Map<String, Row> rows) {
     List<Entry> entries = new ArrayList<>();
     boolean pending = false;
@@ -352,13 +393,42 @@ public final class StudentLearningHistory {
     }
     entries.sort(Comparator.comparingLong((Entry entry) -> entry.completedAtMillis).reversed()
         .thenComparing(entry -> entry.tourId));
-    State next = new State(status, entries, pending);
-    main.post(() -> { if (current(captured)) update(next); });
+    long visit;
+    try {
+      visit = readSoftwareOfficeVisit(captured);
+    } catch (Exception storageFailure) {
+      visit = 0;
+      status = Status.FAILED;
+    }
+    long visitedAt = visit;
+    Status publishedStatus = status;
+    boolean syncPending = pending;
+    main.post(() -> {
+      if (current(captured)) {
+        update(new State(publishedStatus, entries, syncPending,
+            visitedAt > 0 ? visitedAt : state.softwareOfficeVisitedAtMillis));
+      }
+    });
   }
 
   private void update(State next) {
     state = next;
-    for (Consumer<State> observer : new ArrayList<>(observers)) observer.accept(next);
+    for (Consumer<State> observer : new ArrayList<>(observers)) {
+      if (state != next) return;
+      observer.accept(next);
+    }
+  }
+
+  private static void createSoftwareOfficeVisitTable(SQLiteDatabase database) {
+    database.execSQL("CREATE TABLE software_office_visit "
+        + "(owner TEXT PRIMARY KEY NOT NULL, visited_at_millis INTEGER NOT NULL)");
+  }
+
+  private long readSoftwareOfficeVisit(Owner captured) {
+    try (Cursor cursor = storage.getReadableDatabase().query("software_office_visit",
+        new String[]{"visited_at_millis"}, "owner = ?", new String[]{captured.key}, null, null, null)) {
+      return cursor.moveToFirst() ? cursor.getLong(0) : 0;
+    }
   }
 
   private Map<String, Row> read(Owner captured) throws Exception {
