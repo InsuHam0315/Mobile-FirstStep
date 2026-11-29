@@ -45,7 +45,6 @@ import com.example.firststep.game.ui.discovery.DiscoveryActivity;
 import com.example.firststep.game.ui.guide.GuideActivity;
 import com.example.firststep.game.ui.guide.NarrationActivity;
 import com.example.firststep.game.ui.home.CampusHomeActivity;
-import com.example.firststep.game.ui.tours.StudentTourActivity;
 import com.example.firststep.game.ui.home.GameHomeActivity;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import com.example.firststep.map.CampusMapView;
@@ -80,15 +79,6 @@ public final class ReskinVisualSmokeTest {
     assertTrue(prefix.matches("[A-Za-z0-9_-]{1,50}"));
   }
 
-  private void openSoftwareGuideFromCampus() throws Exception {
-    tap(R.id.game_campus_home_guide);
-    ready(StudentTourActivity.class, activity -> activity.findViewById(R.id.game_student_tour_content)
-        .findViewWithTag("student_tour_department_software") != null);
-    onView(withTagValue(is("student_tour_department_software"))).perform(reveal(), click());
-    tap(R.id.student_tour_more);
-    onView(withText(R.string.student_tour_existing_software)).perform(click());
-  }
-
   @Test public void unconfiguredIdentityShowsReachableDisabledGoogleControl() throws Exception {
     assertFalse("Use an unconfigured APK for this evidence", BuildConfig.H07_CONFIGURED);
     try (ActivityScenario<IdentityActivity> screen =
@@ -110,7 +100,7 @@ public final class ReskinVisualSmokeTest {
     }
   }
 
-  @Test public void campusHomeReachesBundledGuideNarrationAndTransientPractice() throws Exception {
+  @Test public void bundledGuideNarrationAndTransientPractice() throws Exception {
     try (ActivityScenario<CampusHomeActivity> screen =
         ActivityScenario.launch(CampusHomeRoute.intent(context))) {
       ready(CampusHomeActivity.class, activity -> !activity.findViewById(R.id.game_campus_progress_state).isShown());
@@ -118,7 +108,11 @@ public final class ReskinVisualSmokeTest {
       screen.onActivity(activity -> assertFalse(activity.findViewById(R.id.game_campus_home_authored).isShown()));
       onView(withId(R.id.game_campus_home_map)).perform(reveal()).check(matches(isEnabled()));
       onView(withId(R.id.game_campus_home_facilities)).perform(reveal()).check(matches(isEnabled()));
-      openSoftwareGuideFromCampus();
+      tap(R.id.game_campus_home_guide);
+      onView(withTagValue(is("student_tour_department_software"))).perform(reveal(), click());
+      onView(withText(R.string.student_tour_learning)).perform(reveal(), click());
+      tap(R.id.student_tour_more);
+      onView(withText(R.string.student_tour_existing_software)).perform(click());
       ready(GuideActivity.class, activity ->
           activity.guideForTest() != null && "GUIDE".equals(activity.panelForTest()));
       onView(withText(R.string.game_guide_unverified)).perform(reveal()).check(matches(isDisplayed()));
@@ -152,6 +146,8 @@ public final class ReskinVisualSmokeTest {
       tap(R.id.game_guide_close);
       tap(R.id.student_tour_more);
       onView(withText(R.string.student_tour_close)).perform(click());
+      onView(withText(R.string.student_tour_previous)).perform(reveal(), click());
+      onView(withText(R.string.student_tour_close)).perform(reveal(), click());
       ready(CampusHomeActivity.class, activity -> true);
       tap(R.id.game_campus_home_back);
     }

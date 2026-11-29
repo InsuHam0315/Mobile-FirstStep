@@ -1,9 +1,12 @@
 package com.example.firststep.game.tours;
 
 import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.*;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -35,15 +38,16 @@ import org.junit.runner.RunWith;
 public final class StudentToursSmokeTest {
   private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-  @Test public void signedInHomeOpensChooserAndCloseReturnsHome() {
+  @Test public void signedInExploreOpensChooserAndCloseReturnsToExplore() {
     InstrumentationRegistry.getInstrumentation().runOnMainSync(
         () -> H07VariantFactory.setTestFactory(SignedInIdentity::new));
     try (ActivityScenario<IdentityActivity> home =
              ActivityScenario.launch(new Intent(context, IdentityActivity.class))) {
-      onView(withId(R.id.student_tour_open)).perform(reveal(), click());
+      onView(withId(R.id.game_nav_tour)).perform(reveal(), click());
+      onView(withId(R.id.student_explore_catalog)).perform(reveal(), click());
       awaitText("닫기");
       tap("닫기");
-      onView(withId(R.id.student_tour_open)).perform(reveal()).check(matches(isDisplayed()));
+      onView(withId(R.id.student_explore_catalog)).perform(reveal()).check(matches(isDisplayed()));
     } finally {
       InstrumentationRegistry.getInstrumentation().runOnMainSync(
           () -> H07VariantFactory.setTestFactory(null));
@@ -59,36 +63,81 @@ public final class StudentToursSmokeTest {
       for (String name : names) {
         tap(name);
         onView(withId(R.id.game_student_tour_title)).check(matches(withText(name)));
-        onView(withText("강린 발견 체험")).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
-        if (name.equals("아동학과")) {
-          onView(withText("아동을 이해하기")).check(matches(isDisplayed()));
-          onView(withText("학과는 아동 중심의 철학과 영유아 발달에 대한 과학적 이해를 강조해요."))
-              .check(matches(isDisplayed()));
-        }
+        onView(withText("퀴즈 준비 학습")).check(doesNotExist());
         onView(withText("탐방 시작")).perform(reveal()).check(matches(isDisplayed()));
-        menuItem("다른 학과 둘러보기");
+        onView(withText("학과 자료")).perform(reveal()).check(matches(isDisplayed()));
+        onView(withText("학과 퀴즈")).perform(reveal()).check(matches(isDisplayed()));
+        tap("이전");
       }
+    }
+  }
+
+  @Test public void softwareAndKoreanVisitButtonsOpenDestinationMapsAndReturnToDepartment() {
+    try (ActivityScenario<StudentTourActivity> scenario =
+             ActivityScenario.launch(StudentTourActivity.intent(context))) {
+      awaitText("소프트웨어학과");
+      for (String[] item : new String[][] {
+          {"소프트웨어학과", "151-104호"}, {"국어국문학과", "1326호"}
+      }) {
+        tap(item[0]);
+        tap("탐방 시작");
+        onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
+        onView(withId(R.id.map_building_selection))
+            .check(matches(withText(containsString(item[1]))));
+        onView(withText("퀴즈 준비 학습")).check(doesNotExist());
+        pressBack();
+        onView(withId(R.id.game_student_tour_title)).check(matches(withText(item[0])));
+        tap("이전");
+      }
+    }
+  }
+
+  @Test public void childVisitUsesPublishedOfficeAndResourcesAreSeparateFromLearning() {
+    try (ActivityScenario<StudentTourActivity> scenario =
+             ActivityScenario.launch(StudentTourActivity.intent(context, "아동학과"))) {
+      awaitText("탐방 시작");
+      tap("탐방 시작");
+      awaitText("방문 안내");
+      onView(withText("자연과학대학 3호관 2층")).perform(reveal()).check(matches(isDisplayed()));
+      onView(withText(R.string.student_tour_no_destination_map)).perform(reveal())
+          .check(matches(isDisplayed()));
+      onView(withText("퀴즈 준비 학습")).check(doesNotExist());
+      tap("캠퍼스 지도 보기");
+      onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
+      pressBack();
+      tap("이전");
+      tap("학과 자료");
+      awaitText("아동을 이해하기");
+      onView(withText("063-469-4620")).perform(reveal()).check(matches(isDisplayed()));
+      onView(withText(R.string.student_tour_official_video)).perform(reveal())
+          .check(matches(isDisplayed()));
+      onView(withId(R.id.student_tour_more)).check(doesNotExist());
+      onView(withText("퀴즈 준비 학습")).check(doesNotExist());
+      tap("이전");
+      tap("학과 퀴즈");
+      awaitText("퀴즈 준비 학습");
+      onView(withText("탐방 시작")).check(doesNotExist());
     }
   }
 
   @Test public void childDiscoveryTapRevealsKangrinAndRestoresBeforeDesk() {
     try (ActivityScenario<StudentTourActivity> scenario =
-             ActivityScenario.launch(StudentTourActivity.intent(context, "아동학과"))) {
+             ActivityScenario.launch(StudentTourActivity.learningIntent(context, "아동학과"))) {
       awaitText("아동을 이해하기");
-      menuItem("강린 발견 체험");
+      menuItem("강린 찾기");
       onView(withId(R.id.game_student_tour_character)).check(matches(withEffectiveVisibility(Visibility.GONE)));
       tap("버튼으로 강린 찾기");
       onView(withText("강린을 찾았어요!")).perform(reveal()).check(matches(isDisplayed()));
       scenario.recreate();
       onView(withId(R.id.game_student_tour_character)).perform(reveal()).check(matches(isDisplayed()));
-      tap("탐방 시작");
+      tap("퀴즈 준비 학습");
       onView(withText("아동을 이해하기")).perform(reveal()).check(matches(isDisplayed()));
     }
   }
 
   @Test public void childKangrinRestoresSourcedCaptionAndReachesDeskByFinishOrSkip() {
     try (ActivityScenario<StudentTourActivity> scenario =
-             ActivityScenario.launch(StudentTourActivity.intent(context, "아동학과"))) {
+             ActivityScenario.launch(StudentTourActivity.learningIntent(context, "아동학과"))) {
       awaitText("아동을 이해하기");
       menuItem("강린 소개 보기");
       onView(withId(R.id.game_student_tour_character)).perform(reveal())
@@ -105,8 +154,8 @@ public final class StudentToursSmokeTest {
       tap("다음");
       tap("다음");
       tap("다음");
-      tap("소개 마치고 탐방 시작");
-      onView(withText("책상에서 둘러보기")).perform(reveal()).check(matches(isDisplayed()));
+      tap("소개 마치고 학습하기");
+      onView(withText("학과 학습")).perform(reveal()).check(matches(isDisplayed()));
       tap("발달 모습을 관찰하기");
       onView(withText("강린 · ‘발달 모습을 관찰하기’에 관심이 있군요. ‘아동을 이해하기’ 안내에서 이 선택과 연결되는 대목을 찾아보세요."))
           .perform(reveal()).check(matches(isDisplayed()));
@@ -119,10 +168,10 @@ public final class StudentToursSmokeTest {
 
   @Test public void childTourRestoresAnswersAndShowsActualScore() {
     try (ActivityScenario<StudentTourActivity> scenario =
-             ActivityScenario.launch(StudentTourActivity.intent(context))) {
+             ActivityScenario.launch(StudentTourActivity.learningIntent(context))) {
       awaitText("아동학과");
       tap("아동학과");
-      tap("탐방 시작");
+      tap("퀴즈 준비 학습");
       tap("발달 모습을 관찰하기");
       tap("다음");
       tap("다음");
@@ -135,15 +184,15 @@ public final class StudentToursSmokeTest {
       tap("다음");
       tap("아동복지");
       tap("결과 보기");
-      onView(withText("학과 탐방 완료")).perform(reveal()).check(matches(isDisplayed()));
+      onView(withText("학과 퀴즈 완료")).perform(reveal()).check(matches(isDisplayed()));
       onView(withText("정답 2 / 3")).perform(reveal()).check(matches(isDisplayed()));
       onView(withText("영유아 발달에 대한 과학적 이해를 강조해요."))
           .perform(reveal()).check(matches(isDisplayed()));
       scenario.recreate();
-      onView(withText("학과 탐방 완료")).perform(reveal()).check(matches(isDisplayed()));
+      onView(withText("학과 퀴즈 완료")).perform(reveal()).check(matches(isDisplayed()));
       onView(withText("정답 2 / 3")).perform(reveal()).check(matches(isDisplayed()));
       androidx.test.espresso.Espresso.pressBack();
-      onView(withText("책상에서 둘러보기")).perform(reveal()).check(matches(isDisplayed()));
+      onView(withText("학과 학습")).perform(reveal()).check(matches(isDisplayed()));
       tap("이전");
       menuItem("다른 학과 둘러보기");
       onView(withText("아동학과")).perform(reveal()).check(matches(isDisplayed()));

@@ -40,12 +40,12 @@ public final class StudentTourViewModel extends AndroidViewModel {
     super(application);
   }
 
-  void initialize(String initialDepartment, Bundle saved) {
+  void initialize(String initialDepartment, Bundle saved, boolean learning) {
     if (initialized) return;
     initialized = true;
     String savedOwner = saved == null ? null : saved.getString("history_owner");
-    StudentLearningHistory store = FirebaseIdentityRuntime.get(getApplication())
-        .learningHistory().orElse(null);
+    StudentLearningHistory store = learning ? FirebaseIdentityRuntime.get(getApplication())
+        .learningHistory().orElse(null) : null;
     if (store != null) {
       if (saved == null) recording = store.begin();
       else if (savedOwner != null) recording = store.begin(savedOwner);
@@ -70,11 +70,13 @@ public final class StudentTourViewModel extends AndroidViewModel {
     if (saved == null && recording != null
         && StudentTourCatalog.departmentNameForId("software").equals(initialDepartment)) {
       pendingState = StudentTourDraft.read(getApplication(), recording.sessionKey());
+      pendingDirectDraft = pendingState != null;
     }
   }
 
   private String pendingDepartment;
   private Bundle pendingState;
+  private boolean pendingDirectDraft;
   private boolean routeRestored;
 
   void restoreRoute() {
@@ -87,7 +89,8 @@ public final class StudentTourViewModel extends AndroidViewModel {
     StudentTourCatalog.Tour selected = catalog.byName(name);
     if (selected == null) return;
     resetTour(selected);
-    directEntry = saved == null || saved.getBoolean("direct_entry");
+    directEntry = pendingDirectDraft || saved == null || saved.getBoolean("direct_entry");
+    pendingDirectDraft = false;
     if (saved == null) return;
     submitted = saved.getBoolean("submitted");
     discovered = saved.getBoolean("discovered");
@@ -119,6 +122,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
     if (!routeRestored) {
       if (pendingState != null) out.putAll(pendingState);
       else out.putString("department", pendingDepartment);
+      if (pendingDirectDraft) out.putBoolean("direct_entry", true);
       if (recording != null) out.putString("history_owner", recording.sessionKey());
       else out.remove("history_owner");
       return;
@@ -221,7 +225,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
   }
 
   void persistDraft() {
-    if (!routeRestored || tour == null || !"software".equals(tour.id) || submitted
+    if (recording == null || !routeRestored || tour == null || !"software".equals(tour.id) || submitted
         || page == Page.RESULT || page == Page.CHOOSER) return;
     Bundle state = new Bundle();
     save(state);
