@@ -1,6 +1,12 @@
 {
   "schemaVersion": 1,
   "softwareFieldTour": {
+    "directionalDiscovery": {
+      "applicationCommit": "033b00cdcf9eefaa8a814b0b06b9c354285470e9",
+      "debugApkSha256": "6CC7FC6B45D3DDC2100E3230853E55F7EE8D05886051A2FED7E8617A4213C76F",
+      "scope": "Full-screen rear camera; random initial bearing outside the viewport; physical turn or manual scanning reveals the target; only an explicit visible-character tap opens the department introduction.",
+      "checks": "260 JVM tests passed, zero failures or skips. Configured debug and test APKs built; lint 0 errors, 215 warnings. Final incremental gate ran 12 tasks and reused 69. Related handheld-layout instrumentation passed 2/2 portrait and 2/2 landscape. On the final APK the external virtual sensor journey and camera-denied manual journey each passed 1/1, from synthetic entrance arrival to quiz completion. The first physical-model sweep missed the visibility window; a graduated sweep passed. The sensor pose and camera permission were restored. A51 sensor and field GPS acceptance remain pending."
+    },
     "branch": "codex/software-field-tour",
     "baseMain": "87f4b5857cbfeff5270333f7b62bb70e95344d56",
     "applicationCommit": "eb124ee637bec2904897152fe6f12068b7330d3c",
