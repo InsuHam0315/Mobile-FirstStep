@@ -4,7 +4,7 @@
     <string name="game_main_cancel_login">로그인 취소</string>
     <string name="game_main_kakao">카카오 로그인</string>
     <string name="game_main_kakao_unavailable">카카오 로그인을 사용할 수 없어요. Google 로그인을 이용해 주세요.</string>
-    <string name="game_main_optional">로그인 후 캠퍼스를 둘러볼 수 있어요.</string>
+    <string name="game_main_optional">15분 동안 사용하지 않거나 최근 앱에서 첫발자국을 닫으면 다시 로그인해 주세요.</string>
     <string name="game_main_home">홈</string>
     <string name="game_main_map">지도</string>
     <string name="game_main_my">마이페이지</string>

@@ -6,7 +6,7 @@ import android.os.CancellationSignal;
 import android.text.InputType;
 import android.view.WindowManager;
 import android.widget.*;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.core.content.ContextCompat;
 import androidx.credentials.*;
 import androidx.credentials.exceptions.GetCredentialException;
@@ -19,7 +19,7 @@ import java.util.concurrent.Executors;
 import org.json.JSONObject;
 
 /** Optional server account access. Guest exploration remains available without authentication. */
-public final class AuthActivity extends AppCompatActivity {
+public final class AuthActivity extends SessionActivity {
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private final CancellationSignal credentialCancellation = new CancellationSignal();
   private LinearLayout body;

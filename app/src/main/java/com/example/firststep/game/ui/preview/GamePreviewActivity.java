@@ -4,7 +4,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -17,7 +17,7 @@ import com.example.firststep.game.presentation.GameCoordinator;
 import com.example.firststep.game.presentation.GameScreenState;
 
 /** Debug-only entry point; selection is transient instance state, never game progress. */
-public final class GamePreviewActivity extends AppCompatActivity {
+public final class GamePreviewActivity extends SessionActivity {
     private static final String SELECTED_ID = "preview_selected_id";
     private PreviewHost host;
     private GameCoordinator coordinator;

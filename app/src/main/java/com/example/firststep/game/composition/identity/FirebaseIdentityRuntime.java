@@ -65,15 +65,16 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
             .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build())
             .build());
     credentials = new GoogleCredentialSource(c, BuildConfig.H07_WEB_CLIENT_ID);
-    auth = new FirebaseAuthPort(firebaseAuth, credentials, true);
-    profiles = new FirestoreProfilePort(db, firebaseAuth);
+    auth = new FirebaseAuthPort(firebaseAuth, credentials, ((IdentityApplication) c).inactivity());
+    profiles = new FirestoreProfilePort(db, firebaseAuth, auth::authorization);
     progressSession =
         new AccountProgressSession(
             app.getOptions().getProjectId(),
             auth,
             () -> {
               FirebaseUser user = firebaseAuth.getCurrentUser();
-              return SupportedIdentityProviders.isSupported(user) ? user.getUid() : null;
+              return SupportedIdentityProviders.isSupported(user) && auth.authorizes(user.getUid())
+                  ? user.getUid() : null;
             });
     DatasetRegistry registry = DatasetRegistry.production();
     Executor worker = Executors.newSingleThreadExecutor();
@@ -85,7 +86,11 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
             new FirestoreSyncBackend(db, registry, progressSession),
             worker);
     progress = new AccountProgressAccess(registry, progressSession, sync, worker);
-    history = new StudentLearningHistory(c, firebaseAuth, db, app.getOptions().getProjectId());
+    history = new StudentLearningHistory(c, firebaseAuth, db, app.getOptions().getProjectId(),
+        auth::authorizes);
+    auth.observe(uid -> {
+      if (uid == null) history.confirm(null);
+    });
   }
 
   public AuthPort auth() {

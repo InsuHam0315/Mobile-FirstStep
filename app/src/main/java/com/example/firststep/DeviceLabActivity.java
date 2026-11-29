@@ -10,11 +10,11 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import java.util.Locale;
 
 /** Debug-only entry points: exercises device APIs without changing exploration progress. */
-public final class DeviceLabActivity extends AppCompatActivity implements SensorEventListener {
+public final class DeviceLabActivity extends SessionActivity implements SensorEventListener {
     private SensorManager sensors;
     private TextView readings;
     private String light = "수신 대기", movement = "수신 대기", magnetic = "수신 대기";

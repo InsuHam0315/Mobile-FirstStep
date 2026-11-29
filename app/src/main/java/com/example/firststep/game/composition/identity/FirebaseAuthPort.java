@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import com.example.firststep.game.auth.*;
+import com.example.firststep.game.auth.SessionInactivity.Lease;
+import com.example.firststep.game.auth.SessionInactivity.Stage;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.auth.*;
@@ -19,13 +21,15 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
   private final Set<AuthObserver> observers = new LinkedHashSet<>();
   private final boolean kakaoConfigured;
   private final SharedPreferences kakaoState;
+  private final AndroidSessionInactivity inactivity;
   private static final String DISCARD_KAKAO_REDIRECT = "discardKakaoRedirect";
   private WeakReference<Activity> activity = new WeakReference<>(null);
   private Completion kakaoCallback;
   private boolean checkedKakaoRecovery;
   private boolean closed;
   private final FirebaseAuth.AuthStateListener sdkListener;
-  private boolean busy, firebasePending, logoutPending, clearDone;
+  private boolean busy, logoutPending, clearDone;
+  private long pendingFirebaseEpoch = -1;
   private long epoch;
   private Failure clearFailure;
   private Completion logoutCallback;
@@ -38,7 +42,13 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
   FirebaseAuthPort(FirebaseAuth auth, CredentialSource source, boolean kakaoConfigured) {
     this(auth, source,
         androidx.core.content.ContextCompat.getMainExecutor(auth.getApp().getApplicationContext()),
-        kakaoConfigured);
+        kakaoConfigured, null);
+  }
+
+  FirebaseAuthPort(FirebaseAuth auth, CredentialSource source, AndroidSessionInactivity inactivity) {
+    this(auth, source,
+        androidx.core.content.ContextCompat.getMainExecutor(auth.getApp().getApplicationContext()),
+        true, inactivity);
   }
 
   /**
@@ -46,12 +56,12 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
    */
   public FirebaseAuthPort(
       FirebaseAuth auth, CredentialSource source, java.util.concurrent.Executor executor) {
-    this(auth, source, executor, false);
+    this(auth, source, executor, false, null);
   }
 
   private FirebaseAuthPort(
       FirebaseAuth auth, CredentialSource source, java.util.concurrent.Executor executor,
-      boolean kakaoConfigured) {
+      boolean kakaoConfigured, AndroidSessionInactivity inactivity) {
     this.kakaoConfigured = kakaoConfigured;
     this.kakaoState = kakaoConfigured
         ? auth.getApp().getApplicationContext().getSharedPreferences(
@@ -60,7 +70,17 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
     this.completionExecutor = executor;
     this.auth = auth;
     this.source = source;
-    sdkListener = a -> publish();
+    this.inactivity = inactivity;
+    if (inactivity != null) {
+      // Google Credential Manager does not supply a recoverable attempt in a new process.
+      if (hasLease(Stage.GOOGLE)) inactivity.lease().clear();
+      reconcileRestoredUser(true);
+      inactivity.observeExpiration(() -> signOut(ignored -> {}, true));
+    }
+    sdkListener = a -> {
+      if (!busy) reconcileRestoredUser(false);
+      publish();
+    };
     auth.addAuthStateListener(sdkListener);
   }
 
@@ -71,7 +91,43 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
   public String currentUid() {
     if (closed) return null;
     FirebaseUser u = auth.getCurrentUser();
-    return busy || u == null ? null : u.getUid();
+    return busy || u == null || !authorizes(u.getUid()) ? null : u.getUid();
+  }
+
+  boolean authorizes(String uid) {
+    return authorization(uid) != null;
+  }
+
+  Object authorization(String uid) {
+    return inactivity == null ? this : inactivity.lease().authorization(uid);
+  }
+
+  private boolean hasLease(Stage stage) {
+    if (inactivity == null) return true;
+    Lease lease = inactivity.lease().current();
+    return lease != null && lease.stage == stage;
+  }
+
+  private void reconcileRestoredUser(boolean starting) {
+    if (inactivity == null) return;
+    FirebaseUser user = auth.getCurrentUser();
+    if (user == null) return;
+    if (SupportedIdentityProviders.isSupported(user) && authorizes(user.getUid())) return;
+    if (hasLease(Stage.KAKAO) && !kakaoState.getBoolean(DISCARD_KAKAO_REDIRECT, false)
+        && SupportedIdentityProviders.hasProvider(user, SupportedIdentityProviders.KAKAO)) {
+      if (starting && inactivity.lease().accept(Stage.KAKAO, user.getUid())) inactivity.changed();
+      return;
+    }
+    auth.signOut();
+  }
+
+  private boolean beginLease(Stage stage) {
+    if (inactivity == null) return true;
+    Activity host = activity.get();
+    if (host == null || host.isFinishing() || host.isDestroyed()
+        || !inactivity.lease().begin(stage, host.getTaskId())) return false;
+    inactivity.changed();
+    return true;
   }
 
   public Subscription observe(AuthObserver observer) {
@@ -113,13 +169,20 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
     if (checkedKakaoRecovery || busy) return false;
     checkedKakaoRecovery = true;
     Task<AuthResult> pending = auth.getPendingAuthResult();
-    boolean discard = kakaoState.getBoolean(DISCARD_KAKAO_REDIRECT, false);
+    boolean discard = kakaoState.getBoolean(DISCARD_KAKAO_REDIRECT, false)
+        || !hasLease(Stage.KAKAO);
     if (pending == null) {
       // The SDK may have saved the result immediately before the old process stopped.
-      if (discard
-          && SupportedIdentityProviders.hasProvider(auth.getCurrentUser(), SupportedIdentityProviders.KAKAO)) {
+      FirebaseUser current = auth.getCurrentUser();
+      if (discard && SupportedIdentityProviders.hasProvider(current, SupportedIdentityProviders.KAKAO)
+          && (inactivity == null || !authorizes(current.getUid()))) {
         auth.signOut();
       }
+      return false;
+    }
+    if (discard && inactivity != null) {
+      // A rejected cold redirect has no authority over a later explicit sign-in.
+      pending.addOnCompleteListener(completionExecutor, this::discardStaleResult);
       return false;
     }
     beginKakao(callback);
@@ -131,7 +194,7 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
   public void signInKakao(Completion callback) {
     Activity host = activity.get();
     if (!kakaoConfigured || closed || busy || auth.getCurrentUser() != null
-        || host == null || host.isFinishing() || host.isDestroyed()) {
+        || host == null || host.isFinishing() || host.isDestroyed() || !beginLease(Stage.KAKAO)) {
       callback.onResult(Failure.UNAVAILABLE);
       return;
     }
@@ -157,9 +220,8 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
 
   private void beginKakao(Completion callback) {
     busy = true;
-    firebasePending = true;
     kakaoCallback = callback;
-    ++epoch;
+    pendingFirebaseEpoch = ++epoch;
     publish();
   }
 
@@ -168,10 +230,7 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
     task.addOnCompleteListener(completionExecutor, result -> {
       if (closed) return;
       if (token != epoch) {
-        firebasePending = false;
-        auth.signOut();
-        kakaoState.edit().remove(DISCARD_KAKAO_REDIRECT).apply();
-        finishLogout();
+        staleCompletion(token, result);
         return;
       }
       if (discard) {
@@ -223,14 +282,14 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
   }
 
   private void finishKakao(long token, Failure failure) {
-    firebasePending = false;
+    if (pendingFirebaseEpoch == token) pendingFirebaseEpoch = -1;
     Completion callback = kakaoCallback;
     kakaoCallback = null;
-    if (callback != null) finishLogin(token, callback, failure);
+    if (callback != null) finishLogin(token, callback, failure, Stage.KAKAO);
   }
 
   public void signIn(boolean reselect, Completion cb) {
-    if (closed || busy) {
+    if (closed || busy || !beginLease(Stage.GOOGLE)) {
       cb.onResult(Failure.UNAVAILABLE);
       return;
     }
@@ -243,7 +302,7 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
           f -> {
             if (token != epoch) return;
             if (f != null) {
-              finishLogin(token, cb, f);
+              finishLogin(token, cb, f, Stage.GOOGLE);
               return;
             }
             request(token, cb);
@@ -252,52 +311,83 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
   }
 
   private void request(long token, Completion cb) {
+    if (!hasLease(Stage.GOOGLE)) {
+      finishLogin(token, cb, Failure.CANCELED, Stage.GOOGLE);
+      return;
+    }
     source.request(
         (credential, f) -> {
           if (token != epoch) return;
-          if (f != null || credential == null) {
-            finishLogin(token, cb, f == null ? Failure.UNKNOWN : f);
+          if (!hasLease(Stage.GOOGLE)) {
+            finishLogin(token, cb, Failure.CANCELED, Stage.GOOGLE);
             return;
           }
-          firebasePending = true;
+          if (f != null || credential == null) {
+            finishLogin(token, cb, f == null ? Failure.UNKNOWN : f, Stage.GOOGLE);
+            return;
+          }
+          pendingFirebaseEpoch = token;
           try {
             auth.signInWithCredential(credential)
                 .addOnCompleteListener(
                     completionExecutor,
                     task -> {
                       if (closed) return;
-                      firebasePending = false;
                       if (token != epoch) {
-                        auth.signOut();
-                        finishLogout();
+                        staleCompletion(token, task);
                         return;
                       }
+                      pendingFirebaseEpoch = -1;
                       finishLogin(
                           token,
                           cb,
-                          task.isSuccessful() && task.getResult().getUser() != null
+                          task.isSuccessful() && isCurrentResult(task.getResult())
                               ? null
                               : task.isCanceled()
                                   ? Failure.CANCELED
                                   : task.getException() instanceof FirebaseNetworkException
                                       ? Failure.UNAVAILABLE
-                                      : Failure.UNKNOWN);
+                                      : Failure.UNKNOWN,
+                          Stage.GOOGLE);
                     });
           } catch (RuntimeException invalid) {
-            firebasePending = false;
-            finishLogin(token, cb, Failure.UNKNOWN);
+            pendingFirebaseEpoch = -1;
+            finishLogin(token, cb, Failure.UNKNOWN, Stage.GOOGLE);
           }
         });
   }
 
-  private void finishLogin(long token, Completion cb, Failure f) {
+  private void finishLogin(long token, Completion cb, Failure f, Stage provider) {
     if (closed || token != epoch) return;
+    if (inactivity != null) {
+      inactivity.check(true);
+      if (token != epoch) return;
+      if (f == null) {
+        FirebaseUser user = auth.getCurrentUser();
+        String providerId = provider == Stage.KAKAO ? SupportedIdentityProviders.KAKAO
+            : GoogleAuthProvider.PROVIDER_ID;
+        if (!SupportedIdentityProviders.hasProvider(user, providerId)
+            || (!authorizes(user.getUid()) && !inactivity.lease().accept(provider, user.getUid()))) {
+          auth.signOut();
+          f = Failure.CANCELED;
+        }
+      }
+      if (f != null && hasLease(provider)) {
+        inactivity.lease().clear();
+        auth.signOut();
+      }
+      inactivity.changed();
+    }
     busy = false;
     publish();
     cb.onResult(f);
   }
 
   public void signOut(Completion cb) {
+    signOut(cb, false);
+  }
+
+  private void signOut(Completion cb, boolean expired) {
     if (closed) {
       cb.onResult(Failure.CANCELED);
       return;
@@ -305,6 +395,12 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
     long token = ++epoch;
     busy = true;
     logoutPending = true;
+    // Timeout revokes immediately even if the external provider never returns.
+    if (expired) pendingFirebaseEpoch = -1;
+    if (inactivity != null && !expired) {
+      inactivity.lease().clear();
+      inactivity.changed();
+    }
     if (kakaoCallback != null) {
       // Persist the logout decision before the SDK can deliver a cold redirect.
       recordKakaoRedirectDecision(true);
@@ -335,8 +431,28 @@ public final class FirebaseAuthPort implements AuthPort, AutoCloseable {
     observers.clear();
   }
 
+  private void staleCompletion(long token, Task<AuthResult> result) {
+    discardStaleResult(result);
+    if (pendingFirebaseEpoch != token) return;
+    pendingFirebaseEpoch = -1;
+    finishLogout();
+  }
+
+  private void discardStaleResult(Task<AuthResult> result) {
+    if (closed || !result.isSuccessful()) return;
+    FirebaseUser stale = result.getResult().getUser();
+    if (isCurrentResult(result.getResult())
+        && (inactivity == null || !authorizes(stale.getUid()))) auth.signOut();
+  }
+
+  private boolean isCurrentResult(AuthResult result) {
+    FirebaseUser user = result.getUser();
+    FirebaseUser current = auth.getCurrentUser();
+    return user != null && current != null && user.getUid().equals(current.getUid());
+  }
+
   private void finishLogout() {
-    if (!logoutPending || !clearDone || firebasePending) return;
+    if (!logoutPending || !clearDone || pendingFirebaseEpoch >= 0) return;
     auth.signOut();
     logoutPending = false;
     busy = false;

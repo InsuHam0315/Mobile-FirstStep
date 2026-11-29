@@ -6,13 +6,13 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.widget.Toast;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 /** Visit information published by the university's software department. */
-public final class SoftwareOfficeActivity extends AppCompatActivity {
+public final class SoftwareOfficeActivity extends SessionActivity {
     public static Intent createIntent(Context context) {
         return new Intent(context, SoftwareOfficeActivity.class);
     }

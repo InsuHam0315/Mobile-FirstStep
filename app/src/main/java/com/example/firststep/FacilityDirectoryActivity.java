@@ -17,7 +17,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.core.view.ViewCompat;
 import com.example.firststep.facility.Facility;
 import com.example.firststep.facility.FacilityCatalogValidator;
@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Set;
 
 /** Offline campus facility guide; no locations or hours are claimed as verified. */
-public final class FacilityDirectoryActivity extends AppCompatActivity {
+public final class FacilityDirectoryActivity extends SessionActivity {
   private int accent, ink, muted;
   private static final String EXTRA_MAP_LOOKUP = "facility_directory_map_lookup";
   private static final String EXTRA_SELECTED_FACILITY_ID = "facility_directory_selected_id";

@@ -17,7 +17,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.appcompat.widget.AppCompatRadioButton;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.OneShotPreDrawListener;
@@ -32,7 +32,7 @@ import com.google.android.material.button.MaterialButton;
 import java.util.List;
 import java.util.function.IntConsumer;
 
-public final class StudentTourActivity extends AppCompatActivity {
+public final class StudentTourActivity extends SessionActivity {
   private static final String EXTRA_DEPARTMENT = "student_tour_department";
   private static final String KOREAN_GUIDE_ACTION = "com.example.firststep.guide.KOREAN";
   private StudentTourViewModel model;

@@ -40,9 +40,9 @@
     <string name="student_tour_close">닫기</string>
     <string name="student_tour_error">탐방 자료를 불러올 수 없습니다.</string>
     <string name="student_tour_loading">탐방 자료를 불러오는 중</string>
-    <string name="student_tour_history_unavailable">이 탐방의 결과는 현재 화면에서 확인할 수 있습니다.</string>
+    <string name="student_tour_history_unavailable">이번 결과는 이 화면에서 볼 수 있어요. 다음 탐방을 계정에 기록하려면 인터넷에 연결한 뒤 마이에서 프로필을 확인해 주세요.</string>
     <string name="student_tour_history_pending">기기에 학습 기록을 저장하는 중입니다.</string>
-    <string name="student_tour_history_saved">이 과정의 첫 완료 기록을 내 학습 기록에서 확인할 수 있어요.</string>
+    <string name="student_tour_history_saved">이 기기에 첫 완료 기록을 저장했어요. 계정 동기화 상태는 마이에서 확인할 수 있어요.</string>
     <string name="student_tour_history_failed">학습 기록을 저장할 수 없습니다.</string>
     <string name="student_tour_history_retry">학습 기록 다시 저장</string>
     <string name="student_tour_existing_software">기존 소프트웨어학과 안내와 발견 체험</string>

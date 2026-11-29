@@ -2,11 +2,11 @@ package com.example.firststep;
 
 import android.os.Bundle;
 import android.widget.*;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import com.example.firststep.data.*;
 
 /** Completion recap is derived from saved records; opening this screen never grants rewards. */
-public final class EndingActivity extends AppCompatActivity {
+public final class EndingActivity extends SessionActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);setContentView(R.layout.activity_mission);Ui.applyInsets(findViewById(R.id.mission_scroll));
         LinearLayout body=findViewById(R.id.mission_body);

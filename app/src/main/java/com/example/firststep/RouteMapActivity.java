@@ -23,7 +23,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import com.example.firststep.data.Mission;
 import com.example.firststep.data.MissionRepository;
 import com.example.firststep.facility.Facility;
@@ -36,7 +36,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class RouteMapActivity extends AppCompatActivity {
+public final class RouteMapActivity extends SessionActivity {
     private static final String EXTRA_BROWSE_ONLY = "firststep.campus_map.browse_only";
     private static final String EXTRA_FACILITY_ID = "firststep.campus_map.facility_id";
     private static final String EXTRA_MAIN_NAV = "firststep.campus_map.main_navigation";

@@ -11,7 +11,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.camera.view.PreviewView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -27,7 +27,7 @@ import com.example.firststep.game.presentation.discovery.DiscoveryState;
 import com.example.firststep.game.presentation.integration.NavigationPolicy;
 import java.util.concurrent.*;
 
-public final class DiscoveryActivity extends AppCompatActivity
+public final class DiscoveryActivity extends SessionActivity
     implements DiscoveryController.Listener {
   public static final String MODE_EXTRA = "com.example.firststep.discovery.MODE",
       SIMULATED = "SIMULATED";

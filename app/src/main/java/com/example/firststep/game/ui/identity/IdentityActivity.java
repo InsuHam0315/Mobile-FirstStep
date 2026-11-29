@@ -12,7 +12,7 @@ import android.view.View;
 import android.widget.*;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.firststep.game.composition.identity.SessionActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -45,7 +45,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Artwork-first launcher, optional identity, and explicit locally selected department routing. */
-public final class IdentityActivity extends AppCompatActivity {
+public final class IdentityActivity extends SessionActivity {
   private static final String TAB = "firststep.main.tab";
   private static final int HOME = 0, MY = 1, EXPLORE = 2;
   private IdentityViewModel model;
@@ -129,6 +129,7 @@ public final class IdentityActivity extends AppCompatActivity {
       public void afterTextChanged(Editable s) {}
       public void onTextChanged(CharSequence s, int start, int before, int count) {
         if (binding) return;
+        if (name.hasFocus() || student.hasFocus()) onUserInteraction();
         Profile draft = inputProfile();
         if (model.controller.state().getUid() == null) model.guestDraft = draft;
         else model.controller.edit(draft.getName(), draft.getStudentNumber(), draft.getDepartment());
