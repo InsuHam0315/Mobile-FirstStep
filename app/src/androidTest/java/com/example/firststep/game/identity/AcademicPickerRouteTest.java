@@ -72,10 +72,15 @@ public final class AcademicPickerRouteTest {
     }
     assertTrue(e.commit());
   }
-  private ActivityScenario<IdentityActivity> guest() {
+  private ActivityScenario<IdentityActivity> signedInForm() {
+    fake.uid = "picker-account";
     ActivityScenario<IdentityActivity> s = ActivityScenario.launch(new Intent(ApplicationProvider.getApplicationContext(), IdentityActivity.class));
     s.onActivity(a -> launched = a);
-    tap(R.id.game_identity_welcome_guest); tap(R.id.game_nav_my); waitEnabled(s, R.id.game_identity_college);
+    main(() -> fake.serverLatest(new Profile("", "", prefs.getString("fixture.profile.department", "")))); tap(R.id.game_nav_my);
+    waitEnabled(s, R.id.game_identity_name);
+    identityView(R.id.game_identity_name).perform(reveal(), replaceText("Picker"), androidx.test.espresso.action.ViewActions.closeSoftKeyboard());
+    identityView(R.id.game_identity_student).perform(reveal(), replaceText("00001"), androidx.test.espresso.action.ViewActions.closeSoftKeyboard());
+    waitEnabled(s, R.id.game_identity_college);
     return s;
   }
   private static ViewAction reveal() { return new ViewAction() {
@@ -136,16 +141,30 @@ public final class AcademicPickerRouteTest {
     do { s.onActivity(a -> ok[0] = a.findViewById(id).isEnabled()); if (ok[0]) return; SystemClock.sleep(40); } while (SystemClock.elapsedRealtime() < end);
     assertTrue("picker not ready", ok[0]);
   }
-  private static void waitSaved(ActivityScenario<IdentityActivity> s) {
+  private void confirmResumedProfile(int previousLoads, Profile serverProfile) {
+    long end = SystemClock.elapsedRealtime() + 5000;
+    int[] count = {0};
+    do {
+      main(() -> count[0] = fake.loads.size());
+      if (count[0] > previousLoads) break;
+      SystemClock.sleep(40);
+    } while (SystemClock.elapsedRealtime() < end);
+    assertTrue("resumed account must request its server profile", count[0] > previousLoads);
+    main(() -> fake.serverLatest(serverProfile));
+  }
+  private void waitSaved(ActivityScenario<IdentityActivity> s) {
     long end = SystemClock.elapsedRealtime() + 5000; boolean[] ok = {false};
     do { s.onActivity(a -> ok[0] = !a.hasPendingLocalWritesForTest() && a.getString(R.string.game_main_local_saved).contentEquals(((android.widget.TextView)a.findViewById(R.id.game_main_local_status)).getText())); if (ok[0]) return; SystemClock.sleep(40); } while (SystemClock.elapsedRealtime() < end);
     assertTrue("local selection not saved", ok[0]);
+    main(() -> { int last = fake.saves.size() - 1; fake.saves.get(last).onResult(null); fake.serverLatest(fake.savedProfiles.get(last)); });
   }
   private static void pair(ActivityScenario<IdentityActivity> s, String college, String department) {
     choose(R.id.game_identity_college, college); waitEnabled(s, R.id.game_identity_department); choose(R.id.game_identity_department, department);
   }
-  private static void route(ActivityScenario<IdentityActivity> s, String college, String dept, boolean korean) {
+  private void route(ActivityScenario<IdentityActivity> s, String college, String dept, boolean korean) {
     pair(s, college, dept); tap(R.id.game_identity_save); waitSaved(s); tap(R.id.game_nav_home); waitEnabled(s, R.id.game_main_open_guide);
+    int previousLoads = fake.loads.size();
+    Profile savedProfile = fake.savedProfiles.get(fake.savedProfiles.size() - 1);
     Instrumentation inst = InstrumentationRegistry.getInstrumentation();
     Instrumentation.ActivityMonitor m = inst.addMonitor(GuideActivity.class.getName(), null, false);
     try { tap(R.id.game_main_open_guide); Activity a = inst.waitForMonitorWithTimeout(m, 5000); assertNotNull(a);
@@ -156,12 +175,15 @@ public final class AcademicPickerRouteTest {
       } finally { main(a::finish); inst.waitForIdleSync(); }
     } finally { inst.removeMonitor(m); }
     awaitFocusedActivity(IdentityActivity.class, R.id.game_main_dashboard);
+    confirmResumedProfile(previousLoads, savedProfile);
     tap(R.id.game_nav_my);
     awaitFocusedActivity(IdentityActivity.class, R.id.game_identity_root);
     identityView(R.id.game_identity_root).check(matches(isDisplayed()));
+    tap(R.id.game_identity_begin_edit);
+    waitEnabled(s, R.id.game_identity_college);
   }
   @Test public void catalogCascadeNoKeyboardAndActualGuideRoutes() {
-    try (ActivityScenario<IdentityActivity> s = guest()) {
+    try (ActivityScenario<IdentityActivity> s = signedInForm()) {
       s.onActivity(a -> {
         AutoCompleteTextView c = a.findViewById(R.id.game_identity_college), d = a.findViewById(R.id.game_identity_department);
         assertEquals(7, c.getAdapter().getCount()); assertFalse(d.isEnabled());
@@ -182,7 +204,10 @@ public final class AcademicPickerRouteTest {
       identityView(R.id.game_identity_save).check(matches(not(isEnabled())));
       s.onActivity(a -> assertEquals(9, ((AutoCompleteTextView)a.findViewById(R.id.game_identity_department)).getAdapter().getCount()));
       choose(R.id.game_identity_department, CampusChoice.KOREAN_DEPARTMENT);
-      s.recreate(); s.onActivity(a -> launched = a); waitEnabled(s, R.id.game_identity_college);
+      int beforeRecreate = fake.loads.size();
+      s.recreate(); s.onActivity(a -> launched = a);
+      confirmResumedProfile(beforeRecreate, null);
+      waitEnabled(s, R.id.game_identity_college);
       identityView(R.id.game_identity_department).check(matches(withText(CampusChoice.KOREAN_DEPARTMENT)));
       route(s, CampusChoice.SOFTWARE_COLLEGE, CampusChoice.SOFTWARE_DEPARTMENT, false);
       route(s, CampusChoice.KOREAN_COLLEGE, CampusChoice.KOREAN_DEPARTMENT, true);
@@ -192,32 +217,34 @@ public final class AcademicPickerRouteTest {
       identityView(R.id.game_identity_college).check(matches(withText("")));
       identityView(R.id.game_identity_department).check(matches(withText("")));
       identityView(R.id.game_identity_department).check(matches(not(isEnabled())));
+      identityView(R.id.game_identity_save).check(matches(not(isEnabled())));
+      pair(s, CampusChoice.KOREAN_COLLEGE, CampusChoice.KOREAN_DEPARTMENT);
       identityView(R.id.game_identity_save).check(matches(isEnabled()));
       tap(R.id.game_identity_save); waitSaved(s);
     }
   }
   @Test public void legacyAliasIsDisplayedWithoutImplicitRewriteAndUnknownPreserved() {
-    assertTrue(prefs.edit().putString("guest.choice.college", CampusChoice.LEGACY_SOFTWARE_COLLEGE)
-        .putString("guest.choice.department", CampusChoice.SOFTWARE_DEPARTMENT)
-        .putString("guest.profile.department", CampusChoice.SOFTWARE_DEPARTMENT).commit());
-    try (ActivityScenario<IdentityActivity> s = guest()) {
+    assertTrue(prefs.edit().putString("account.007000690063006b00650072002d006100630063006f0075006e0074.choice.college", CampusChoice.LEGACY_SOFTWARE_COLLEGE)
+        .putString("account.007000690063006b00650072002d006100630063006f0075006e0074.choice.department", CampusChoice.SOFTWARE_DEPARTMENT)
+        .putString("fixture.profile.department", CampusChoice.SOFTWARE_DEPARTMENT).commit());
+    try (ActivityScenario<IdentityActivity> s = signedInForm()) {
       identityView(R.id.game_identity_college).check(matches(withText(CampusChoice.SOFTWARE_COLLEGE)));
-      assertEquals(CampusChoice.LEGACY_SOFTWARE_COLLEGE, prefs.getString("guest.choice.college", null));
+      assertEquals(CampusChoice.LEGACY_SOFTWARE_COLLEGE, prefs.getString("account.007000690063006b00650072002d006100630063006f0075006e0074.choice.college", null));
       tap(R.id.game_identity_save); waitSaved(s);
-      assertEquals(CampusChoice.SOFTWARE_COLLEGE, prefs.getString("guest.choice.college", null));
+      assertEquals(CampusChoice.SOFTWARE_COLLEGE, prefs.getString("account.007000690063006b00650072002d006100630063006f0075006e0074.choice.college", null));
     }
-    assertTrue(prefs.edit().putString("guest.choice.college", "이전 단과대학")
-        .putString("guest.choice.department", "이전 학과")
-        .putString("guest.profile.department", "이전 학과").commit());
-    try (ActivityScenario<IdentityActivity> s = guest()) {
+    assertTrue(prefs.edit().putString("account.007000690063006b00650072002d006100630063006f0075006e0074.choice.college", "이전 단과대학")
+        .putString("account.007000690063006b00650072002d006100630063006f0075006e0074.choice.department", "이전 학과")
+        .putString("fixture.profile.department", "이전 학과").commit());
+    try (ActivityScenario<IdentityActivity> s = signedInForm()) {
       identityView(R.id.game_identity_college).check(matches(withText("이전 단과대학")));
       identityView(R.id.game_identity_department).check(matches(withText("이전 학과")));
       identityView(R.id.game_identity_department).check(matches(not(isEnabled())));
       identityView(R.id.game_identity_save).check(matches(not(isEnabled())));
-      assertEquals("이전 학과", prefs.getString("guest.choice.department", null));
+      assertEquals("이전 학과", prefs.getString("account.007000690063006b00650072002d006100630063006f0075006e0074.choice.department", null));
       pair(s, CampusChoice.SOFTWARE_COLLEGE, CampusChoice.SOFTWARE_DEPARTMENT);
       tap(R.id.game_identity_save); waitSaved(s);
-      assertEquals(CampusChoice.SOFTWARE_DEPARTMENT, prefs.getString("guest.choice.department", null));
+      assertEquals(CampusChoice.SOFTWARE_DEPARTMENT, prefs.getString("account.007000690063006b00650072002d006100630063006f0075006e0074.choice.department", null));
     }
   }
   @Test public void accountSwitchClearsPickerDraftAndBlocksIncompleteSelection() {

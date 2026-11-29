@@ -19,7 +19,7 @@ import com.example.firststep.R;
 import com.example.firststep.RouteMapActivity;
 import com.example.firststep.game.composition.home.CampusHomeRoute;
 import com.example.firststep.game.ui.authored.AuthoredEpisodeActivity;
-import com.example.firststep.game.ui.guide.GuideActivity;
+import com.example.firststep.game.ui.tours.StudentTourActivity;
 import com.example.firststep.game.ui.home.CampusHomeActivity;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -51,23 +51,20 @@ public final class CampusHomeRouteTest {
 
   @Test
   public void homeButtonsReachExistingCampusSurfaces() {
-    Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-    try (ActivityScenario<CampusHomeActivity> scenario =
-        ActivityScenario.launch(CampusHomeRoute.intent(context))) {
-      verifyDestination(R.id.game_campus_home_map, RouteMapActivity.class);
-      verifyDestination(R.id.game_campus_home_facilities, FacilityDirectoryActivity.class);
-      verifyDestination(R.id.game_campus_home_guide, GuideActivity.class);
-    }
+    verifyDestination(R.id.game_campus_home_map, RouteMapActivity.class);
+    verifyDestination(R.id.game_campus_home_facilities, FacilityDirectoryActivity.class);
+    verifyDestination(R.id.game_campus_home_guide, StudentTourActivity.class);
   }
 
   private static void verifyDestination(int buttonId, Class<? extends Activity> destination) {
     Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     Instrumentation.ActivityMonitor monitor =
         instrumentation.addMonitor(destination.getName(), null, false);
-    try {
+    try (ActivityScenario<CampusHomeActivity> campus =
+        ActivityScenario.launch(CampusHomeRoute.intent(instrumentation.getTargetContext()))) {
       onView(withId(buttonId)).perform(scrollTo(), click());
       Activity opened = instrumentation.waitForMonitorWithTimeout(monitor, 5000);
-      assertNotNull("Campus destination did not open", opened);
+      assertNotNull(destination.getSimpleName() + " did not open", opened);
       instrumentation.runOnMainSync(opened::finish);
       instrumentation.waitForIdleSync();
     } finally {

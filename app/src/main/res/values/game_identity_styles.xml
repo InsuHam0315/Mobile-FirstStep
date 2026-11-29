@@ -1,5 +1,5 @@
 <resources>
-    <style name="GameIdentityGoogleButton" parent="Widget.MaterialComponents.Button.OutlinedButton">
+    <style name="GameIdentityProviderButton" parent="Widget.MaterialComponents.Button.OutlinedButton">
         <item name="android:fontFamily">@font/google_sans_medium_button</item>
         <item name="fontFamily">@font/google_sans_medium_button</item>
         <item name="android:gravity">center</item>
@@ -10,15 +10,25 @@
         <item name="android:paddingStart">12dp</item>
         <item name="android:paddingEnd">12dp</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">@color/game_identity_google_text</item>
         <item name="android:textSize">14sp</item>
-        <item name="backgroundTint">@color/game_identity_google_background</item>
         <item name="cornerRadius">28dp</item>
-        <item name="icon">@drawable/game_identity_google_g</item>
         <item name="iconGravity">textStart</item>
         <item name="iconPadding">10dp</item>
-        <item name="iconSize">0dp</item>
+        <item name="iconSize">20dp</item>
         <item name="iconTint">@null</item>
+    </style>
+
+    <style name="GameIdentityKakaoButton" parent="GameIdentityProviderButton">
+        <item name="android:textColor">#191919</item>
+        <item name="backgroundTint">#FEE500</item>
+        <item name="icon">@drawable/game_identity_kakao_symbol</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+
+    <style name="GameIdentityGoogleButton" parent="GameIdentityProviderButton">
+        <item name="android:textColor">@color/game_identity_google_text</item>
+        <item name="backgroundTint">@color/game_identity_google_background</item>
+        <item name="icon">@drawable/game_identity_google_g</item>
         <item name="strokeColor">#747775</item>
         <item name="strokeWidth">1dp</item>
     </style>

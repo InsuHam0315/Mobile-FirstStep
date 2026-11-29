@@ -35,12 +35,11 @@ import org.junit.runner.RunWith;
 public final class StudentToursSmokeTest {
   private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-  @Test public void guestHomeOpensChooserAndCloseReturnsHome() {
+  @Test public void signedInHomeOpensChooserAndCloseReturnsHome() {
     InstrumentationRegistry.getInstrumentation().runOnMainSync(
-        () -> H07VariantFactory.setTestFactory(DisabledIdentity::new));
+        () -> H07VariantFactory.setTestFactory(SignedInIdentity::new));
     try (ActivityScenario<IdentityActivity> home =
              ActivityScenario.launch(new Intent(context, IdentityActivity.class))) {
-      onView(withId(R.id.game_identity_welcome_guest)).perform(reveal(), click());
       onView(withId(R.id.student_tour_open)).perform(reveal(), click());
       awaitText("닫기");
       tap("닫기");
@@ -183,18 +182,18 @@ public final class StudentToursSmokeTest {
       }
     };
   }
-  private static final class DisabledIdentity implements IdentityRuntime {
+  private static final class SignedInIdentity implements IdentityRuntime {
     private final AuthPort auth = new AuthPort() {
-      public boolean isConfigured() { return false; }
-      public String currentUid() { return null; }
-      public Subscription observe(AuthObserver observer) { observer.onChanged(null); return () -> {}; }
+      public boolean isConfigured() { return true; }
+      public String currentUid() { return "route-test-account"; }
+      public Subscription observe(AuthObserver observer) { observer.onChanged("route-test-account"); return () -> {}; }
       public void signIn(boolean reselect, Completion callback) { throw new AssertionError("Unexpected sign-in"); }
       public void signOut(Completion callback) { throw new AssertionError("Unexpected sign-out"); }
     };
     public AuthPort auth() { return auth; }
     public ProfilePort profiles() {
       return new ProfilePort() {
-        public void load(String uid, ProfileCallback callback) { throw new AssertionError("Unexpected profile read"); }
+        public void load(String uid, ProfileCallback callback) { callback.onResult(null, ProfilePort.Source.SERVER, null); }
         public void save(String uid, Profile profile, AuthPort.Completion callback) {
           throw new AssertionError("Unexpected profile write");
         }

@@ -102,8 +102,7 @@ public final class IdentityEmulatorSmokeTest {
         });
     boolean[] welcome = {false};
     s.onActivity(a -> welcome[0] = a.findViewById(R.id.game_identity_welcome).isShown());
-    if (welcome[0]) tap(R.id.game_identity_welcome_guest);
-    tap(R.id.game_nav_my);
+    if (!welcome[0]) tap(R.id.game_nav_my);
     return s;
   }
 
@@ -135,7 +134,7 @@ public final class IdentityEmulatorSmokeTest {
             + runtime.loadFailure,
         value,
         state(s).getStage());
-    s.onActivity(a -> a.findViewById(R.id.game_nav_my).performClick());
+    s.onActivity(a -> { if (a.stateForTest().getUid() != null) a.findViewById(R.id.game_nav_my).performClick(); });
   }
 
   private static ViewAction reveal() {
@@ -219,8 +218,9 @@ public final class IdentityEmulatorSmokeTest {
     com.google.firebase.Timestamp created;
     try (ActivityScenario<IdentityActivity> s = launch()) {
       stage(s, SessionState.Stage.LOGGED_OUT);
-      tap(R.id.game_identity_login);
+      tap(R.id.game_identity_welcome_login);
       stage(s, SessionState.Stage.FORM);
+      tap(R.id.game_nav_my);
       fill(s);
       tap(R.id.game_identity_save);
       stage(s, SessionState.Stage.COMPLETE);
@@ -292,7 +292,9 @@ public final class IdentityEmulatorSmokeTest {
       try (ActivityScenario<IdentityActivity> s = launch()) {
         if (first) {
           stage(s, SessionState.Stage.LOGGED_OUT);
-          tap(R.id.game_identity_login);
+          tap(R.id.game_identity_welcome_login);
+          stage(s, SessionState.Stage.PENDING_FAILURE);
+          tap(R.id.game_nav_my);
           first = false;
         }
         stage(s, SessionState.Stage.PENDING_FAILURE);
@@ -373,8 +375,9 @@ public final class IdentityEmulatorSmokeTest {
   public void sdkConcurrentExistingProfileIsUpdatedAndPreservesCreationTime() throws Exception {
     Profile server = new Profile("기존 서버 예시", "000999", "다른 서버 예시 학과");
     try (ActivityScenario<IdentityActivity> s = launch()) {
-      tap(R.id.game_identity_login);
+      tap(R.id.game_identity_welcome_login);
       stage(s, SessionState.Stage.FORM);
+      tap(R.id.game_nav_my);
       fill(s);
       Map<String, Object> data = new HashMap<>();
       data.put("schemaVersion", 1);
@@ -406,8 +409,9 @@ public final class IdentityEmulatorSmokeTest {
   @Test
   public void sdkUnavailableTransportCannotCompleteAndRetryConfirmsServer() throws Exception {
     try (ActivityScenario<IdentityActivity> s = launch()) {
-      tap(R.id.game_identity_login);
+      tap(R.id.game_identity_welcome_login);
       stage(s, SessionState.Stage.FORM);
+      tap(R.id.game_nav_my);
       fill(s);
       assertEquals(runtime.uidA, state(s).getUid());
       assertFalse(
@@ -500,18 +504,19 @@ public final class IdentityEmulatorSmokeTest {
   public void heldSdkCompletionCannotResurrectLoggedOutAccount() throws Exception {
     try (ActivityScenario<IdentityActivity> s = launch()) {
       main(() -> runtime.delivery.hold = true);
-      tap(R.id.game_identity_login);
+      tap(R.id.game_identity_welcome_login);
       await(() -> runtime.sdk.getCurrentUser() != null && !runtime.delivery.pending.isEmpty());
       assertEquals(SessionState.Stage.AUTH_BUSY, state(s).getStage());
-      tap(R.id.game_identity_logout);
+      tap(R.id.game_identity_welcome_cancel);
       assertNull(runtime.sdk.getCurrentUser());
       assertEquals(SessionState.Stage.AUTH_BUSY, state(s).getStage());
       main(() -> runtime.delivery.release());
       stage(s, SessionState.Stage.LOGGED_OUT);
       assertNull(runtime.sdk.getCurrentUser());
       main(() -> runtime.source.useB = true);
-      tap(R.id.game_identity_login);
+      tap(R.id.game_identity_welcome_login);
       stage(s, SessionState.Stage.FORM);
+      tap(R.id.game_nav_my);
       assertEquals(runtime.uidB, state(s).getUid());
       assertTrue(state(s).getDraft().getName().isEmpty());
       capture(s, "logout-reselection-B-no-A-fixture");

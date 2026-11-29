@@ -270,12 +270,51 @@ public final class IdentityFakeSmokeTest {
       onView(withId(R.id.game_identity_name)).check(matches(withText("Returning")));
     }
   }
+  @Test public void kakaoSignInOpensHomeAndOwnerProfile() {
+    try (ActivityScenario<IdentityActivity> screen = launch()) {
+      tap(R.id.game_identity_welcome_kakao);
+      main(() -> { fake.uid = "kakao-test-owner"; fake.kakaoLogin.onResult(null); });
+      main(() -> fake.serverLatest(profile("Kakao Owner")));
+      onView(withId(R.id.game_main_dashboard)).check(matches(isDisplayed()));
+      my();
+      onView(withId(R.id.game_identity_name)).check(matches(withText("Kakao Owner")));
+      screen.onActivity(a -> assertEquals("kakao-test-owner", a.stateForTest().getUid()));
+    }
+  }
+
+  @Test public void kakaoCollisionExplainsOriginalLogin() {
+    try (ActivityScenario<IdentityActivity> screen = launch()) {
+      tap(R.id.game_identity_welcome_kakao);
+      main(() -> fake.kakaoLogin.onResult(Failure.ACCOUNT_COLLISION));
+      onView(withId(R.id.game_main_welcome_status)).check(matches(withText(
+          org.hamcrest.Matchers.containsString(screenResult(screen, R.string.game_identity_collision)))));
+      onView(withId(R.id.game_identity_welcome)).check(matches(isDisplayed()));
+    }
+  }
+
+  private static String screenResult(ActivityScenario<IdentityActivity> screen, int id) {
+    String[] result = {""}; screen.onActivity(a -> result[0] = a.getString(id)); return result[0];
+  }
+
+  @Test public void kakaoCancelRecreateAndReturnIntentStaySignedOut() {
+    try (ActivityScenario<IdentityActivity> screen = launch()) {
+      tap(R.id.game_identity_welcome_kakao);
+      main(() -> fake.kakaoLogin.onResult(Failure.CANCELED));
+      onView(withId(R.id.game_identity_welcome)).check(matches(isDisplayed()));
+      screen.recreate();
+      onView(withId(R.id.game_identity_welcome)).check(matches(isDisplayed()));
+      screen.onActivity(a -> a.startActivity(IdentityActivity.tabIntent(a, true)));
+      onView(withId(R.id.game_identity_welcome)).check(matches(isDisplayed()));
+      onView(withId(R.id.game_main_dashboard)).check(matches(org.hamcrest.Matchers.not(isDisplayed())));
+    }
+  }
+
   @Test public void canceledLoginAndFailedSaveCanRetry() {
     try (ActivityScenario<IdentityActivity> screen = launch()) {
       tap(R.id.game_identity_welcome_login); main(() -> fake.login.onResult(Failure.CANCELED));
       screen.onActivity(a -> assertEquals(Failure.CANCELED, a.stateForTest().getFailure()));
-      tap(R.id.game_identity_welcome_guest); onView(withId(R.id.game_main_dashboard)).check(matches(isDisplayed()));
-      tap(R.id.game_main_google); main(() -> fake.loginAs("fake-A")); my();
+      onView(withId(R.id.game_identity_welcome)).check(matches(isDisplayed()));
+      tap(R.id.game_identity_welcome_login); main(() -> fake.loginAs("fake-A")); my();
       main(() -> fake.serverLatest(null)); waitEnabled(screen, R.id.game_identity_name); form(screen);
       tap(R.id.game_identity_save); waitLocalSaved(screen); main(() -> fake.saves.get(0).onResult(Failure.PERMISSION_DENIED));
       onView(withId(R.id.game_identity_student)).check(matches(withText("00123")));
@@ -295,7 +334,9 @@ public final class IdentityFakeSmokeTest {
       tap(R.id.game_identity_logout);
       main(() -> { fake.uid = null; fake.logout.onResult(null); late.onResult(profile("Old"), ProfilePort.Source.SERVER, null); });
       screen.onActivity(a -> assertNull(a.stateForTest().getDraft()));
-      tap(R.id.game_nav_home); onView(withId(R.id.game_main_dashboard)).check(matches(isDisplayed()));
+      onView(withId(R.id.game_identity_welcome)).check(matches(isDisplayed()));
+      screen.recreate();
+      onView(withId(R.id.game_identity_welcome)).check(matches(isDisplayed()));
     }
   }
   @Test public void draftSurvivesRecreationAndClearsOnSwitch() {
@@ -327,20 +368,23 @@ public final class IdentityFakeSmokeTest {
       screen.onActivity(a -> { assertEquals("fake-B", a.stateForTest().getUid()); assertEquals("B", a.stateForTest().getDraft().getName()); });
     }
   }
-  @Test public void guestChoiceRoutesToGuideAndTabsReturn() {
+  @Test public void accountChoiceRoutesToGuideAndTabsReturn() {
     try (ActivityScenario<IdentityActivity> screen = launch()) {
-      tap(R.id.game_identity_welcome_guest); my(); waitEnabled(screen, R.id.game_identity_name);
-      fill(R.id.game_identity_name, "Guest"); fill(R.id.game_identity_student, "00001");
+      tap(R.id.game_identity_welcome_login); main(() -> fake.loginAs("route-account"));
+      main(() -> fake.serverLatest(null)); my(); waitEnabled(screen, R.id.game_identity_name);
+      fill(R.id.game_identity_name, "Account"); fill(R.id.game_identity_student, "00001");
       waitEnabled(screen, R.id.game_identity_college);
       choose(R.id.game_identity_college, "사회과학대학");
       waitEnabled(screen, R.id.game_identity_department);
       choose(R.id.game_identity_department, "경영학과");
       tap(R.id.game_identity_save); waitLocalSaved(screen);
+      main(() -> { int last = fake.saves.size() - 1; fake.saves.get(last).onResult(null); fake.serverLatest(fake.savedProfiles.get(last)); });
       tap(R.id.game_nav_home); onView(withId(R.id.game_main_open_guide)).check(matches(notEnabled()));
-      my(); choose(R.id.game_identity_college, CampusChoice.SOFTWARE_COLLEGE);
+      my(); tap(R.id.game_identity_begin_edit); choose(R.id.game_identity_college, CampusChoice.SOFTWARE_COLLEGE);
       waitEnabled(screen, R.id.game_identity_department);
       choose(R.id.game_identity_department, CampusChoice.SOFTWARE_DEPARTMENT);
       tap(R.id.game_identity_save); waitLocalSaved(screen);
+      main(() -> { int last = fake.saves.size() - 1; fake.saves.get(last).onResult(null); fake.serverLatest(fake.savedProfiles.get(last)); });
       screen.recreate(); tap(R.id.game_nav_home); waitEnabled(screen, R.id.game_main_open_guide);
       Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
       Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(GuideActivity.class.getName(), null, false);

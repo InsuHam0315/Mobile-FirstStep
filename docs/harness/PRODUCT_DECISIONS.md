@@ -59,3 +59,7 @@ Select H10/campus-content as the one active implementation slice: official-sourc
 The story/character treatment, building-specific sensor mission rationale, surveyed arrival point/radius and later destinations are still unresolved for real gameplay. H10 does not choose those, expand to other departments, start RAG/photos/ARCore/reskin or imply enrollment verification. When H10 closes, reassess H07 configuration and remaining genuinely dependent choices rather than automatically opening the optional backlog.
 
 The user explicitly requested questions before implementation when product intent is ambiguous or a decision is genuinely required. Consult source documents and recorded decisions first; do not repeatedly ask about confirmed rules. Routine technical implementation, fixes and evidence-based verification remain autonomous. Keep future questions scoped to the next dependent module while progressing independent authorized work.
+
+## Google and Kakao entry (2026-11-29)
+
+The launcher now requires a choice of Google or Kakao. The user requested removal of the guest entry button. Existing student profiles and history remain scoped to their Firebase UID. This authorizes the Kakao implementation on its own branch. Enabling Identity Platform and configuring the Kakao application's OAuth credentials are separate operator steps.

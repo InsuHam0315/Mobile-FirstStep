@@ -40,6 +40,7 @@ import com.example.firststep.game.presentation.home.account.AccountHomeState;
 import com.example.firststep.game.ui.guide.GuideActivity;
 import com.example.firststep.game.ui.guide.NarrationActivity;
 import com.example.firststep.game.ui.home.CampusHomeActivity;
+import com.example.firststep.game.ui.tours.StudentTourActivity;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import java.io.File;
 import java.io.FileInputStream;
@@ -63,18 +64,24 @@ public final class KoreanGuideRouteTest {
   private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
   private final Context context = instrumentation.getTargetContext();
 
-  @Test public void guestPracticeRecreationAndReturnKeepSoftwareStateSeparate() throws Exception {
+  private void openSoftwareGuideFromCampus() throws Exception {
+    tap(R.id.game_campus_home_guide);
+    awaitActivity(StudentTourActivity.class, activity -> activity.findViewById(R.id.game_student_tour_content)
+        .findViewWithTag("student_tour_department_software") != null);
+    onView(withTagValue(is("student_tour_department_software"))).perform(reveal(), click());
+    onView(withText(R.string.student_tour_existing_software)).perform(reveal(), click());
+  }
+
+  @Test public void signedInPracticeRecreationAndReturnKeepSoftwareStateSeparate() throws Exception {
     Map<String, String> before = databaseHashes();
-    onMain(() -> { H07VariantFactory.setTestFactory(DisabledIdentity::new); return null; });
+    onMain(() -> { H07VariantFactory.setTestFactory(SignedInIdentity::new); return null; });
     try (ActivityScenario<IdentityActivity> identity =
              ActivityScenario.launch(new Intent(context, IdentityActivity.class));
          AutoCloseable children = trackGuideChildren()) {
-      awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_identity_welcome).isShown());
-      tap(R.id.game_identity_welcome_guest);
       awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_main_dashboard).isShown());
       tap(R.id.game_identity_open_campus);
       awaitActivity(CampusHomeActivity.class, a -> a.findViewById(R.id.game_campus_home_guide).isEnabled());
-      tap(R.id.game_campus_home_guide);
+      openSoftwareGuideFromCampus();
       guide(GuideDecoder.DATASET_ID, "GUIDE");
       tap(R.id.game_guide_primary);
       guide(GuideDecoder.DATASET_ID, "PRACTICE");
@@ -142,6 +149,7 @@ public final class KoreanGuideRouteTest {
       tap(R.id.game_guide_quiz_back);
       guide(GuideDecoder.DATASET_ID, "GUIDE");
       tap(R.id.game_guide_close);
+      onView(withText(R.string.student_tour_close)).perform(reveal(), click());
       awaitActivity(CampusHomeActivity.class, a -> a.findViewById(R.id.game_campus_home_guide).isShown());
       androidx.test.espresso.Espresso.pressBack();
       awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_main_dashboard).isShown());
@@ -160,7 +168,7 @@ public final class KoreanGuideRouteTest {
              ActivityScenario.launch(CampusHomeRoute.intent(context));
          AutoCloseable children = trackGuideChildren()) {
       awaitActivity(CampusHomeActivity.class, a -> a.findViewById(R.id.game_campus_home_guide).isEnabled());
-      tap(R.id.game_campus_home_guide);
+      openSoftwareGuideFromCampus();
       guide(GuideDecoder.DATASET_ID, "GUIDE");
       tap(R.id.game_guide_department_switch);
       GuideActivity korean = guide(GuideDecoder.KOREAN_DATASET_ID, "GUIDE");
@@ -168,23 +176,22 @@ public final class KoreanGuideRouteTest {
       tap(R.id.game_guide_close);
       guide(GuideDecoder.DATASET_ID, "GUIDE");
       tap(R.id.game_guide_close);
+      onView(withText(R.string.student_tour_close)).perform(reveal(), click());
       awaitActivity(CampusHomeActivity.class, a -> true);
     }
     assertEquals(before, databaseHashes());
   }
 
-  @Test public void guestKoreanHeroNarrationBackSkipAndFinishStayInKoreanPractice() throws Exception {
+  @Test public void signedInKoreanHeroNarrationBackSkipAndFinishStayInKoreanPractice() throws Exception {
     Map<String, String> before = databaseHashes();
-    onMain(() -> { H07VariantFactory.setTestFactory(DisabledIdentity::new); return null; });
+    onMain(() -> { H07VariantFactory.setTestFactory(SignedInIdentity::new); return null; });
     try (ActivityScenario<IdentityActivity> identity =
              ActivityScenario.launch(new Intent(context, IdentityActivity.class));
          AutoCloseable children = trackGuideChildren()) {
-      awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_identity_welcome).isShown());
-      tap(R.id.game_identity_welcome_guest);
       awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_main_dashboard).isShown());
       tap(R.id.game_identity_open_campus);
       awaitActivity(CampusHomeActivity.class, a -> a.findViewById(R.id.game_campus_home_guide).isEnabled());
-      tap(R.id.game_campus_home_guide);
+      openSoftwareGuideFromCampus();
       guide(GuideDecoder.DATASET_ID, "GUIDE");
       tap(R.id.game_guide_department_switch);
       guide(GuideDecoder.KOREAN_DATASET_ID, "GUIDE");
@@ -235,6 +242,7 @@ public final class KoreanGuideRouteTest {
       tap(R.id.game_guide_department_switch);
       guide(GuideDecoder.DATASET_ID, "GUIDE");
       tap(R.id.game_guide_close);
+      onView(withText(R.string.student_tour_close)).perform(reveal(), click());
       awaitActivity(CampusHomeActivity.class, a -> a.findViewById(R.id.game_campus_home_guide).isShown());
       androidx.test.espresso.Espresso.pressBack();
       awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_main_dashboard).isShown());
@@ -362,7 +370,7 @@ public final class KoreanGuideRouteTest {
     Set<Activity> guides = new LinkedHashSet<>();
     ActivityLifecycleCallback observer = (activity, stage) -> {
       if (!(activity instanceof GuideActivity) && !(activity instanceof NarrationActivity)
-          && !(activity instanceof CampusHomeActivity)) return;
+          && !(activity instanceof CampusHomeActivity) && !(activity instanceof StudentTourActivity)) return;
       if (stage == Stage.PRE_ON_CREATE) guides.add(activity);
       if (stage == Stage.DESTROYED) guides.remove(activity);
     };
@@ -405,18 +413,18 @@ public final class KoreanGuideRouteTest {
     return hashes;
   }
 
-  private static final class DisabledIdentity implements IdentityRuntime {
+  private static final class SignedInIdentity implements IdentityRuntime {
     private final AuthPort auth = new AuthPort() {
-      public boolean isConfigured() { return false; }
-      public String currentUid() { return null; }
-      public Subscription observe(AuthObserver observer) { observer.onChanged(null); return () -> {}; }
+      public boolean isConfigured() { return true; }
+      public String currentUid() { return "route-test-account"; }
+      public Subscription observe(AuthObserver observer) { observer.onChanged("route-test-account"); return () -> {}; }
       public void signIn(boolean reselect, Completion callback) { throw new AssertionError("Unexpected sign-in"); }
       public void signOut(Completion callback) { throw new AssertionError("Unexpected sign-out"); }
     };
     public AuthPort auth() { return auth; }
     public ProfilePort profiles() {
       return new ProfilePort() {
-        public void load(String uid, ProfileCallback callback) { throw new AssertionError("Unexpected profile read"); }
+        public void load(String uid, ProfileCallback callback) { callback.onResult(null, ProfilePort.Source.SERVER, null); }
         public void save(String uid, Profile profile, AuthPort.Completion callback) {
           throw new AssertionError("Unexpected profile write");
         }

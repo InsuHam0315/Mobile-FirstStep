@@ -22,5 +22,18 @@ public interface AuthPort {
 
   void signIn(boolean reselect, Completion callback);
 
+  default boolean isKakaoConfigured() {
+    return false;
+  }
+
+  default void signInKakao(Completion callback) {
+    callback.onResult(Failure.UNAVAILABLE);
+  }
+
+  /** Observes an existing redirect without starting a new browser flow. */
+  default boolean resumeKakaoSignIn(Completion callback) {
+    return false;
+  }
+
   void signOut(Completion callback);
 }

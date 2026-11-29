@@ -132,13 +132,12 @@ public final class IdentityActivity extends AppCompatActivity {
       view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
       return insets;
     });
-    findViewById(R.id.game_identity_welcome_guest).setOnClickListener(v -> {
-      entered = true; tab = HOME; render(model.controller.state());
-    });
+    findViewById(R.id.game_identity_welcome_kakao).setOnClickListener(v -> signInKakao());
     for (int id : new int[] {R.id.game_identity_welcome_login, R.id.game_identity_login, R.id.game_main_google})
       findViewById(id).setOnClickListener(v -> signIn(false));
     findViewById(R.id.game_identity_reselect).setOnClickListener(v -> signIn(true));
     findViewById(R.id.game_identity_logout).setOnClickListener(v -> model.controller.logout());
+    findViewById(R.id.game_identity_welcome_cancel).setOnClickListener(v -> model.controller.logout());
     findViewById(R.id.game_identity_retry).setOnClickListener(v -> model.controller.retry());
     findViewById(R.id.game_identity_begin_edit).setOnClickListener(v -> model.controller.beginEdit());
     findViewById(R.id.game_identity_save).setOnClickListener(v -> save());
@@ -232,6 +231,12 @@ public final class IdentityActivity extends AppCompatActivity {
     model.controller.signIn(reselect);
   }
 
+  private void signInKakao() {
+    if (!resumed || model.controller.state().getStage() == SessionState.Stage.AUTH_BUSY) return;
+    signInRequested = true;
+    model.controller.signInKakao();
+  }
+
   private Profile inputProfile() {
     Profile current = currentProfile();
     return new Profile(name.getText().toString(), student.getText().toString(), current.getDepartment());
@@ -317,6 +322,7 @@ public final class IdentityActivity extends AppCompatActivity {
     if (s.getUid() != null && (signInRequested || !entered)) {
       entered = true; tab = HOME; signInRequested = false;
     } else if (s.getFailure() != null) signInRequested = false;
+    if (s.getUid() == null) { entered = false; tab = HOME; }
     model.selectOwner(s.getUid());
     String owner = s.getUid() == null ? "guest" : "account:" + s.getUid();
     boolean ownerChanged = !Objects.equals(owner, displayedOwner);
@@ -350,15 +356,18 @@ public final class IdentityActivity extends AppCompatActivity {
     visible(R.id.game_identity_retry, s.getStage() == SessionState.Stage.PENDING_FAILURE);
     visible(R.id.game_identity_reselect, s.getUid() != null && s.getStage() != SessionState.Stage.SAVING);
     visible(R.id.game_identity_logout, s.getUid() != null || s.getStage() == SessionState.Stage.AUTH_BUSY);
+    visible(R.id.game_identity_welcome_cancel, s.getStage() == SessionState.Stage.AUTH_BUSY);
     boolean configured = s.getStage() != SessionState.Stage.UNCONFIGURED;
     boolean signable = guest && configured;
+    findViewById(R.id.game_identity_welcome_kakao).setEnabled(guest && model.controller.isKakaoConfigured());
     for (int id : new int[] {R.id.game_identity_welcome_login, R.id.game_identity_login, R.id.game_main_google}) {
       findViewById(id).setEnabled(signable);
       if (id != R.id.game_identity_welcome_login) visible(id, s.getUid() == null);
     }
     ((TextView) findViewById(R.id.game_identity_status)).setText(status(s));
     ((TextView) findViewById(R.id.game_main_welcome_status)).setText(
-        s.getStage() == SessionState.Stage.LOGGED_OUT && s.getFailure() == null ? "" : status(s));
+        s.getStage() == SessionState.Stage.LOGGED_OUT && s.getFailure() == null
+            ? (model.controller.isKakaoConfigured() ? "" : getString(R.string.game_main_kakao_unavailable)) : status(s));
     ((TextView) findViewById(R.id.game_main_profile_scope)).setText(guest
         ? R.string.game_main_guest_note : R.string.game_main_account_note);
     int localStatus = model.localBusy ? R.string.game_main_local_saving
@@ -454,8 +463,13 @@ public final class IdentityActivity extends AppCompatActivity {
     }
     String text = getString(id);
     if (s.isCached()) text += "\n" + getString(R.string.game_identity_cached);
-    if (s.getFailure() != null) text += "\n" + getString(s.getFailure() == Failure.CANCELED
-        ? R.string.game_identity_canceled : R.string.game_identity_failed);
+    if (s.getFailure() != null) {
+      int failure = s.getFailure() == Failure.CANCELED ? R.string.game_identity_canceled
+          : s.getFailure() == Failure.ACCOUNT_COLLISION ? R.string.game_identity_collision
+          : s.getFailure() == Failure.PROVIDER_UNAVAILABLE ? R.string.game_identity_provider_unavailable
+          : R.string.game_identity_failed;
+      text += "\n" + getString(failure);
+    }
     return text;
   }
 

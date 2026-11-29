@@ -1,8 +1,10 @@
 <resources>
     <string name="game_main_brand">국립군산대학교</string>
     <string name="game_main_heading">캠퍼스 탐방\n첫발자국</string>
-    <string name="game_main_start">탐방 시작하기</string>
-    <string name="game_main_optional">로그인 없이도 캠퍼스를 둘러볼 수 있어요.</string>
+    <string name="game_main_cancel_login">로그인 취소</string>
+    <string name="game_main_kakao">카카오 로그인</string>
+    <string name="game_main_kakao_unavailable">카카오 로그인을 사용할 수 없어요. Google 로그인을 이용해 주세요.</string>
+    <string name="game_main_optional">로그인 후 캠퍼스를 둘러볼 수 있어요.</string>
     <string name="game_main_home">홈</string>
     <string name="game_main_map">지도</string>
     <string name="game_main_my">마이페이지</string>
@@ -24,7 +26,7 @@
     <string name="game_main_local_saved">이 기기에 선택을 저장했어요.</string>
     <string name="game_main_local_failed">이 기기에 저장하지 못했어요. 다시 시도해 주세요.</string>
     <string name="game_main_profile_help">이름·학번·학과를 입력한 뒤 계정 프로필을 저장할 수 있어요.</string>
-    <string name="game_main_unconfigured">지금은 Google 로그인을 사용할 수 없어요. 로그인 없이 시작할 수 있어요.</string>
+    <string name="game_main_unconfigured">지금은 로그인을 사용할 수 없어요. 잠시 후 다시 시도해 주세요.</string>
     <string name="student_tour_selected">%1$s 체험 시작</string>
     <string name="student_tour_browse_all">전공 탐방 둘러보기</string>
     <string name="student_tour_history_heading">내 체험 기록</string>

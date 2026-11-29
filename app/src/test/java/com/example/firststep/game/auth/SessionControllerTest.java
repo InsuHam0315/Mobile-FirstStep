@@ -13,7 +13,9 @@ public class SessionControllerTest {
     AuthObserver observer;
     Completion login, logout;
     int loginCount;
-    boolean emitOnObserve;
+    boolean emitOnObserve, kakaoConfigured, pendingKakao;
+    Completion kakao;
+    int kakaoCount;
 
     public boolean isConfigured() {
       return configured;
@@ -34,6 +36,21 @@ public class SessionControllerTest {
     public void signIn(boolean reselect, Completion callback) {
       login = callback;
       loginCount++;
+    }
+
+    public boolean isKakaoConfigured() {
+      return kakaoConfigured;
+    }
+
+    public void signInKakao(Completion callback) {
+      kakao = callback;
+      kakaoCount++;
+    }
+
+    public boolean resumeKakaoSignIn(Completion callback) {
+      if (!pendingKakao) return false;
+      kakao = callback;
+      return true;
     }
 
     public void signOut(Completion callback) {
@@ -671,5 +688,88 @@ public class SessionControllerTest {
     assertEquals("B", owners.get(events));
     p.server(1, profile("A after B confirmation"));
     assertEquals(events + 1, owners.size());
+  }
+  @Test
+  public void kakaoUsesExistingProfileGateAndBlocksConcurrentSignIn() {
+    Auth a = new Auth();
+    a.kakaoConfigured = true;
+    Store p = new Store();
+    List<String> owners = new ArrayList<>();
+    SessionController c = new SessionController(a, p, owners::add);
+    c.resume();
+    assertTrue(c.isKakaoConfigured());
+    c.signInKakao();
+    c.signInKakao();
+    c.signIn(false);
+    assertEquals(1, a.kakaoCount);
+    assertEquals(0, a.loginCount);
+    assertEquals(SessionState.Stage.AUTH_BUSY, c.state().getStage());
+    a.uid = "kakao-uid";
+    a.kakao.onResult(null);
+    assertEquals(SessionState.Stage.PROFILE_LOADING, c.state().getStage());
+    assertFalse(owners.contains(a.uid));
+    p.server(0, null);
+    assertEquals(SessionState.Stage.FORM, c.state().getStage());
+    c.signInKakao();
+    assertEquals(1, a.kakaoCount);
+    c.edit("Name", "001", "Department");
+    c.save();
+    p.saves.get(0).onResult(null);
+    p.server(1, new Profile("Name", "001", "Department"));
+    assertEquals(SessionState.Stage.COMPLETE, c.state().getStage());
+    assertEquals(a.uid, owners.get(owners.size() - 1));
+  }
+
+  @Test
+  public void newControllerRecoversPendingKakaoRedirectWithoutRelaunch() {
+    Auth a = new Auth();
+    a.kakaoConfigured = true;
+    a.pendingKakao = true;
+    Store p = new Store();
+    SessionController c = new SessionController(a, p);
+    c.resume();
+    assertEquals(SessionState.Stage.AUTH_BUSY, c.state().getStage());
+    c.pause();
+    a.kakao.onResult(Failure.CANCELED);
+    a.pendingKakao = false;
+    c.resume();
+    assertEquals(SessionState.Stage.LOGGED_OUT, c.state().getStage());
+    assertEquals(Failure.CANCELED, c.state().getFailure());
+    assertEquals(0, a.kakaoCount);
+    assertTrue(p.loads.isEmpty());
+    c.signIn(false);
+    assertEquals(1, a.loginCount);
+  }
+
+  @Test
+  public void restoredKakaoSuccessAfterObserverDeliveryLoadsProfileOnce() {
+    Auth a = new Auth();
+    a.kakaoConfigured = true;
+    a.pendingKakao = true;
+    Store p = new Store();
+    SessionController c = new SessionController(a, p);
+    c.resume();
+    a.change("kakao-returning");
+    a.kakao.onResult(null);
+    assertEquals(1, p.loads.size());
+    p.server(0, profile("Returning"));
+    assertEquals(SessionState.Stage.COMPLETE, c.state().getStage());
+    assertEquals("kakao-returning", c.state().getUid());
+  }
+
+  @Test
+  public void lateKakaoResultAfterLogoutDoesNotExposeProfile() {
+    Auth a = new Auth();
+    a.kakaoConfigured = true;
+    Store p = new Store();
+    SessionController c = new SessionController(a, p);
+    c.resume();
+    c.signInKakao();
+    c.logout();
+    a.kakao.onResult(Failure.CANCELED);
+    a.logout.onResult(null);
+    assertEquals(SessionState.Stage.LOGGED_OUT, c.state().getStage());
+    assertNull(c.state().getFailure());
+    assertTrue(p.loads.isEmpty());
   }
 }

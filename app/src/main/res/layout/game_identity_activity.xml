@@ -21,11 +21,15 @@
                         android:accessibilityHeading="true" android:layout_marginBottom="28dp" />
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="vertical">
-                        <Button android:id="@+id/game_identity_welcome_guest" style="@style/GameCampusGlassPrimary"
-                            android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/game_main_start" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/game_identity_welcome_kakao" style="@style/GameIdentityKakaoButton"
+                            android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/game_main_kakao" />
                         <com.google.android.material.button.MaterialButton android:id="@+id/game_identity_welcome_login"
                             style="@style/GameIdentityGoogleButton" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" android:text="@string/game_identity_login" />
+                            android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                            android:text="@string/game_identity_login" />
+                        <Button android:id="@+id/game_identity_welcome_cancel" style="@style/GameCampusGlassPrimary"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:text="@string/game_main_cancel_login" android:visibility="gone" />
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:text="@string/game_main_optional" style="@style/GameCampusGlassText"
                             android:textSize="14sp" android:layout_marginTop="8dp" />

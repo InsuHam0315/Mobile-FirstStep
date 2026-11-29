@@ -45,7 +45,8 @@ test('actual local Auth emulator identity reaches Firestore owner rules (not Goo
 
 test('supplementary characters respect UTF16 field bounds',async()=>{for(const [field,limit] of [['name',80],['studentNumber',40],['department',120]]){for(const count of [limit/2,limit/2+1]){const uid='utf16-'+field+'-'+count,ref=doc(db(uid),'users',uid);const write=setDoc(ref,profile(uid,{[field]:'😀'.repeat(count)}));if(count*2<=limit)await assertSucceeds(write);else await assertFails(write);}}});
 
-const student = uid => env.authenticatedContext(uid, {firebase: {sign_in_provider:'google.com'}}).firestore();
+const student = (uid, provider = 'google.com') =>
+  env.authenticatedContext(uid, {firebase: {sign_in_provider:provider}}).firestore();
 const history = uid => `users/${uid}/studentLearningHistory`;
 const course = (extra = {}) => ({
   schemaVersion:1, tourId:'software', contentVersion:'student_tours_v1',
@@ -53,7 +54,7 @@ const course = (extra = {}) => ({
 });
 const software = 'software_student_tours_v1';
 
-test('history requires Google and a complete owner profile for creation and restore', async () => {
+test('Google history requires a complete owner profile for creation and restore', async () => {
   const uid = 'history-student';
   const account = student(uid);
   const ref = doc(account, history(uid), software);
@@ -102,4 +103,21 @@ test('history allowlist, exact schema, immutability and concurrent idempotence',
   for (const tourId of ['korean','child_studies','marine_bio_resources','civil_engineering','nursing','graduate_education'])
     await assertSucceeds(setDoc(doc(a, history(uid), `${tourId}_student_tours_v1`), course({tourId})));
   assert.equal((await getDocs(collection(b, history(uid)))).size, 7);
+});
+
+test('Kakao history is isolated by UID and requires the exact configured provider', async () => {
+  const uid = 'kakao-student';
+  const account = student(uid, 'oidc.kakao');
+  const ref = doc(account, history(uid), software);
+  await assertFails(setDoc(ref, course()));
+  await assertSucceeds(setDoc(doc(account, 'users', uid), profile(uid)));
+  await assertSucceeds(setDoc(ref, course()));
+  assert.deepEqual((await assertSucceeds(getDoc(ref))).data(), course());
+  await assertFails(updateDoc(ref, {score: 3}));
+  for (const other of [student('google-student'), student('other-kakao', 'oidc.kakao'),
+      student(uid, 'oidc.other'), student(uid, 'anonymous')]) {
+    await assertFails(getDocs(collection(other, history(uid))));
+    await assertFails(getDoc(doc(other, history(uid), software)));
+    await assertFails(setDoc(doc(other, history(uid), software), course()));
+  }
 });

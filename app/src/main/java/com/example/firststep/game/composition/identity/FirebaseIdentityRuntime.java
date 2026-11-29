@@ -34,26 +34,30 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
     return instance;
   }
 
-  private final AuthPort auth;
+  private final FirebaseAuthPort auth;
   private final ProfilePort profiles;
   private final GoogleCredentialSource credentials;
   private final AccountProgressSession progressSession;
   private final AccountProgressAccess progress;
   private final StudentLearningHistory history;
 
-  private FirebaseIdentityRuntime(Context c) {
-    FirebaseOptions options =
-        new FirebaseOptions.Builder()
-            .setApplicationId(BuildConfig.H07_APP_ID)
-            .setApiKey(BuildConfig.H07_API_KEY)
-            .setProjectId(BuildConfig.H07_PROJECT_ID)
-            .build();
-    FirebaseApp app;
+  static synchronized FirebaseApp initializeNamedApp(Context context) {
+    if (!BuildConfig.H07_CONFIGURED) return null;
     try {
-      app = FirebaseApp.getInstance("FirstStepIdentity");
+      return FirebaseApp.getInstance("FirstStepIdentity");
     } catch (IllegalStateException absent) {
-      app = FirebaseApp.initializeApp(c.getApplicationContext(), options, "FirstStepIdentity");
+      FirebaseOptions options =
+          new FirebaseOptions.Builder()
+              .setApplicationId(BuildConfig.H07_APP_ID)
+              .setApiKey(BuildConfig.H07_API_KEY)
+              .setProjectId(BuildConfig.H07_PROJECT_ID)
+              .build();
+      return FirebaseApp.initializeApp(context.getApplicationContext(), options, "FirstStepIdentity");
     }
+  }
+
+  private FirebaseIdentityRuntime(Context c) {
+    FirebaseApp app = initializeNamedApp(c);
     FirebaseAuth firebaseAuth = FirebaseAuth.getInstance(app);
     FirebaseFirestore db = FirebaseFirestore.getInstance(app);
     db.setFirestoreSettings(
@@ -61,7 +65,7 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
             .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build())
             .build());
     credentials = new GoogleCredentialSource(c, BuildConfig.H07_WEB_CLIENT_ID);
-    auth = new FirebaseAuthPort(firebaseAuth, credentials);
+    auth = new FirebaseAuthPort(firebaseAuth, credentials, true);
     profiles = new FirestoreProfilePort(db, firebaseAuth);
     progressSession =
         new AccountProgressSession(
@@ -69,7 +73,7 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
             auth,
             () -> {
               FirebaseUser user = firebaseAuth.getCurrentUser();
-              return user == null || user.isAnonymous() ? null : user.getUid();
+              return SupportedIdentityProviders.isSupported(user) ? user.getUid() : null;
             });
     DatasetRegistry registry = DatasetRegistry.production();
     Executor worker = Executors.newSingleThreadExecutor();
@@ -116,10 +120,12 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
 
   public void attach(Activity a) {
     credentials.attach(a);
+    auth.attach(a);
   }
 
   public void detach(Activity a) {
     credentials.detach(a);
+    auth.detach(a);
   }
 
   public void close() {} // The process graph outlives its Activity clients.
