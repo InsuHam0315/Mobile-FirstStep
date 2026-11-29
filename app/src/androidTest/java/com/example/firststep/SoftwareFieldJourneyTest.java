@@ -2,6 +2,9 @@ package com.example.firststep;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
+import static androidx.test.espresso.action.ViewActions.replaceText;
+import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
@@ -40,7 +43,7 @@ import org.junit.runner.RunWith;
 public final class SoftwareFieldJourneyTest {
   private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
 
-  @Test public void softwareVisitFromDepartmentChecksArrivalAndFindsKangrinBeforeQuiz() {
+  @Test public void softwareVisitFromDepartmentFindsKangrinThenTheOffice() {
     Context context = instrumentation.getTargetContext();
     try (ActivityScenario<StudentTourActivity> overview =
              ActivityScenario.launch(StudentTourActivity.intent(context, "소프트웨어학과"))) {
@@ -68,18 +71,12 @@ public final class SoftwareFieldJourneyTest {
       onView(withId(R.id.field_discovery_kangrin)).perform(reveal(), click());
       waitForView(StudentTourActivity.class, R.id.game_student_tour_title,
           context.getString(R.string.student_tour_field_intro_title));
-      onView(withText(R.string.student_tour_open_quiz)).perform(reveal(), click());
-      answer("프로젝트 중심 교육", R.string.student_tour_next);
-      answer("창의형·융합형·실무형", R.string.student_tour_next);
-      answer("소프트웨어 응용과 융합", R.string.student_tour_quiz_submit);
-      onView(withText("정답 3 / 3")).perform(reveal()).check(matches(isDisplayed()));
-      onView(withText(R.string.student_tour_field_finish)).perform(reveal(), click());
+      onView(withText(R.string.student_tour_open_quiz)).check(doesNotExist());
+      onView(withText("사무실 찾기")).perform(reveal(), click());
+      onView(withId(R.id.software_office_answer)).perform(reveal(), replaceText("151-104"), closeSoftKeyboard());
+      onView(withId(R.id.software_office_submit)).perform(reveal(), click());
+      onView(withText("소프트웨어학과 사무실 방문 확인")).perform(reveal()).check(matches(isDisplayed()));
     }
-  }
-
-  private void answer(String answer, int next) {
-    onView(withText(answer)).perform(reveal(), click());
-    onView(withText(next)).perform(reveal(), click());
   }
 
   /** Centre the real control within the padded viewport before the Espresso tap. */

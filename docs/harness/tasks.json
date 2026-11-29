@@ -1,6 +1,13 @@
 {
   "schemaVersion": 1,
   "softwareFieldTour": {
+    "officeMission": {
+      "applicationCommit": "4e7d20d6bb8e41049248f317646e2d1b3323e7a3",
+      "debugApkSha256": "BF8DA4E4660FDEDAFD10A36886CA8F463B3A70EB2D78E8AC857D24CE8CE874F8",
+      "scope": "After the software field introduction, students inspect the first-floor office sign and enter the room. My Page records the first visit per account on this device and can reopen the building map.",
+      "checks": "260 JVM tests passed with no skips or failures; configured APK and test APK built, lint 0 errors and 217 warnings. Eight route, storage migration, and neighboring feature checks passed. A separate signed-in office → history → map → Back test passed with local Firebase emulators. Both the signed-in flow and room input restoration passed in landscape. The first signed-in UI run exposed a test scroll failure; the final run centered the actual controls inside their scroll view before tapping.",
+      "preview": "Pixel_10_Pro opened at the empty office mission after a synthetic entrance fix and camera discovery. Live GPS and the indoor walk still require A51 verification."
+    },
     "directionalDiscovery": {
       "applicationCommit": "033b00cdcf9eefaa8a814b0b06b9c354285470e9",
       "debugApkSha256": "6CC7FC6B45D3DDC2100E3230853E55F7EE8D05886051A2FED7E8617A4213C76F",

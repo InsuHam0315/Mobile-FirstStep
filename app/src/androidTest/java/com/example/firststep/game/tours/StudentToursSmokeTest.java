@@ -3,22 +3,20 @@ package com.example.firststep.game.tours;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
+import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.*;
+import static com.example.firststep.game.tours.TourViewActions.reveal;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Rect;
 import android.view.View;
-import android.view.ViewParent;
-import android.widget.ScrollView;
 import androidx.test.core.app.ActivityScenario;
-import androidx.test.espresso.UiController;
-import androidx.test.espresso.ViewAction;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.firststep.R;
@@ -29,7 +27,6 @@ import com.example.firststep.game.composition.identity.H07VariantFactory;
 import com.example.firststep.game.composition.identity.IdentityRuntime;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import com.example.firststep.game.ui.tours.StudentTourActivity;
-import org.hamcrest.Matcher;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -81,7 +78,7 @@ public final class StudentToursSmokeTest {
              ActivityScenario.launch(StudentTourActivity.intent(context))) {
       awaitText("소프트웨어학과");
       for (String[] item : new String[][] {
-          {"소프트웨어학과", "151-104호"}, {"국어국문학과", "1326호"}
+          {"소프트웨어학과", "디지털정보관 유리문 출입구"}, {"국어국문학과", "1326호"}
       }) {
         tap(item[0]);
         tap("탐방 시작");
@@ -96,38 +93,24 @@ public final class StudentToursSmokeTest {
     }
   }
 
-  @Test public void fieldDiscoveryIntroducesSoftwareBeforeQuizAndRestoresAnswers() {
+  @Test public void fieldMissionRestoresRoomInputAndRequiresMatchingOffice() {
     try (ActivityScenario<StudentTourActivity> scenario =
              ActivityScenario.launch(StudentTourActivity.fieldIntroductionIntent(context))) {
       awaitText("소프트웨어학과 소개");
+      onView(withText("퀴즈 풀기")).check(doesNotExist());
+      tap("사무실 찾기");
+      onView(withId(R.id.software_office_submit)).perform(reveal(), click());
+      onView(withId(R.id.software_office_answer)).perform(reveal(), replaceText("201"), closeSoftKeyboard());
+      onView(withId(R.id.software_office_submit)).perform(reveal(), click());
+      onView(withText("소프트웨어학과 사무실 방문 확인")).check(doesNotExist());
       scenario.recreate();
-      awaitText("소프트웨어학과 소개");
-      onView(withText("함께 만드는 소프트웨어")).perform(reveal()).check(matches(isDisplayed()));
-      onView(withId(R.id.student_tour_more)).check(doesNotExist());
-      tap("퀴즈 풀기");
-      pressBack();
-      awaitText("소프트웨어학과 소개");
-      tap("퀴즈 풀기");
-      tap("프로젝트 중심 교육");
+      awaitText("201");
+      onView(withId(R.id.software_office_answer)).perform(reveal(), replaceText("104호"), closeSoftKeyboard());
+      onView(withId(R.id.software_office_submit)).perform(reveal(), click());
+      onView(withText("소프트웨어학과 사무실 방문 확인")).perform(reveal()).check(matches(isDisplayed()));
       scenario.recreate();
-      awaitText("프로젝트 중심 교육");
-      onView(withText("프로젝트 중심 교육")).check(matches(isChecked()));
-      tap("다음");
-      tap("창의형·융합형·실무형");
-      tap("다음");
-      tap("소프트웨어 응용과 융합");
-      tap("결과 보기");
-      onView(withText("정답 3 / 3")).perform(reveal()).check(matches(isDisplayed()));
-      onView(withText(R.string.student_tour_field_result)).perform(reveal()).check(matches(isDisplayed()));
-      onView(withText(R.string.student_tour_choose_other)).check(doesNotExist());
-      tap("탐방 마치기");
-      long finishDeadline = android.os.SystemClock.elapsedRealtime() + 5000;
-      while (scenario.getState() != androidx.lifecycle.Lifecycle.State.DESTROYED
-          && android.os.SystemClock.elapsedRealtime() < finishDeadline) {
-        android.os.SystemClock.sleep(50);
-      }
-      assertTrue("Finish closes the field introduction and quiz",
-          scenario.getState() == androidx.lifecycle.Lifecycle.State.DESTROYED);
+      awaitText("소프트웨어학과 사무실 방문 확인");
+      onView(withText("정답 3 / 3")).check(doesNotExist());
     }
   }
 
@@ -259,27 +242,6 @@ public final class StudentToursSmokeTest {
     onView(withText(text)).perform(click());
   }
 
-  /** Scroll to each control and require a real, substantially visible Espresso click target. */
-  private static ViewAction reveal() {
-    return new ViewAction() {
-      @Override public Matcher<View> getConstraints() { return isAssignableFrom(View.class); }
-      @Override public String getDescription() { return "reveal tour control"; }
-      @Override public void perform(UiController ui, View view) {
-        ViewParent parent = view.getParent();
-        while (parent != null && !(parent instanceof ScrollView)) parent = parent.getParent();
-        if (parent instanceof ScrollView) {
-          ScrollView scroll = (ScrollView) parent;
-          Rect bounds = new Rect();
-          view.getDrawingRect(bounds);
-          scroll.offsetDescendantRectToMyCoords(view, bounds);
-          int height = scroll.getHeight() - scroll.getPaddingTop() - scroll.getPaddingBottom();
-          scroll.scrollTo(0, Math.max(0, bounds.centerY() - height / 2 - scroll.getPaddingTop()));
-        }
-        ui.loopMainThreadForAtLeast(200);
-        assertTrue("Tour control must be reachable", isDisplayingAtLeast(90).matches(view));
-      }
-    };
-  }
   private static final class SignedInIdentity implements IdentityRuntime {
     private final AuthPort auth = new AuthPort() {
       public boolean isConfigured() { return true; }

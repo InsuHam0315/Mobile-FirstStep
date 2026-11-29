@@ -1,5 +1,19 @@
 package com.example.firststep.game.composition.identity;
 
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.Espresso.pressBack;
+import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
+import static androidx.test.espresso.action.ViewActions.replaceText;
+import static com.example.firststep.game.tours.TourViewActions.reveal;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.Visibility.GONE;
+import static androidx.test.espresso.matcher.ViewMatchers.Visibility.VISIBLE;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility;
+import static androidx.test.espresso.matcher.ViewMatchers.withId;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -8,11 +22,27 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 
+import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
+import android.os.SystemClock;
+import android.util.Base64;
+import android.view.View;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.espresso.NoMatchingViewException;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 import com.example.firststep.BuildConfig;
+import com.example.firststep.R;
+import com.example.firststep.RouteMapActivity;
+import com.example.firststep.game.auth.AuthPort;
+import com.example.firststep.game.auth.ConfirmedOwnerObserver;
+import com.example.firststep.game.auth.ProfilePort;
+import com.example.firststep.game.ui.identity.IdentityActivity;
+import com.example.firststep.game.ui.tours.StudentTourActivity;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseApp;
@@ -25,13 +55,17 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreSettings;
 import com.google.firebase.firestore.MemoryCacheSettings;
 import com.google.firebase.firestore.Source;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import org.json.JSONObject;
+import org.hamcrest.Matcher;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -107,6 +141,209 @@ public final class StudentLearningHistoryEmulatorTest {
       context.deleteDatabase(writerDb);
       context.deleteDatabase(readerDb);
     }
+  }
+
+  @Test public void officeVisitSurvivesMigrationReopenAndEmptyServerHistory() throws Exception {
+    assumeTrue("Requires dedicated history emulator configuration",
+        "true".equals(InstrumentationRegistry.getArguments().getString("firststepStudentHistorySdk")));
+    assertTrue(BuildConfig.DEBUG);
+    Context context = instrumentation.getTargetContext();
+    String run = UUID.randomUUID().toString();
+    String localDatabase = "history-office-" + run + ".db";
+
+    try (Client client = new Client(context, run + "-office")) {
+      String uid = client.signIn(run + "-owner");
+      seedVersionOneQuiz(context, localDatabase, uid);
+      await(client.db.disableNetwork());
+
+      StudentLearningHistory original = client.history(localDatabase);
+      confirm(original, uid);
+      StudentLearningHistory.State migrated = awaitState(original, state -> state.entries.size() == 1);
+      assertEquals(2, migrated.entries.get(0).score);
+      assertEquals(0, migrated.softwareOfficeVisitedAtMillis);
+      StudentLearningHistory.Recording launch = original.begin();
+      assertNotNull(launch);
+      assertTrue(completeOffice(launch));
+      long firstVisit = awaitState(original, state -> state.softwareOfficeVisitedAtMillis > 0)
+          .softwareOfficeVisitedAtMillis;
+      assertTrue(completeOffice(launch));
+      assertEquals(firstVisit, awaitState(original, state -> true).softwareOfficeVisitedAtMillis);
+      confirm(original, null);
+      assertEquals(0, awaitState(original, state -> true).softwareOfficeVisitedAtMillis);
+      assertFalse(completeOffice(launch));
+
+      StudentLearningHistory reopened = client.history(localDatabase);
+      confirm(reopened, uid);
+      assertEquals(firstVisit, awaitState(reopened, state -> state.entries.size() == 1)
+          .softwareOfficeVisitedAtMillis);
+      await(client.db.enableNetwork());
+      instrumentation.runOnMainSync(reopened::refresh);
+      assertEquals(firstVisit, awaitState(reopened, ready(0)).softwareOfficeVisitedAtMillis);
+      assertTrue(await(client.db.collection("users").document(uid)
+          .collection("studentLearningHistory").get(Source.SERVER)).isEmpty());
+
+      StudentLearningHistory.Recording reopenedLaunch = reopened.begin();
+      assertNotNull(reopenedLaunch);
+      client.auth.signOut();
+      assertEquals(0, awaitState(reopened, state -> state.status == StudentLearningHistory.Status.NO_ACCOUNT)
+          .softwareOfficeVisitedAtMillis);
+      String other = client.signIn(run + "-other");
+      assertNotEquals(uid, other);
+      confirm(reopened, other);
+      assertEquals(0, awaitState(reopened, ready(0)).softwareOfficeVisitedAtMillis);
+      assertFalse(completeOffice(reopenedLaunch));
+      assertEquals(0, awaitState(reopened, state -> true).softwareOfficeVisitedAtMillis);
+      confirm(reopened, null);
+    } finally {
+      context.deleteDatabase(localDatabase);
+    }
+  }
+
+  @Test public void signedInOfficeMissionShowsSavedVisitAndBrowseMapFromMyPage() throws Exception {
+    assumeTrue("Requires dedicated history emulator configuration",
+        "true".equals(InstrumentationRegistry.getArguments().getString("firststepStudentHistorySdk")));
+    assertTrue(BuildConfig.DEBUG);
+    Context context = instrumentation.getTargetContext();
+    String run = UUID.randomUUID().toString();
+    String localDatabase = "history-office-ui-" + run + ".db";
+
+    try (Client client = new Client(context, run + "-office-ui")) {
+      String uid = client.signIn(run + "-owner");
+      StudentLearningHistory history = client.history(localDatabase);
+      confirm(history, uid);
+      assertEquals(0, awaitState(history, ready(0)).softwareOfficeVisitedAtMillis);
+      IdentityRuntime runtime = new LocalOfficeIdentity(client, history);
+      instrumentation.runOnMainSync(() -> H07VariantFactory.setTestFactory(() -> runtime));
+      try (ActivityScenario<StudentTourActivity> ignored =
+               ActivityScenario.launch(StudentTourActivity.fieldIntroductionIntent(context))) {
+        awaitView(withText("사무실 찾기"));
+        onView(withText("사무실 찾기")).perform(reveal(), click());
+        onView(withId(R.id.software_office_answer))
+            .perform(reveal(), replaceText("151-104"), closeSoftKeyboard());
+        onView(withId(R.id.software_office_submit)).perform(reveal(), click());
+        awaitView(withId(R.id.software_office_my_page));
+        onView(withText("소프트웨어학과 사무실 방문 확인")).perform(reveal())
+            .check(matches(isDisplayed()));
+        StudentLearningHistory.State saved = awaitState(history,
+            state -> state.softwareOfficeVisitedAtMillis > 0);
+        assertTrue(saved.entries.isEmpty());
+        assertFalse(saved.syncPending);
+
+        onView(withId(R.id.software_office_my_page)).perform(reveal(), click());
+        awaitView(withId(R.id.student_visit_map));
+        assertVisitHistory();
+        onView(withId(R.id.student_visit_map)).perform(reveal(), click());
+
+        onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
+        instrumentation.runOnMainSync(() -> assertTrue(ActivityLifecycleMonitorRegistry.getInstance()
+            .getActivitiesInStage(Stage.RESUMED).stream().anyMatch(RouteMapActivity.class::isInstance)));
+        onView(withId(R.id.map_building_selection))
+            .check(matches(withText(containsString("151-104호"))));
+        onView(withId(R.id.map_building_lookup)).check(matches(isDisplayed()));
+        onView(withId(R.id.map_facility_lookup)).check(matches(isDisplayed()));
+        onView(withId(R.id.map_route)).check(matches(withEffectiveVisibility(GONE)));
+
+        pressBack();
+        awaitView(withId(R.id.student_visit_map));
+        assertVisitHistory();
+        onView(withId(R.id.student_visit_map)).perform(reveal()).check(matches(isDisplayed()));
+      } finally {
+        instrumentation.runOnMainSync(() -> {
+          var monitor = ActivityLifecycleMonitorRegistry.getInstance();
+          for (Stage stage : new Stage[]{Stage.RESUMED, Stage.PAUSED, Stage.STOPPED}) {
+            for (Activity activity : monitor.getActivitiesInStage(stage)) {
+              if (activity instanceof IdentityActivity || activity instanceof RouteMapActivity) {
+                activity.finish();
+              }
+            }
+          }
+          H07VariantFactory.setTestFactory(null);
+          history.confirm(null);
+        });
+      }
+    } finally {
+      context.deleteDatabase(localDatabase);
+    }
+  }
+
+  private static void assertVisitHistory() {
+    onView(withId(R.id.student_visit_history)).perform(reveal())
+        .check(matches(withText(containsString("소프트웨어학과"))))
+        .check(matches(withText(containsString("151-104호"))))
+        .check(matches(withText(containsString("첫 방문"))))
+        .check(matches(isDisplayed()));
+  }
+
+  private static void awaitView(Matcher<View> view) {
+    long deadline = SystemClock.uptimeMillis() + TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS);
+    while (true) {
+      try {
+        onView(view).check(matches(withEffectiveVisibility(VISIBLE)));
+        return;
+      } catch (NoMatchingViewException | AssertionError unavailable) {
+        if (SystemClock.uptimeMillis() >= deadline) throw unavailable;
+        SystemClock.sleep(50);
+      }
+    }
+  }
+
+  private static final class LocalOfficeIdentity implements IdentityRuntime {
+    private final StudentLearningHistory history;
+    private final ProfilePort profiles;
+    private final AuthPort auth;
+
+    LocalOfficeIdentity(Client client, StudentLearningHistory history) {
+      this.history = history;
+      profiles = new FirestoreProfilePort(client.db, client.auth);
+      auth = new AuthPort() {
+        public boolean isConfigured() { return true; }
+        public String currentUid() {
+          FirebaseUser user = client.auth.getCurrentUser();
+          return user == null ? null : user.getUid();
+        }
+        public Subscription observe(AuthObserver observer) {
+          FirebaseAuth.AuthStateListener listener = changed -> observer.onChanged(currentUid());
+          client.auth.addAuthStateListener(listener);
+          return () -> client.auth.removeAuthStateListener(listener);
+        }
+        public void signIn(boolean reselect, Completion callback) {
+          throw new AssertionError("Unexpected sign-in");
+        }
+        public void signOut(Completion callback) { throw new AssertionError("Unexpected sign-out"); }
+      };
+    }
+
+    public AuthPort auth() { return auth; }
+    public ProfilePort profiles() { return profiles; }
+    public Optional<StudentLearningHistory> learningHistory() { return Optional.of(history); }
+    public ConfirmedOwnerObserver confirmedOwnerObserver() {
+      return history::confirm;
+    }
+    public Kind kind() { return Kind.LOCAL_EMULATOR; }
+    public void attach(Activity activity) {}
+    public void detach(Activity activity) {}
+    public void close() {}
+  }
+
+  private static void seedVersionOneQuiz(Context context, String databaseName, String uid) throws Exception {
+    String ownerKey = Base64.encodeToString(MessageDigest.getInstance("SHA-256")
+        .digest((PROJECT + "/" + uid).getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
+    JSONObject entry = new JSONObject().put("schemaVersion", 1).put("tourId", "software")
+        .put("contentVersion", VERSION).put("score", 2).put("total", 3).put("completedAtMillis", 1000L);
+    JSONObject rows = new JSONObject().put("software_" + VERSION,
+        new JSONObject().put("entry", entry).put("pending", false));
+    try (SQLiteDatabase database = context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null)) {
+      database.execSQL("CREATE TABLE history (owner TEXT PRIMARY KEY NOT NULL, rows TEXT NOT NULL)");
+      database.execSQL("INSERT INTO history(owner, rows) VALUES (?, ?)",
+          new Object[]{ownerKey, rows.toString()});
+      database.setVersion(1);
+    }
+  }
+
+  private boolean completeOffice(StudentLearningHistory.Recording recording) throws Exception {
+    CompletableFuture<Boolean> acknowledgement = new CompletableFuture<>();
+    instrumentation.runOnMainSync(() -> recording.completeSoftwareOfficeVisit(acknowledgement::complete));
+    return acknowledgement.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
   }
 
   private void confirm(StudentLearningHistory history, String uid) {
