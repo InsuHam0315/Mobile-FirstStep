@@ -467,20 +467,7 @@ public final class IdentityFakeSmokeTest {
       androidx.test.espresso.Espresso.pressBack();
       onView(withContentDescription("AI기반모바일프로그래밍 01분반, 목요일 3–4교시, 디지털정보관 151-102"))
           .check(matches(isClickable()));
-      onView(withId(R.id.home_checklist_toggle)).check(matches(withEffectiveVisibility(Visibility.GONE)));
       tap(R.id.game_nav_tour);
-      onView(withId(R.id.home_checklist_items)).check(matches(withEffectiveVisibility(Visibility.GONE)));
-      tap(R.id.home_checklist_toggle);
-      Matcher<View> classroomCheck = androidx.test.espresso.matcher.ViewMatchers.withTagValue(
-          org.hamcrest.Matchers.is((Object) "151-102"));
-      onView(classroomCheck).perform(reveal(), click()).check(matches(isChecked()));
-      onView(withId(R.id.home_checklist_toggle)).check(matches(withText(
-          org.hamcrest.Matchers.containsString("1/4"))));
-      Matcher<View> libraryCheck = androidx.test.espresso.matcher.ViewMatchers.withTagValue(
-          org.hamcrest.Matchers.is((Object) "central-library"));
-      onView(libraryCheck).perform(reveal(), click()).check(matches(isChecked()));
-      onView(libraryCheck).perform(click()).check(matches(org.hamcrest.Matchers.not(isChecked())));
-      tap(R.id.home_checklist_toggle);
       my();
       onView(withId(R.id.album_count)).check(matches(withText(R.string.stamp_album_empty)));
       tap(R.id.game_nav_home);
@@ -491,7 +478,6 @@ public final class IdentityFakeSmokeTest {
       chooseSection("117654", "AI기반빅데이터프로젝트");
       onView(withText(R.string.timetable_remove)).perform(click());
       onView(withId(R.id.student_next_class)).check(matches(withEffectiveVisibility(Visibility.GONE)));
-      assertTrue(stored.checked("151-102"));
       com.example.firststep.game.timetable.StudentTimetable other =
           new com.example.firststep.game.timetable.StudentTimetable(context, "timetable-ui-other");
       assertFalse(other.checked("151-102"));

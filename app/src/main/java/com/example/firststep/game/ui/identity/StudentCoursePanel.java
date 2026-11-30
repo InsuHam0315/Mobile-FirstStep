@@ -10,8 +10,6 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
-import android.widget.CheckBox;
-import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
@@ -29,8 +27,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashSet;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -59,8 +55,6 @@ final class StudentCoursePanel {
     private Set<Integer> requestedIds;
     private Runnable refreshPicker;
     private boolean homeVisible;
-    private boolean checklistExpanded;
-    private Map<String, String> displayedChecks = Collections.emptyMap();
     private int enrollmentVersion;
 
     StudentCoursePanel(IdentityActivity activity, Consumer<Intent> navigate) {
@@ -74,10 +68,6 @@ final class StudentCoursePanel {
         activity.findViewById(R.id.timetable_sync_retry).setOnClickListener(v -> {
             if (timetable != null) timetable.retrySync();
         });
-        activity.findViewById(R.id.home_checklist_toggle).setOnClickListener(v -> {
-            checklistExpanded = !checklistExpanded;
-            renderChecklist();
-        });
     }
 
     void bind(String uid, boolean home) {
@@ -89,8 +79,6 @@ final class StudentCoursePanel {
             timetable = uid == null ? null : new StudentTimetable(activity, uid);
             if (previous != null) previous.stopSync();
             enrolled = Collections.emptyList();
-            checklistExpanded = false;
-            displayedChecks = Collections.emptyMap();
             requestedIds = null;
             syncState = null;
             ++enrollmentVersion;
@@ -209,55 +197,6 @@ final class StudentCoursePanel {
         activity.findViewById(R.id.student_next_class).setVisibility(registered ? View.VISIBLE : View.GONE);
         label(R.id.timetable_manage, text(registered ? R.string.timetable_manage : R.string.timetable_register));
         renderMeeting();
-        renderChecklist();
-    }
-
-    private void renderChecklist() {
-        activity.findViewById(R.id.home_visit_checklist).setVisibility(timetable == null ? View.GONE : View.VISIBLE);
-        if (timetable == null) return;
-
-        Map<String, String> labels = new LinkedHashMap<>();
-        labels.put(MobileCourse.LIBRARY, activity.getString(R.string.home_checklist_facility, text(R.string.timetable_library)));
-        labels.put(MobileCourse.DINING, activity.getString(R.string.home_checklist_facility, text(R.string.timetable_dining)));
-        for (CourseSection course : enrolled) {
-            for (String room : rooms(course)) {
-                if (isVisitRoom(room)) labels.put(checkKey(room), activity.getString(R.string.home_checklist_room,
-                        TimetableRoomLabel.format(room, " ")));
-            }
-        }
-        int checked = 0;
-        for (String key : labels.keySet()) if (timetable.checked(key)) checked++;
-        TextView toggle = activity.findViewById(R.id.home_checklist_toggle);
-        String summary = activity.getString(R.string.home_checklist_summary, checked, labels.size());
-        toggle.setText(activity.getString(checklistExpanded ? R.string.home_checklist_open_label
-                : R.string.home_checklist_closed_label, summary));
-        toggle.setContentDescription(summary);
-        androidx.core.view.ViewCompat.setStateDescription(toggle, text(checklistExpanded
-                ? R.string.home_checklist_expanded : R.string.home_checklist_collapsed));
-        LinearLayout items = activity.findViewById(R.id.home_checklist_items);
-        items.setVisibility(checklistExpanded ? View.VISIBLE : View.GONE);
-        if (!checklistExpanded) return;
-        if (!labels.equals(displayedChecks)) {
-            items.removeAllViews();
-            StudentTimetable active = timetable;
-            for (Map.Entry<String, String> entry : labels.entrySet()) {
-                String key = entry.getKey();
-                CheckBox item = (CheckBox) activity.getLayoutInflater().inflate(R.layout.home_visit_check_item, items, false);
-                item.setText(entry.getValue());
-                item.setTag(key);
-                item.setOnClickListener(v -> {
-                    if (timetable != active) return;
-                    active.setChecked(key, item.isChecked());
-                    renderChecklist();
-                });
-                items.addView(item);
-            }
-            displayedChecks = labels;
-        }
-        for (int i = 0; i < items.getChildCount(); i++) {
-            CheckBox item = (CheckBox) items.getChildAt(i);
-            item.setChecked(timetable.checked((String) item.getTag()));
-        }
     }
 
     private void chooseCourse() {
