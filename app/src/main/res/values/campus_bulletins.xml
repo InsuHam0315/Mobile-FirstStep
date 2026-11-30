@@ -22,4 +22,5 @@
     <string name="campus_bulletin_no_event">이번 학년도에 남은 일정이 없어요</string>
     <string name="campus_bulletin_unavailable">지금 정보를 불러올 수 없어요 · 공식 안내 보기</string>
     <string name="campus_bulletin_cached">%1$s\n마지막으로 확인한 내용</string>
+    <string name="student_saved_heading">저장한 장소</string>
 </resources>

@@ -27,6 +27,13 @@ import java.util.Set;
 public final class AccountHomeReader implements AccountHomeController.Source {
   private final Context app;
   private final boolean registered;
+  private volatile List<Facility> savedPlaces = Collections.emptyList();
+
+  public String savedPlaceId(int index, String expectedName) {
+    List<Facility> places = savedPlaces;
+    if (index >= places.size() || !places.get(index).name.equals(expectedName)) return null;
+    return places.get(index).id;
+  }
 
   public AccountHomeReader(Context context) {
     app = context.getApplicationContext();
@@ -52,7 +59,10 @@ public final class AccountHomeReader implements AccountHomeController.Source {
     boolean favoritesAvailable = false;
     try {
       FacilityRepository facilities = new FacilityRepository(app);
-      favorites = favoriteNames(facilities.load(), facilities.favorites());
+      List<Facility> selected = savedFacilities(facilities.load(), facilities.favorites());
+      favorites = new ArrayList<>();
+      for (Facility item : selected) favorites.add(item.name);
+      savedPlaces = selected;
       favoritesAvailable = true;
     } catch (Exception unavailable) {
       // Failure in device-local favorites must not hide the account progress card.
@@ -95,9 +105,9 @@ public final class AccountHomeReader implements AccountHomeController.Source {
     }
   }
 
-  static List<String> favoriteNames(List<Facility> catalog, Set<String> savedIds) {
-    List<String> names = new ArrayList<>();
-    for (Facility facility : catalog) if (savedIds.contains(facility.id)) names.add(facility.name);
-    return names;
+  static List<Facility> savedFacilities(List<Facility> catalog, Set<String> savedIds) {
+    List<Facility> places = new ArrayList<>();
+    for (Facility facility : catalog) if (savedIds.contains(facility.id)) places.add(facility);
+    return Collections.unmodifiableList(places);
   }
 }

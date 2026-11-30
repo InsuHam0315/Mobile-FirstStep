@@ -15,11 +15,11 @@ public final class AccountHomeReaderTest {
   }
 
   @Test public void favoritesOnlyIncludeSavedIdsPresentInOfflineCatalog() {
-    assertEquals(Arrays.asList("Library", "Student center"),
-        AccountHomeReader.favoriteNames(Arrays.asList(
-            facility("library", "Library"), facility("food", "Cafeteria"),
-            facility("center", "Student center")),
-            new HashSet<>(Arrays.asList("center", "removed", "library"))));
+    Facility library = facility("library", "Library");
+    Facility center = facility("center", "Student center");
+    assertEquals(Arrays.asList(library, center), AccountHomeReader.savedFacilities(
+        Arrays.asList(library, facility("food", "Cafeteria"), center),
+        new HashSet<>(Arrays.asList("center", "removed", "library"))));
   }
 
   private static Facility facility(String id, String name) {

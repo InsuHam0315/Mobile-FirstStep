@@ -62,6 +62,7 @@ public final class IdentityActivity extends SessionActivity {
   private boolean binding, entered, signInRequested, resumed, openingChild, progressActive;
   private int tab;
   private String displayedOwner;
+  private AccountHomeReader homeReader;
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private final Handler main = new Handler(Looper.getMainLooper());
   private AccountHomeController progress;
@@ -174,8 +175,6 @@ public final class IdentityActivity extends SessionActivity {
     findViewById(R.id.student_home_canteen).setOnClickListener(v -> openSchoolLink(CANTEEN_URL));
     findViewById(R.id.student_home_bus).setOnClickListener(v -> openSchoolLink(BUS_URL));
     findViewById(R.id.student_home_calendar).setOnClickListener(v -> openSchoolLink(CALENDAR_URL));
-    findViewById(R.id.student_home_saved).setOnClickListener(
-        v -> openChild(FacilityDirectoryActivity.favoritesIntent(this)));
     findViewById(R.id.student_explore_choose).setOnClickListener(v -> openEditor());
     findViewById(R.id.game_nav_home).setOnClickListener(v -> switchTab(HOME));
     findViewById(R.id.game_nav_my).setOnClickListener(v -> selectMyPage());
@@ -196,8 +195,8 @@ public final class IdentityActivity extends SessionActivity {
     Runnable openEpisode = () -> startActivity(AuthoredEpisodeActivity.intent(this));
     AccountHomeTestRuntime.Binding test = AccountHomeTestRuntime.current();
     if (test == null) {
-      AccountHomeReader reader = new AccountHomeReader(this);
-      progress = new AccountHomeController(reader, reader.isRegistered(), System::currentTimeMillis,
+      homeReader = new AccountHomeReader(this);
+      progress = new AccountHomeController(homeReader, homeReader.isRegistered(), System::currentTimeMillis,
           worker, main::post, this::renderProgress, openEpisode);
     } else progress = new AccountHomeController(test.source, test.registered, test.clock,
         worker, main::post, this::renderProgress, openEpisode);
@@ -664,13 +663,18 @@ public final class IdentityActivity extends SessionActivity {
   }
 
   private void renderProgress(AccountHomeState s) {
-    Button saved = findViewById(R.id.student_home_saved);
-    boolean hasFavorites = s.favoritesAvailable && !s.favorites.isEmpty();
-    saved.setVisibility(hasFavorites ? View.VISIBLE : View.GONE);
-    if (hasFavorites) {
-      String first = s.favorites.get(0);
-      saved.setText(s.favorites.size() == 1 ? getString(R.string.student_home_saved_one, first)
-          : getString(R.string.student_home_saved_many, first, s.favorites.size() - 1));
+    int[] shortcuts = {R.id.student_home_saved, R.id.student_home_saved_second, R.id.student_home_saved_third};
+    int count = s.favoritesAvailable ? Math.min(shortcuts.length, s.favorites.size()) : 0;
+    visible(R.id.student_saved_heading, count > 0);
+    for (int i = 0; i < shortcuts.length; i++) {
+      Button shortcut = findViewById(shortcuts[i]);
+      shortcut.setVisibility(i < count ? View.VISIBLE : View.GONE);
+      if (i >= count) continue;
+      String name = s.favorites.get(i);
+      String id = homeReader == null ? null : homeReader.savedPlaceId(i, name);
+      shortcut.setText(name);
+      shortcut.setOnClickListener(v -> openChild(id == null ? FacilityDirectoryActivity.favoritesIntent(this)
+          : RouteMapActivity.facilityBrowseIntent(this, id)));
     }
     boolean available = s.status != AccountHomeState.Status.UNAVAILABLE;
     ((View) findViewById(R.id.game_main_progress).getParent()).setVisibility(available ? View.VISIBLE : View.GONE);

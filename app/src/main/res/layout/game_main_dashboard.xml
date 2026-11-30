@@ -28,7 +28,18 @@
         <Button android:id="@+id/timetable_manage" style="@style/GameCampusGlassQuiet"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="@string/timetable_register" />
+        <TextView android:id="@+id/student_saved_heading" style="@style/GameCampusGlassText"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/student_saved_heading"
+            android:textSize="18sp" android:textStyle="bold" android:accessibilityHeading="true"
+            android:visibility="gone" />
         <Button android:id="@+id/student_home_saved" style="@style/GameCampusGlassQuiet"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:visibility="gone" />
+        <Button android:id="@+id/student_home_saved_second" style="@style/GameCampusGlassQuiet"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:visibility="gone" />
+        <Button android:id="@+id/student_home_saved_third" style="@style/GameCampusGlassQuiet"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/game_main_google"
