@@ -4,6 +4,8 @@ Explore offers a department course and a shared Central Library course. The form
 
 ## Entry and data contract
 
+My Page presents the digital hall and central library visits as two collectible seals. Each slot uses the existing account's first visit and the collection count is derived from those slots. Replays and online learning do not add stamps. The dated records, map actions and sync feedback appear below the album.
+
 The main shell and browse map share `SlidingTabRow`. Its selection pill follows the tapped tab for 240 ms, behind the raised Explore compass. The destination activity starts the indicator at the tab the student left. The Android duration scale controls motion.
 
 Use `StudentTourActivity.intent(context, departmentName)` for the department overview. Use `destinationIntent` for the campus visit, `resourcesIntent` for the official reading and `learningIntent` for the existing coursework. Each also has an overload without a department that opens a chooser for that action. Software opens the [software field tour](../software-field-tour/README.md). Its map checks the Digital Information Hall entrance before discovery and the indoor office challenge at 151-104. Korean opens the humanities building campus map view with its published office at 1326. Other departments display their published office information. General building search and the university campus tour are available in Map. Timetable room lookup and the personal visit checklist are available from Home. Browsing a building or published office detail leaves visit history unchanged. The software field route records the first office visit after the room challenge.

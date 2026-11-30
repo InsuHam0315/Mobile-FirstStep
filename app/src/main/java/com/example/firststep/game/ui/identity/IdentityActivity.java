@@ -333,9 +333,25 @@ public final class IdentityActivity extends SessionActivity {
   }
 
   private boolean softwareHistoryEmpty;
+  private boolean officeStampEarned;
+
+  private void renderAlbum(boolean office, boolean library) {
+    ((TextView) findViewById(R.id.album_count)).setText(getString(R.string.stamp_album_count,
+        (office ? 1 : 0) + (library ? 1 : 0)));
+    renderStamp(R.id.album_office, R.string.stamp_album_office, office);
+    renderStamp(R.id.album_library, R.string.stamp_album_library, library);
+  }
+
+  private void renderStamp(int viewId, int title, boolean earned) {
+    TextView slot = findViewById(viewId);
+    slot.setActivated(earned);
+    slot.setText(getString(R.string.stamp_album_slot, getString(title),
+        getString(earned ? R.string.stamp_album_earned : R.string.stamp_album_locked)));
+  }
 
   private void renderMyLibraryStamp() {
     long completed = libraryJourney == null ? 0 : libraryJourney.completedAt(CampusJourneyStore.LIBRARY);
+    renderAlbum(officeStampEarned, completed > 0);
     TextView stamp = findViewById(R.id.my_library_stamp);
     if (completed > 0) {
       String date = android.text.format.DateFormat.getDateFormat(this).format(new java.util.Date(completed));
@@ -763,6 +779,8 @@ public final class IdentityActivity extends SessionActivity {
 
   private void resetVisitHistory(int message) {
     softwareHistoryEmpty = false;
+    officeStampEarned = false;
+    renderAlbum(false, false);
     visible(R.id.my_library_stamp, false);
     visible(R.id.my_library_map, false);
     TextView summary = findViewById(R.id.student_visit_history);
@@ -809,6 +827,7 @@ public final class IdentityActivity extends SessionActivity {
     summary.setText(visitSummary);
     visible(R.id.my_visit_start, visit == StudentLearningHistory.VisitStatus.EMPTY && !hasVisit);
     softwareHistoryEmpty = visit == StudentLearningHistory.VisitStatus.EMPTY && !hasVisit;
+    officeStampEarned = hasVisit;
     renderMyLibraryStamp();
     visible(R.id.student_visit_map, hasVisit);
     visible(R.id.student_visit_retry, visit == StudentLearningHistory.VisitStatus.FAILED

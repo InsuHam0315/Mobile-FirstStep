@@ -1,0 +1,18 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:baselineAligned="false" android:gravity="center_vertical">
+        <TextView style="@style/MyOverviewHeading" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:textSize="20sp" android:accessibilityHeading="true"
+            android:text="@string/stamp_album_title"/>
+        <TextView android:id="@+id/album_count" style="@style/MyOverviewBody" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:textColor="#FFCE72" android:textSize="14sp"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:layout_marginBottom="6dp" android:baselineAligned="false">
+        <TextView android:id="@+id/album_office" style="@style/VisitStampSlot"
+            android:layout_marginEnd="4dp" android:drawableTop="@drawable/album_stamp_office"/>
+        <TextView android:id="@+id/album_library" style="@style/VisitStampSlot"
+            android:layout_marginStart="4dp" android:drawableTop="@drawable/album_stamp_library"/>
+    </LinearLayout>
+</LinearLayout>

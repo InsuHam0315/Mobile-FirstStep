@@ -1,0 +1,22 @@
+<resources>
+    <string name="stamp_album_title">방문 도장 도감</string>
+    <string name="stamp_album_count">%1$d / 2 수집</string>
+    <string name="stamp_album_office">디지털정보관</string>
+    <string name="stamp_album_library">중앙도서관</string>
+    <string name="stamp_album_slot">%1$s\n%2$s</string>
+    <string name="stamp_album_locked">미수집</string>
+    <string name="stamp_album_earned">획득</string>
+    <style name="VisitStampSlot" parent="@android:style/Widget.TextView">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/album_slot</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:drawableTint">@color/album_stamp_ink</item>
+        <item name="android:textColor">@color/album_slot_label</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

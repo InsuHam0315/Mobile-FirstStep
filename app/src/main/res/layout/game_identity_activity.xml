@@ -73,9 +73,7 @@
                         <LinearLayout
                             android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:layout_marginTop="16dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:orientation="vertical">
-                            <TextView style="@style/MyOverviewHeading" android:layout_width="match_parent"
-                                android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold"
-                                android:text="@string/student_visit_heading" />
+                            <include layout="@layout/visit_stamp_album"/>
                             <TextView android:id="@+id/my_library_stamp" style="@style/MyOverviewBody"
                                 android:layout_width="match_parent" android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp" android:gravity="center_vertical"

@@ -539,6 +539,9 @@ public final class IdentityFakeSmokeTest {
         CommonLibraryActivity.class;
     try (ActivityScenario<IdentityActivity> screen = launch()) {
       main(() -> fake.serverLatest(profile("Student")));
+      my();
+      onView(withId(R.id.album_count)).check(matches(withText("0 / 2 수집")));
+      onView(withId(R.id.album_library)).check(matches(withText("중앙도서관\n미수집")));
       tap(R.id.game_nav_tour);
       tap(R.id.journey_library_start);
       Activity mission = awaitFocusedActivity(type, R.id.library_primary);
@@ -583,6 +586,10 @@ public final class IdentityFakeSmokeTest {
       awaitFocusedActivity(IdentityActivity.class, R.id.journey_library_start);
       assertEquals(firstStamp, progress.completedAt(course));
       my();
+      onView(withId(R.id.album_count)).check(matches(withText("1 / 2 수집")));
+      onView(withId(R.id.album_office)).check(matches(withText("디지털정보관\n미수집")));
+      onView(withId(R.id.album_library)).perform(reveal()).check(matches(withText("중앙도서관\n획득")));
+      evidence("stamp-album");
       onView(withId(R.id.my_library_stamp)).perform(reveal())
           .check(matches(withText(org.hamcrest.Matchers.containsString("중앙도서관 · 방문 도장"))));
       tap(R.id.my_library_map);
