@@ -594,7 +594,11 @@ public final class IdentityFakeSmokeTest {
       displayed(mission, R.id.library_task_feedback);
       assertEquals(1, progress.step(course));
       tap(mission, R.id.library_hint);
+      displayed(mission, R.id.library_clue);
+      String firstClue = ((android.widget.TextView) mission.findViewById(R.id.library_clue)).getText().toString();
       tap(mission, R.id.library_hint);
+      onView(withId(R.id.library_clue)).check(matches(org.hamcrest.Matchers.not(withText(firstClue))));
+      onView(withId(R.id.library_hint)).check(matches(withEffectiveVisibility(Visibility.GONE)));
       tap(mission, R.id.library_room_seat);
       tap(mission, R.id.library_room_continue);
       main(() -> assertEquals(2, progress.step(course)));
@@ -615,6 +619,7 @@ public final class IdentityFakeSmokeTest {
       onView(withId(R.id.journey_library_start)).check(matches(withText(R.string.journey_replay)));
       onView(withId(R.id.journey_library_detail)).check(matches(withText(R.string.journey_library_recap)));
       long firstStamp = progress.completedAt(course);
+      onView(withId(R.id.journey_passport)).check(matches(withText("내 방문 도장 1개")));
       tap(R.id.journey_library_history);
       awaitFocusedActivity(type, R.id.library_seal);
       androidx.test.espresso.Espresso.pressBack();
