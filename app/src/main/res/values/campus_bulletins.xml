@@ -1,0 +1,25 @@
+<resources>
+    <style name="CampusBulletinCard" parent="GameCampusGlassQuiet">
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:singleLine">false</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">72dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="cornerRadius">18dp</item>
+        <item name="iconGravity">start</item>
+        <item name="iconSize">22dp</item>
+        <item name="iconPadding">12dp</item>
+        <item name="iconTint">@color/game_glass_control_text</item>
+    </style>
+    <string name="campus_bulletin_lunch">오늘의 학식 · 학생일품</string>
+    <string name="campus_bulletin_calendar">가까운 학사일정</string>
+    <string name="campus_bulletin_loading">불러오는 중…</string>
+    <string name="campus_bulletin_no_lunch">오늘 등록된 점심 메뉴가 없어요</string>
+    <string name="campus_bulletin_no_event">이번 학년도에 남은 일정이 없어요</string>
+    <string name="campus_bulletin_unavailable">지금 정보를 불러올 수 없어요 · 공식 안내 보기</string>
+    <string name="campus_bulletin_cached">%1$s\n마지막으로 확인한 내용</string>
+</resources>

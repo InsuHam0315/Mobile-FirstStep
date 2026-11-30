@@ -1,6 +1,6 @@
 # Campus life
 
-The signed-in launcher in `IdentityActivity` shows a common university header, a building and room search, and shortcuts to three school-maintained services. Selecting a department changes the secondary section. The official dining board, shuttle timetable and academic calendar open in the in-app university web viewer. The app does not cache their schedules.
+The signed-in launcher in `IdentityActivity` shows a common university header, a building and room search, and shortcuts to three school-maintained services. Selecting a department changes the secondary section. The official dining board, shuttle timetable and academic calendar open in the in-app university web viewer. Home shows the published student lunch menu and the nearest undergraduate calendar event. The public-data cache retains each successful summary with its Seoul date and refresh time. An offline same-date result is marked as cached after 30 minutes. Previous-day summaries are discarded by the reader.
 
 `RouteMapActivity.buildingSearchIntent(context)` opens the search field inside the main map tab. All, Library and Dining filters combine with text search and survive recreation. Use `StudentTourActivity.destinationIntent(context, department)` for a visit. Software and Korean open their published office references directly on the map. The other five display official office information with separate school plan and campus map actions. A building selection is a published address; it carries no geofence. The map's location control reads the student's position when the student grants permission.
 
@@ -17,3 +17,12 @@ The configured app at `149048e` was built with the Android Studio JBR and the ex
 The integrated portrait regression suite passed 20 cases on QA emulator 5590 with synthetic accounts. It exercised direct building search, navigation, school service intents, seven department entries, Korean guide restoration, and independent learning and visit actions. A dropdown focus failure in the dining filter was reproduced and fixed by exposing the three choices directly. The final configured APK and test APK were installed again. Five portrait and five landscape cases passed, including map and university-service routing. These runs overlap and are not a count of unique scenarios. The preview emulator 5586 received the APK as an update. No real student account or campus arrival was verified by these tests.
 
 APK SHA-256: `B5AADD729EAA6D20E6557D4F446F78A22C5E86D66DA1EC90244334E060AD958F`.
+
+
+## Home bulletin summaries
+
+`CampusBulletin.fetch(kind, date)` parses the rendered public university dining board and academic calendar. Lunch uses the student à-la-carte column for the requested date, within the dated weekly table; the academic year begins in March. An ongoing event takes precedence over a future event. The two cards link to the existing `CampusWebActivity` detail routes. An unpublished date and a connection/table-format error produce distinct Korean messages.
+
+`CampusBulletinView` starts independent, bounded HTTP requests when Home is visible and refreshes across the Seoul midnight boundary. Data is public and shared on the device, independently of account records. Only Kunsan's published menu and undergraduate academic dates are shown. Shuttle remains a separate embedded official-page entry.
+
+Parser tests cover two meal services, empty dates, stale source years, changed tables and an academic year crossing December to January. Both live parsers returned a dated result for 2026-11-30 from the production school pages.
