@@ -46,6 +46,7 @@ public final class CampusMapView extends View {
   private final Path entrancePin = new Path();
   private boolean overlayCredit;
   private boolean buildingPins;
+  private List<CampusBuildingDirectory.Building> visibleBuildings = Collections.emptyList();
   private CampusBuildingDirectory.Building selectedBuilding;
   private final ScaleGestureDetector pinch;
   private float pinchScale;
@@ -152,6 +153,11 @@ public final class CampusMapView extends View {
   public void showBuildingPins(CampusBuildingDirectory.Building selected) {
     buildingPins = true;
     selectedBuilding = selected;
+    visibleBuildings = CampusBuildingDirectory.buildings();
+    if (selected != null && !visibleBuildings.contains(selected)) {
+      visibleBuildings = new ArrayList<>(visibleBuildings);
+      visibleBuildings.add(selected);
+    }
     if (selected != null) center(selected.latitude, selected.longitude);
     invalidate();
   }
@@ -251,7 +257,7 @@ public final class CampusMapView extends View {
         canvas.drawText("" + mission.order, x, y + 5 * scale, paint);
       }
     if (buildingPins) {
-      for (CampusBuildingDirectory.Building building : CampusBuildingDirectory.buildings()) {
+      for (CampusBuildingDirectory.Building building : visibleBuildings) {
         if (building != selectedBuilding) drawPin(canvas, left, top, building.latitude, building.longitude, 0xFF27348B);
       }
       if (selectedBuilding != null) drawPin(canvas, left, top, selectedBuilding.latitude, selectedBuilding.longitude, 0xFFBF4A12);
@@ -383,7 +389,7 @@ public final class CampusMapView extends View {
           if (buildingPins && listener != null) {
             CampusBuildingDirectory.Building nearest = null;
             double radius = 24 * scale;
-            for (CampusBuildingDirectory.Building building : CampusBuildingDirectory.buildings()) {
+            for (CampusBuildingDirectory.Building building : visibleBuildings) {
               double bx = (Mercator.x(building.longitude, zoom) - cx) * scale + getWidth() / 2.0;
               double by = (Mercator.y(building.latitude, zoom) - cy) * scale + getHeight() / 2.0 - 16 * scale;
               double distance = Math.hypot(x - bx, y - by);

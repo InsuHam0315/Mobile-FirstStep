@@ -1,11 +1,11 @@
 <resources>
-    <string name="map_first_search">건물·강의실 검색</string>
+    <string name="map_first_search">건물·시설·강의실 검색</string>
     <string name="map_first_more">지도 옵션</string>
     <string name="map_first_ellipsis">⋯</string>
     <string name="map_first_cross">×</string>
     <string name="map_place_dismiss">장소 정보 접기</string>
     <string name="map_digital_photo">디지털정보관 유리문 출입구 사진</string>
-    <string name="map_first_description">국립군산대학교 건물 지도. 핀을 누르거나 건물·강의실을 검색하세요. 두 손가락으로 확대할 수 있어요.</string>
+    <string name="map_first_description">국립군산대학교 건물 지도. 핀을 누르거나 건물·시설·강의실을 검색하세요. 두 손가락으로 확대할 수 있어요.</string>
     <string name="map_mobile_room">AI기반모바일프로그래밍 · 151-102호</string>
     <string name="map_mobile_directions">151번 디지털정보관의 유리문 출입구로 들어가 151-102호 표지판을 확인하세요.</string>
     <string name="map_digital_both_rooms">AI기반모바일프로그래밍 · 151-102호\n소프트웨어학과 사무실 · 151-104호</string>

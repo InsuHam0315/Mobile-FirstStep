@@ -44,8 +44,37 @@ public final class CampusBuildingDirectory {
             new Building("engineering-3", 35.942096, 126.681244, "공과대학 3호관", "전자공학과 사무실 · 1층",
                     "https://www.kunsan.ac.kr/electronic/index.kunsan?menuCd=DOM_000008801000000000",
                     "3", "공대 3호관", "공대 3", "전자공학과"),
-            new Building("engineering-5", 35.943849, 126.678999, "공과대학 5호관", "건축공학부 · 3층",
-                    "https://architecture.kunsan.ac.kr/maps", "5", "공대 5호관", "공대 5", "건축공학부")));
+            new Building("marine-science-1", 35.941648, 126.682817, "해양과학대학 1호관", "해양대 · 1호관",
+                    OFFICIAL_TOUR, "해양대학"),
+            new Building("second-student-center", 35.947884, 126.681236, "제2학생회관", "학생회관 · 2관",
+                    OFFICIAL_TOUR, "2학생회관"),
+            new Building("residence-hall", 35.948873, 126.683167, "학생생활관 (기숙사)", "학생생활관 구역의 기숙사 건물",
+                    OFFICIAL_TOUR, "생활관"),
+            new Building("university-headquarters", 35.946980, 126.681452, "대학본부", "대학 행정",
+                    OFFICIAL_TOUR, "본부"),
+            new Building("natural-science-1", 35.945145, 126.681772, "자연과학대학 1호관", "자연대 · 1호관",
+                    OFFICIAL_TOUR, "자연대학"),
+            new Building("arts-college", 35.943650, 126.681632, "예술대학", "예대",
+                    OFFICIAL_TOUR),
+            new Building("social-sciences", 35.947654, 126.680486, "사회과학대학", "사회대",
+                    OFFICIAL_TOUR, "사회대학"),
+            new Building("academy-hall", 35.942346, 126.683317, "아카데미홀", "캠퍼스 공연·행사 공간",
+                    OFFICIAL_TOUR),
+            new Building("campus-post-office", 35.947938, 126.684583, "군산대학교우편취급국", "교내 우편취급국",
+                    OFFICIAL_TOUR, "군산대우편취급국", "우체국"),
+            new Building("outdoor-basketball", 35.947710, 126.683038, "야외농구장", "황룡문화관 옆 노천극장 인근 농구장",
+                    OFFICIAL_TOUR, "노천극장"),
+            new Building("campus-gym", 35.943164, 126.683000, "종합체육관", "실내 체육시설",
+                    OFFICIAL_TOUR)));
+
+    // The overview shows one engineering hall. Detailed searches still include the fifth hall.
+    private static final List<Building> SEARCHABLE;
+    static {
+        List<Building> all = new ArrayList<>(BUILDINGS);
+        all.add(new Building("engineering-5", 35.943849, 126.678999, "공과대학 5호관", "건축공학부 · 3층",
+                    "https://architecture.kunsan.ac.kr/maps", "5", "공대 5호관", "공대 5", "건축공학부"));
+        SEARCHABLE = Collections.unmodifiableList(all);
+    }
 
     private CampusBuildingDirectory() {}
 
@@ -57,7 +86,7 @@ public final class CampusBuildingDirectory {
     }
 
     public static Building find(String id) {
-        for (Building building : BUILDINGS) {
+        for (Building building : SEARCHABLE) {
             if (building.id.equals(id)) return building;
         }
         return null;
@@ -71,7 +100,7 @@ public final class CampusBuildingDirectory {
         String term = normalize(query);
         boolean numeric = term.matches("[0-9]+");
         List<Building> results = new ArrayList<>();
-        for (Building building : BUILDINGS) {
+        for (Building building : SEARCHABLE) {
             if (category != Category.ALL && category != building.category) continue;
             for (String label : building.searchLabels) {
                 if (numeric ? label.startsWith(term) : label.contains(term)) {
