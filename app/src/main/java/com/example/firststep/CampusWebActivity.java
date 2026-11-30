@@ -80,8 +80,9 @@ public final class CampusWebActivity extends SessionActivity {
     settings.setAllowContentAccess(false);
     settings.setGeolocationEnabled(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-    web.setDownloadListener((url, agent, disposition, mime, length) ->
-        Toast.makeText(this, R.string.campus_web_file, Toast.LENGTH_SHORT).show());
+    web.setDownloadListener((url, agent, disposition, mime, length) -> {
+      if (!openBusDocument(initial, url)) Toast.makeText(this, R.string.campus_web_file, Toast.LENGTH_SHORT).show();
+    });
     web.setWebChromeClient(new WebChromeClient() {
       @Override public void onProgressChanged(WebView view, int value) {
         progress.setProgress(value);
@@ -91,6 +92,7 @@ public final class CampusWebActivity extends SessionActivity {
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
         if (!request.isForMainFrame()) return false;
+        if (openBusDocument(initial, request.getUrl().toString())) return true;
         if (allows(request.getUrl().toString())) return false;
         Toast.makeText(CampusWebActivity.this, R.string.campus_web_blocked, Toast.LENGTH_SHORT).show();
         return true;
@@ -114,6 +116,12 @@ public final class CampusWebActivity extends SessionActivity {
     });
     if (state == null || web.restoreState(state) == null) web.loadUrl(initial);
     else ((TextView) findViewById(R.id.campus_web_origin)).setText(Uri.parse(web.getUrl() == null ? initial : web.getUrl()).getHost());
+  }
+
+  private boolean openBusDocument(String initial, String target) {
+    if (!CampusBusPdfActivity.isTimetableLink(initial, target)) return false;
+    startActivity(new Intent(this, CampusBusPdfActivity.class).setData(Uri.parse(target)));
+    return true;
   }
 
   private void showError(String url) {

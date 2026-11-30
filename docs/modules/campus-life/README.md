@@ -26,3 +26,4 @@ APK SHA-256: `B5AADD729EAA6D20E6557D4F446F78A22C5E86D66DA1EC90244334E060AD958F`.
 `CampusBulletinView` starts independent, bounded HTTP requests when Home is visible and refreshes across the Seoul midnight boundary. Data is public and shared on the device, independently of account records. Only Kunsan's published menu and undergraduate academic dates are shown. Shuttle remains a separate embedded official-page entry.
 
 Parser tests cover two meal services, empty dates, stale source years, changed tables and an academic year crossing December to January. Both live parsers returned a dated result for 2026-11-30 from the production school pages.
+The shuttle board links to university-hosted PDF timetables. These open in a private in-app PDF viewer with paging and pinch zoom. Other file downloads remain outside this route.
