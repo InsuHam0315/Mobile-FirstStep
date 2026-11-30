@@ -31,19 +31,19 @@ public final class CampusBuildingMapTest {
         try (ActivityScenario<RouteMapActivity> scenario =
                      ActivityScenario.launch(RouteMapActivity.browseIntent(context))) {
             onView(withId(R.id.map_building_lookup)).perform(click());
-            onView(withHint(R.string.map_building_query))
+            onView(withHint(R.string.map_building_query)).inRoot(isDialog())
                     .perform(replaceText("0 unavailable"), closeSoftKeyboard());
-            onView(withText(R.string.map_building_empty)).check(matches(isDisplayed()));
-            onView(withHint(R.string.map_building_query))
+            onView(withText(R.string.map_building_empty)).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withHint(R.string.map_building_query)).inRoot(isDialog())
                     .perform(replaceText("151-104"), closeSoftKeyboard());
-            onView(withText("디지털정보관")).perform(click());
+            onView(withText("디지털정보관")).inRoot(isDialog()).perform(click());
             assertPublishedDetails();
 
             onView(withText(R.string.map_building_office)).check(matches(isDisplayed()));
 
             scenario.recreate();
             assertPublishedDetails();
-            onView(withText(R.string.map_dialog_close)).perform(click());
+            onView(withText(R.string.map_dialog_close)).inRoot(isDialog()).perform(click());
             onView(withId(R.id.map_building_selection)).check(matches(isDisplayed()));
             onView(withId(R.id.map_official_tour)).check(matches(isDisplayed()));
             onView(withId(R.id.map_facility_lookup)).check(matches(isDisplayed()));
@@ -77,8 +77,8 @@ public final class CampusBuildingMapTest {
     @Test public void classroomSearchAndTimetableLinkKeepRoomSeparateFromOffice() {
         try (ActivityScenario<RouteMapActivity> scenario =
                      ActivityScenario.launch(RouteMapActivity.buildingSearchIntent(context))) {
-            onView(withHint(R.string.map_building_query)).perform(replaceText("151-102호실"), closeSoftKeyboard());
-            onView(withText("디지털정보관")).perform(click());
+            onView(withHint(R.string.map_building_query)).inRoot(isDialog()).perform(replaceText("151-102호실"), closeSoftKeyboard());
+            onView(withText("디지털정보관")).inRoot(isDialog()).perform(click());
             assertClassroomCard();
             scenario.recreate();
             assertClassroomCard();
@@ -89,7 +89,7 @@ public final class CampusBuildingMapTest {
                      ActivityScenario.launch(RouteMapActivity.mobileProgrammingRoomIntent(context))) {
             assertClassroomCard();
             onView(withId(R.id.map_building_selection)).perform(click());
-            onView(withId(android.R.id.message)).check(matches(withText(containsString("151-102호"))));
+            onView(withId(android.R.id.message)).inRoot(isDialog()).check(matches(withText(containsString("151-102호"))));
             onView(withText(R.string.map_building_office)).check(doesNotExist());
         }
     }
@@ -111,20 +111,20 @@ public final class CampusBuildingMapTest {
     private static void assertPublishedDetails() {
         onView(allOf(withId(android.R.id.message), withText(containsString("1층 151-104호")))).inRoot(isDialog())
                 .check(matches(isDisplayed()));
-        onView(withText(R.string.map_building_source)).check(matches(isDisplayed()));
+        onView(withText(R.string.map_building_source)).inRoot(isDialog()).check(matches(isDisplayed()));
     }
 
     @Test public void searchShortcutRetainsCategoryAndFindsDining() {
         try (ActivityScenario<RouteMapActivity> scenario =
                      ActivityScenario.launch(RouteMapActivity.buildingSearchIntent(context))) {
-            onView(withHint(R.string.map_building_query)).check(matches(isDisplayed()));
-            onView(withText("식당")).perform(click());
+            onView(withHint(R.string.map_building_query)).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withText("식당")).inRoot(isDialog()).perform(click());
             scenario.recreate();
-            onView(withText("제1학생회관")).perform(click());
+            onView(withText("제1학생회관")).inRoot(isDialog()).perform(click());
             onView(withId(R.id.map_building_selection)).perform(click());
             onView(allOf(withId(android.R.id.message), withText(containsString("학생식당"))))
                     .check(matches(isDisplayed()));
-            onView(withText(R.string.map_dialog_close)).perform(click());
+            onView(withText(R.string.map_dialog_close)).inRoot(isDialog()).perform(click());
             onView(withId(R.id.game_main_navigation)).check(matches(isDisplayed()));
         }
     }
