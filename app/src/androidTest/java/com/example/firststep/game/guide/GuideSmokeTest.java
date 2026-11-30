@@ -1,5 +1,6 @@
 package com.example.firststep.game.guide;
 
+import com.example.firststep.CampusWebActivity;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
@@ -437,7 +438,8 @@ public final class GuideSmokeTest {
         new Instrumentation.ActivityMonitor() {
           @Override
           public Instrumentation.ActivityResult onStartActivity(Intent intent) {
-            if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            if (intent.getComponent() != null
+                && CampusWebActivity.class.getName().equals(intent.getComponent().getClassName())) {
               captured.set(new Intent(intent));
               throw new ActivityNotFoundException("H10 explicitly simulated missing browser");
             }
@@ -465,7 +467,7 @@ public final class GuideSmokeTest {
       assertEquals(
           "https://www.kunsan.ac.kr/sw/index.kunsan?menuCd=DOM_000009601004000000",
           captured.get().getDataString());
-      assertTrue(captured.get().hasCategory(Intent.CATEGORY_BROWSABLE));
+      assertEquals(CampusWebActivity.class.getName(), captured.get().getComponent().getClassName());
       onView(withId(R.id.game_guide_status))
           .perform(reveal())
           .check(matches(withText(R.string.game_guide_source_failed)));

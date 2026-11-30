@@ -1,0 +1,8 @@
+<resources>
+    <string name="campus_web_back">뒤로</string>
+    <string name="campus_web_close">닫기</string>
+    <string name="campus_web_error">자료를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</string>
+    <string name="campus_web_retry">다시 시도</string>
+    <string name="campus_web_blocked">앱에서 열 수 없는 링크예요.</string>
+    <string name="campus_web_file">이 첨부파일은 앱에서 표시할 수 없어요.</string>
+</resources>

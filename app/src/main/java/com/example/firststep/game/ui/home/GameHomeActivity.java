@@ -2,9 +2,9 @@ package com.example.firststep.game.ui.home;
 
 import android.Manifest;
 import android.content.Intent;
+import com.example.firststep.CampusWebActivity;
 import android.content.pm.PackageManager;
 import android.location.Location;
-import android.net.Uri;
 import android.os.*;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -342,7 +342,7 @@ public final class GameHomeActivity extends SessionActivity {
           Facility f = selected();
           if (f != null && FacilityCatalogValidator.isOfficialUrl(f.officialUrl)) {
             try {
-              startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(f.officialUrl)));
+              startActivity(CampusWebActivity.intent(this, f.officialUrl));
             } catch (android.content.ActivityNotFoundException ignored) {
             }
           }

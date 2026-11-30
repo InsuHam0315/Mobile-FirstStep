@@ -10,7 +10,7 @@
     <string name="software_office_source_room">사무실 호수 확인하기</string>
     <string name="software_office_source_location_url" translatable="false">https://www.kunsan.ac.kr/sw/index.kunsan?menuCd=DOM_000009601004000000</string>
     <string name="software_office_source_room_url" translatable="false">https://www.kunsan.ac.kr/sw/index.kunsan?menuCd=DOM_000009602000000000</string>
-    <string name="software_office_browser_unavailable">공식 페이지를 열 수 있는 브라우저가 없어요.</string>
+    <string name="software_office_browser_unavailable">공식 페이지를 열 수 없어요.</string>
     <string name="software_office_back">돌아가기</string>
     <string name="software_office_number" translatable="false">063-469-8911</string>
     <string name="software_office_mission_start">사무실 찾기</string>

@@ -1,8 +1,8 @@
 package com.example.firststep.game.content;
 
 import android.content.*;
-import android.net.Uri;
 import com.example.firststep.BuildConfig;
+import com.example.firststep.CampusWebActivity;
 
 /**
  * Android I/O and navigation adapters. No progress/profile access, fallback or background network.
@@ -51,8 +51,7 @@ public final class GuideAdapters {
   public static boolean openOfficialSource(Context context, GuideBundle.Source source) {
     if (source == null || !GuideDecoder.isOfficialUrl(source.getUrl())) return false;
     Intent intent =
-        new Intent(Intent.ACTION_VIEW, Uri.parse(source.getUrl()))
-            .addCategory(Intent.CATEGORY_BROWSABLE)
+        CampusWebActivity.intent(context, source.getUrl())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     try {
       context.startActivity(intent);

@@ -1,0 +1,24 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/campus_web_root" android:orientation="vertical"
+    android:background="#111D43" android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:gravity="center_vertical" android:paddingStart="8dp" android:paddingEnd="8dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <Button android:id="@+id/campus_web_back" style="@style/GameCampusProfileAction"
+            android:text="@string/campus_web_back" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/campus_web_origin" android:gravity="center"
+            android:textColor="@android:color/white" android:textSize="14sp" android:maxLines="1" android:ellipsize="middle"
+            android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" />
+        <Button android:id="@+id/campus_web_close" style="@style/GameCampusProfileAction"
+            android:text="@string/campus_web_close" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <ProgressBar android:id="@+id/campus_web_progress" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="3dp" />
+    <LinearLayout android:id="@+id/campus_web_error" android:gravity="center" android:padding="24dp"
+        android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+        <TextView android:text="@string/campus_web_error" android:textColor="@android:color/white"
+            android:textSize="16sp" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <Button android:id="@+id/campus_web_retry" android:text="@string/campus_web_retry"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <WebView android:id="@+id/campus_web_content" android:layout_width="match_parent" android:layout_height="match_parent" />
+</LinearLayout>

@@ -3,9 +3,9 @@ package com.example.firststep.game.ui.tours;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import com.example.firststep.CampusWebActivity;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -654,8 +654,7 @@ public final class StudentTourActivity extends SessionActivity {
 
   private void openSource(String url) {
     try {
-      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
-          .addCategory(Intent.CATEGORY_BROWSABLE));
+      startActivity(CampusWebActivity.intent(this, url));
     } catch (ActivityNotFoundException | SecurityException exception) {
       Toast.makeText(this, R.string.student_tour_source_unavailable, Toast.LENGTH_LONG).show();
     }

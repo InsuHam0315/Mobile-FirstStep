@@ -369,7 +369,7 @@ public final class RouteMapActivity extends SessionActivity {
 
     private void openLink(String url) {
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            startActivity(CampusWebActivity.intent(this, url));
         } catch (ActivityNotFoundException unavailable) {
             Toast.makeText(this, R.string.map_link_unavailable, Toast.LENGTH_SHORT).show();
         }

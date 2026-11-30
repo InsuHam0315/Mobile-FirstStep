@@ -3,7 +3,6 @@ package com.example.firststep;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.Context;
-import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -332,15 +331,14 @@ public final class FacilityDirectoryActivity extends SessionActivity {
     Button link = button("공식 안내 열기 ↗", true);
     panel.addView(link, new LinearLayout.LayoutParams(-1, -2));
     link.setOnClickListener(v -> {
-      Uri uri = Uri.parse(f.officialUrl);
       if (!FacilityCatalogValidator.isOfficialUrl(f.officialUrl)) {
         Toast.makeText(this, "공식 링크를 열 수 없어요.", Toast.LENGTH_SHORT).show();
         return;
       }
       try {
-        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+        startActivity(CampusWebActivity.intent(this, f.officialUrl));
       } catch (ActivityNotFoundException e) {
-        Toast.makeText(this, "링크를 열 브라우저가 없어요.", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "공식 자료를 열 수 없어요.", Toast.LENGTH_SHORT).show();
       }
     });
     ScrollView scroll = new ScrollView(this);

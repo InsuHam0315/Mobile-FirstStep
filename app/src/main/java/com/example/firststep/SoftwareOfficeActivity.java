@@ -48,7 +48,7 @@ public final class SoftwareOfficeActivity extends SessionActivity {
 
     private void openSource(int urlId) {
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(urlId))));
+            startActivity(CampusWebActivity.intent(this, getString(urlId)));
         } catch (ActivityNotFoundException unavailable) {
             Toast.makeText(this, R.string.software_office_browser_unavailable, Toast.LENGTH_SHORT)
                     .show();

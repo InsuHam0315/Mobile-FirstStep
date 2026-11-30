@@ -11,6 +11,7 @@ import android.app.Instrumentation;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import com.example.firststep.CampusWebActivity;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
@@ -374,7 +375,8 @@ public final class IdentityFakeSmokeTest {
     AtomicReference<Intent> opened = new AtomicReference<>();
     Instrumentation.ActivityMonitor browser = new Instrumentation.ActivityMonitor() {
       @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
-        if (!Intent.ACTION_VIEW.equals(intent.getAction())) return null;
+        if (intent.getComponent() == null
+            || !CampusWebActivity.class.getName().equals(intent.getComponent().getClassName())) return null;
         opened.set(new Intent(intent));
         throw new android.content.ActivityNotFoundException("Simulated missing browser");
       }

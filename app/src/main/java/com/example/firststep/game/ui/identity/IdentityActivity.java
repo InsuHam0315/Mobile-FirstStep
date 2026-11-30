@@ -3,7 +3,7 @@ package com.example.firststep.game.ui.identity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
+import com.example.firststep.CampusWebActivity;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -347,7 +347,7 @@ public final class IdentityActivity extends SessionActivity {
 
   private void openSchoolLink(String url) {
     try {
-      openChild(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
+      openChild(CampusWebActivity.intent(this, url));
     } catch (ActivityNotFoundException missingBrowser) {
       openingChild = false;
       Toast.makeText(this, R.string.student_home_link_unavailable, Toast.LENGTH_SHORT).show();
