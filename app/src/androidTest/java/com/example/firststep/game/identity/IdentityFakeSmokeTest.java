@@ -399,7 +399,7 @@ public final class IdentityFakeSmokeTest {
 
   private static void chooseSection(String query, String expectedTitle) {
     onView(withId(R.id.timetable_query)).perform(replaceText(query), closeSoftKeyboard());
-    Matcher<View> row = withText(org.hamcrest.Matchers.containsString(expectedTitle));
+    Matcher<View> row = org.hamcrest.Matchers.allOf(withId(R.id.course_row_title), withText(expectedTitle));
     awaitView(row);
     onView(row).perform(click());
   }
@@ -425,6 +425,15 @@ public final class IdentityFakeSmokeTest {
       assertEquals(2, stored.registeredIds().size());
       screen.recreate();
       awaitView(withId(R.id.student_next_class));
+      Matcher<View> tuesday = withContentDescription("AI기반모바일프로그래밍 01분반, 화요일 3–4교시, 디지털정보관-102");
+      for (String day : new String[]{"월", "수"}) {
+        onView(withContentDescription("AI기반빅데이터프로젝트 01분반, " + day + "요일 3–4교시, 디지털정보관-101"))
+            .check(matches(isClickable()));
+      }
+      onView(tuesday).perform(reveal()).check(matches(isClickable()));
+      evidence("weekly-enrolled");
+      onView(withContentDescription("AI기반모바일프로그래밍 01분반, 목요일 3–4교시, 디지털정보관-102"))
+          .check(matches(isClickable()));
       tap(R.id.game_nav_tour);
       tap(R.id.course_class_open);
       onView(withText(org.hamcrest.Matchers.containsString("AI기반모바일프로그래밍"))).perform(click());
@@ -433,8 +442,7 @@ public final class IdentityFakeSmokeTest {
           org.hamcrest.Matchers.containsString("1 / 2"))));
 
       tap(R.id.game_nav_home);
-      tap(R.id.timetable_manage);
-      chooseSection("117655", "AI기반모바일프로그래밍");
+      onView(tuesday).perform(reveal(), click());
       onView(withText(R.string.timetable_remove)).perform(click());
       assertEquals(1, stored.registeredIds().size());
       tap(R.id.timetable_manage);

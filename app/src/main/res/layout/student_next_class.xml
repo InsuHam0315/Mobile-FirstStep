@@ -10,4 +10,6 @@
         android:layout_marginTop="4dp" />
     <Button android:id="@+id/timetable_map" style="@style/GameCampusGlassPrimary" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/timetable_location" />
+    <com.example.firststep.game.ui.identity.StudentWeekView android:id="@+id/student_week_grid"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
 </com.example.firststep.game.ui.visual.ArtworkGlassLayout>

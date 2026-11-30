@@ -143,6 +143,8 @@ final class StudentCoursePanel {
     }
 
     private void render() {
+        StudentWeekView week = activity.findViewById(R.id.student_week_grid);
+        week.show(enrolled, course -> confirmCourse(timetable, course));
         boolean registered = !enrolled.isEmpty();
         activity.findViewById(R.id.student_next_class).setVisibility(registered ? View.VISIBLE : View.GONE);
         label(R.id.timetable_manage, text(registered ? R.string.timetable_manage : R.string.timetable_register));

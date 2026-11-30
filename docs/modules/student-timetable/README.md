@@ -11,3 +11,7 @@
 ## 수업과 방문 기록
 
 다음 수업은 한국 시간과 학기 중 보강 일정을 기준으로 계산한다. 시험별 시간은 별도 자료가 필요하다. 디지털정보관 151-102호의 AI기반모바일프로그래밍은 학생이 확인한 화·목 11시 시작을 적용한다. 강의실 직접 확인과 Firebase에 저장하는 학과 사무실 방문 기록은 각각 관리한다. 지도는 위치가 등록된 건물로 연결한다.
+
+## Weekly timetable
+
+The home dashboard shows each registered section once per published meeting in a weekly grid. A block opens the section details. Weekend and evening meetings expand the axes. Concurrent meetings share a day column. Sections without a confirmed time appear below the grid. The course picker searches the same local catalogue and marks enrolled sections.
