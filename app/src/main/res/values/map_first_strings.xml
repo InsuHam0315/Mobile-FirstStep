@@ -16,7 +16,7 @@
     <string name="map_building_photo">%1$s 외관 사진</string>
     <string name="map_information">지도 이용 정보</string>
     <string name="map_information_details">지도 제공 · 네이버 지도\n건물 마커에는 OpenStreetMap 기여자의 위치 자료(ODbL 1.0)가 포함되어 있어요. 지도의 네이버 로고를 누르면 범례와 법적 공지를 볼 수 있어요.</string>
-    <string name="map_information_copyright">건물 좌표 출처</string>
+    <string name="map_information_copyright">OpenStreetMap 저작권 및 이용 조건</string>
     <item name="map_provider_status" type="id" />
     <item name="naver_map_view" type="id" />
     <string name="map_provider_missing">이 버전에서는 네이버 지도 연결을 준비하고 있어요.</string>

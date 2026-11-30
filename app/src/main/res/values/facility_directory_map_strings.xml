@@ -3,4 +3,6 @@
     <string name="facility_map_select">이 시설을 지도에서 보기</string>
     <string name="facility_detail_favorite">즐겨찾기 추가</string>
     <string name="facility_detail_unfavorite">즐겨찾기 해제</string>
+    <string name="facility_use_guide">시설 이용 안내 보기</string>
+    <string name="facility_guide_unavailable">시설 이용 안내를 열 수 없어요.</string>
 </resources>

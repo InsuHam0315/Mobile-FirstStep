@@ -61,14 +61,6 @@
                 android:layout_marginTop="16dp"
                 android:text="@string/software_office_map" />
 
-            <TextView style="@style/GameCampusGlassText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="@string/software_office_source_heading"
-                android:textColor="@color/game_color_text"
-                android:textSize="@dimen/game_text_body"
-                android:textStyle="bold" />
 
             <Button
                 android:id="@+id/software_office_source_location"

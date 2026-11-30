@@ -330,16 +330,6 @@ public final class GuideActivity extends SessionActivity {
     throw new IllegalStateException("Missing validated source");
   }
 
-  private GuideBundle.Claim claim(String id) {
-    for (GuideBundle.Claim claim : model.guide.getClaims())
-      if (claim.getId().equals(id)) return claim;
-    throw new IllegalStateException("Missing validated claim");
-  }
-
-  private void sourceButton(GuideBundle.Source source) {
-    sourceButton(content, source, getString(R.string.game_guide_source_open, source.getLabel()));
-  }
-
   private void sourceButton(LinearLayout parent, GuideBundle.Source source, String label) {
     Button button =
         (Button) getLayoutInflater().inflate(R.layout.game_guide_source_button, parent, false);
@@ -392,10 +382,7 @@ public final class GuideActivity extends SessionActivity {
     toggle.setText(label);
     GuideBundle.Source source = source(claim.getSourceId());
     text(detail, claim.getText(), false);
-    text(detail, getString(R.string.game_guide_source, source.getLabel())
-        + "\n" + getString(R.string.game_guide_checked, source.getCheckedDate()), false)
-        .setTextColor(getColor(R.color.game_reskin_muted));
-    sourceButton(detail, source, getString(R.string.game_guide_open_official));
+    sourceButton(detail, source, getString(R.string.game_guide_open_page, source.getLabel()));
     toggle.setTag("guide_section:" + claim.getId());
     int icon = sectionIcon(label);
     boolean expanded = expandedSections.contains(claim.getId());
@@ -542,10 +529,6 @@ public final class GuideActivity extends SessionActivity {
       text(detail, getString(R.string.game_guide_answer,
           optionLabel(question, question.getAnswerId())), false);
       text(detail, question.getExplanation(), false);
-      GuideBundle.Source source = source(claim(question.getClaimId()).getSourceId());
-      text(detail, getString(R.string.game_guide_source, source.getLabel()) + "\n"
-          + getString(R.string.game_guide_checked, source.getCheckedDate()), false);
-      sourceButton(detail, source, getString(R.string.game_guide_review_source));
       content.addView(card);
     }
   }

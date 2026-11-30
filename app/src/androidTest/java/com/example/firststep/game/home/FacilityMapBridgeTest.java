@@ -94,6 +94,11 @@ public final class FacilityMapBridgeTest {
   private static void selectFacility(String name) {
     onView(withContentDescription("시설 검색")).perform(replaceText(name), closeSoftKeyboard());
     onView(withContentDescription(startsWith(name + ", "))).perform(scrollTo(), click());
+    onView(withText(R.string.facility_use_guide)).perform(scrollTo())
+        .check(androidx.test.espresso.assertion.ViewAssertions.matches(
+            androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
+    onView(withText(org.hamcrest.Matchers.containsString("공식 링크 확인일")))
+        .check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
   }
 
   private void awaitContext(Activity map, String expected) {

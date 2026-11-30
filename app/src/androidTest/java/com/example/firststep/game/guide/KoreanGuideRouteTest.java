@@ -2,6 +2,7 @@ package com.example.firststep.game.guide;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.*;
 import static org.hamcrest.Matchers.is;
@@ -200,8 +201,7 @@ public final class KoreanGuideRouteTest {
       tap(R.id.narration_next);
       tap(R.id.narration_next);
       NarrationActivity first = koreanNarrationAt(3);
-      onView(withId(R.id.narration_source_details)).perform(reveal())
-          .check(matches(withSubstring("https://www.kunsan.ac.kr/index.kunsan?contentsSid=7359&sso=ok")));
+      onView(withSubstring("https://")).check(doesNotExist());
       onMain(() -> { first.recreate(); return null; });
       awaitActivity(NarrationActivity.class, a -> a != first
           && context.getString(R.string.game_narration_position, 3, 7)
@@ -239,7 +239,7 @@ public final class KoreanGuideRouteTest {
     assertEquals(before, databaseHashes());
   }
 
-  @Test public void koreanSpeechUnavailableKeepsManualCaptionAndKoreanSource() throws Exception {
+  @Test public void koreanSpeechUnavailableKeepsManualCaption() throws Exception {
     Intent intent = NarrationActivity.koreanIntent(context)
         .putExtra("game_narration_debug_speech_mode", "absent");
     try (ActivityScenario<NarrationActivity> screen = ActivityScenario.launch(intent)) {
@@ -252,8 +252,7 @@ public final class KoreanGuideRouteTest {
       tap(R.id.narration_next);
       tap(R.id.narration_next);
       koreanNarrationAt(4);
-      onView(withId(R.id.narration_source_details)).perform(reveal())
-          .check(matches(withSubstring("https://www.kunsan.ac.kr/korean/index.kunsan?menuCd=DOM_000001101004000000")));
+      onView(withSubstring("https://")).check(doesNotExist());
       screen.recreate();
       koreanNarrationAt(4);
     }

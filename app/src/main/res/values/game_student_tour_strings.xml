@@ -26,11 +26,11 @@
     <string name="student_tour_desk_title">학과 학습</string>
     <string name="student_tour_desk_subtitle">%1$s · %2$d / %3$d</string>
     <string name="student_tour_desk_observed">강린 · ‘%1$s’에 관심이 있군요. ‘%2$s’ 안내에서 이 선택과 연결되는 대목을 찾아보세요.</string>
-    <string name="student_tour_source_title">공식 자료</string>
-    <string name="student_tour_official_video">학교 공식 홍보 영상 보기</string>
-    <string name="student_tour_official_video_software">학교 공식 소프트웨어학부 홍보 영상 (2022)</string>
+    <string name="student_tour_source_title">학과 자료</string>
+    <string name="student_tour_official_video">학과 소개 영상 보기</string>
+    <string name="student_tour_official_video_software">소프트웨어학부 소개 영상 (2022)</string>
     <string name="student_tour_office_title">방문 위치 및 연락처</string>
-    <string name="student_tour_office_source">학교 공식 위치·연락처 안내 보기</string>
+    <string name="student_tour_office_source">위치·연락처 보기</string>
     <string name="student_tour_office_software">디지털정보관 1층 151-104호</string>
     <string name="student_tour_contact_software">063-469-8911</string>
     <string name="student_tour_office_korean">인문관 3층 1326호</string>
@@ -45,7 +45,7 @@
     <string name="student_tour_contact_nursing">063-469-1990 · 063-469-1991</string>
     <string name="student_tour_office_education">황룡문화관 2층 대학원 통합행정실</string>
     <string name="student_tour_contact_education">063-469-4113~4</string>
-    <string name="student_tour_source_unavailable">링크를 열 수 없습니다. 주소를 복사해서 확인해 주세요.</string>
+    <string name="student_tour_source_unavailable">페이지를 열 수 없어요. 잠시 후 다시 시도해 주세요.</string>
     <string name="student_tour_open_quiz">퀴즈 풀기</string>
     <string name="student_tour_quiz_title">학과 퀴즈</string>
     <string name="student_tour_quiz_submit">결과 보기</string>

@@ -51,14 +51,6 @@
                 android:background="@drawable/game_narration_bubble" android:padding="@dimen/game_space_medium"
                 android:textSize="18sp" android:lineSpacingExtra="3dp" android:textColor="@color/game_color_text"
                 android:accessibilityLiveRegion="polite" />
-            <TextView android:id="@+id/narration_provenance"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:paddingTop="8dp" android:textColor="@color/game_color_text"
-                android:textSize="@dimen/game_text_body" />
-            <TextView android:id="@+id/narration_source_details"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textColor="@color/game_color_text" android:textSize="@dimen/game_text_body"
-                android:visibility="gone" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:gravity="center" android:orientation="horizontal">
                 <com.google.android.material.button.MaterialButton android:id="@+id/narration_replay" style="@style/Widget.MaterialComponents.Button.TextButton"
@@ -66,9 +58,6 @@
                     app:icon="@drawable/game_narration_speaker" app:iconSize="22dp" app:iconPadding="6dp" app:iconGravity="textStart" app:iconTint="@color/game_color_text"
                     android:textAllCaps="false" android:textColor="@color/game_color_text"
                     android:text="@string/game_narration_replay_short" android:enabled="false" />
-                <Button android:id="@+id/narration_source" style="@style/GameNarrationTextButton"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:textColor="@color/game_reskin_link" android:visibility="gone" />
             </LinearLayout>
             <TextView android:id="@+id/narration_status" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:textSize="@dimen/game_text_body"

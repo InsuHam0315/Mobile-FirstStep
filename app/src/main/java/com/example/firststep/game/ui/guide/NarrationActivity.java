@@ -26,10 +26,9 @@ public final class NarrationActivity extends SessionActivity {
   }
 
   private NarrationContent content;
-  private GuideBundle guide;
   private NarrationState state;
   private IntroSpeech speech;
-  private TextView caption, position, source, status, provenance, sourceDetails;
+  private TextView caption, position, status;
   private Button previous, next, replay, finishButton;
   private LinearProgressIndicator progress;
   private final ExecutorService loader = Executors.newSingleThreadExecutor();
@@ -49,10 +48,7 @@ public final class NarrationActivity extends SessionActivity {
     });
     caption = findViewById(R.id.narration_caption);
     position = findViewById(R.id.narration_position);
-    source = findViewById(R.id.narration_source);
     status = findViewById(R.id.narration_status);
-    provenance = findViewById(R.id.narration_provenance);
-    sourceDetails = findViewById(R.id.narration_source_details);
     previous = findViewById(R.id.narration_previous);
     next = findViewById(R.id.narration_next);
     replay = findViewById(R.id.narration_replay);
@@ -75,12 +71,9 @@ public final class NarrationActivity extends SessionActivity {
       try {
         NarrationContent loadedContent = NarrationAsset.load(app, korean
             ? NarrationContent.KOREAN_DATASET_ID : NarrationContent.DATASET_ID);
-        GuideBundle loadedGuide = new AssetGuideRepository(app, korean
-            ? GuideDecoder.KOREAN_DATASET_ID : GuideDecoder.DATASET_ID).load();
         runOnUiThread(() -> {
           if (destroyed || isFinishing()) return;
           content = loadedContent;
-          guide = loadedGuide;
           state = new NarrationState(content.sentences().size(), restoredPosition);
           findViewById(R.id.narration_controls).setVisibility(View.VISIBLE);
           progress.setMax(content.sentences().size());
@@ -133,46 +126,5 @@ public final class NarrationActivity extends SessionActivity {
     next.setVisibility(last ? View.GONE : View.VISIBLE);
     next.setEnabled(!last);
     finishButton.setVisibility(last ? View.VISIBLE : View.GONE);
-    sourceDetails.setVisibility(View.GONE);
-    provenance.setVisibility(View.VISIBLE);
-    if (sentence.provenance == NarrationContent.Provenance.FICTIONAL) {
-      provenance.setText(R.string.game_narration_fictional);
-    } else if (sentence.provenance == NarrationContent.Provenance.EDITORIAL) {
-      provenance.setText(R.string.game_narration_editorial);
-    } else {
-      provenance.setVisibility(View.GONE);
-    }
-    source.setVisibility(View.GONE);
-    source.setOnClickListener(null);
-    source.setContentDescription(null);
-    if (sentence.provenance != NarrationContent.Provenance.CLAIM) return;
-    GuideBundle.Source origin = findSource(sentence.claimId);
-    if (origin == null) {
-      status.setText(R.string.game_narration_source_unavailable);
-      return;
-    }
-    sourceDetails.setText(getString(R.string.game_narration_source_details,
-        origin.getLabel(), origin.getCheckedDate(), origin.getUrl()));
-    sourceDetails.setVisibility(View.VISIBLE);
-    source.setText(R.string.game_guide_review_source);
-    source.setContentDescription(getString(R.string.game_narration_source_accessibility,
-        origin.getLabel(), origin.getCheckedDate()));
-    source.setVisibility(View.VISIBLE);
-    source.setOnClickListener(v -> {
-      if (!GuideAdapters.openOfficialSource(this, origin)) {
-        status.setText(R.string.game_guide_source_failed);
-      }
-    });
-  }
-
-  private GuideBundle.Source findSource(String claimId) {
-    for (GuideBundle.Claim claim : guide.getClaims()) {
-      if (!claim.getId().equals(claimId)) continue;
-      for (GuideBundle.Source source : guide.getSources()) {
-        if (source.getId().equals(claim.getSourceId())) return source;
-      }
-      break;
-    }
-    return null;
   }
 }

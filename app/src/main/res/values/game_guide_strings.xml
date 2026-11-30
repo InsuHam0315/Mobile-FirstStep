@@ -7,16 +7,13 @@
     <string name="game_guide_entry">소프트웨어학과 안내·연습</string>
     <string name="game_guide_no_progress">탐방 기록과 보상에 반영되지 않는 학습 화면입니다.</string>
     <string name="game_guide_unverified">현장 도착 위치·반경은 아직 검증하지 않았습니다.</string>
-    <string name="game_guide_loading">기기에 저장된 공식 출처 안내를 읽고 있습니다.</string>
+    <string name="game_guide_loading">학과 안내를 불러오는 중입니다.</string>
     <string name="game_guide_unavailable">안내 자료 또는 연습 상태를 확인하지 못했습니다. 다른 탐방 자료로 바꾸지 않습니다. 다시 불러오면 이 화면의 연습을 새로 시작합니다.</string>
-    <string name="game_guide_source_failed">공식 원문을 열 수 없습니다. 인터넷 연결을 확인해 주세요. 저장된 안내와 연습은 계속 이용할 수 있습니다.</string>
-    <string name="game_guide_offline">안내와 연습은 오프라인에서 이용할 수 있습니다. 공식 원문 열기에는 인터넷 연결이 필요합니다.</string>
+    <string name="game_guide_source_failed">페이지를 열 수 없어요. 인터넷 연결을 확인해 주세요.</string>
+    <string name="game_guide_offline">안내와 연습은 오프라인에서 이용할 수 있습니다. 학과 페이지를 열려면 인터넷 연결이 필요합니다.</string>
     <string name="game_guide_test_environment">시험용 모의 입력: 자료 읽기 또는 원문 열기 실패를 재현합니다.</string>
     <string name="game_guide_sequence">학과 알아보기 → 방문 정보 확인 → 학교생활 정보 찾기 → 연습 퀴즈
 학습 순서는 이 안내를 위해 구성했습니다.</string>
-    <string name="game_guide_checked">공식 페이지 확인: %1$s</string>
-    <string name="game_guide_source">출처: %1$s</string>
-    <string name="game_guide_source_open">공식 원문 열기 · %1$s</string>
     <string name="game_guide_start">연습 문제 풀기</string>
     <string name="game_guide_submit">채점하기</string>
     <string name="game_guide_retry">다시 연습</string>
@@ -35,11 +32,6 @@
     <string name="game_narration_limit">이 안내 요정은 미리보기를 위한 허구의 안내자입니다. 탐방 기록과 보상에 반영되지 않습니다. 현장 도착 위치·반경은 아직 검증하지 않았습니다.</string>
     <string name="game_narration_art">임시 안내 요정 그림</string>
     <string name="game_narration_position">%1$d / %2$d</string>
-    <string name="game_narration_source">출처: %1$s\n공식 페이지 확인: %2$s\n%3$s\n눌러서 공식 원문 보기</string>
-    <string name="game_narration_source_details">출처: %1$s\n공식 페이지 확인: %2$s\n%3$s</string>
-    <string name="game_narration_source_unavailable">출처를 확인할 수 없습니다. 안내 화면에서 공식 자료를 확인해 주세요.</string>
-    <string name="game_narration_fictional">허구의 안내자 인사</string>
-    <string name="game_narration_editorial">안내를 위해 구성한 문장</string>
     <string name="game_narration_unavailable">소개를 불러오지 못했습니다. 연습 문제는 계속 이용할 수 있습니다.</string>
     <string name="game_narration_previous">이전 문장</string>
     <string name="game_narration_next">다음 문장</string>
@@ -57,7 +49,7 @@
     <string name="game_guide_section_life">학교생활 정보</string>
     <string name="game_guide_expanded">펼쳐짐</string>
     <string name="game_guide_collapsed">접힘</string>
-    <string name="game_guide_open_official">공식 원문 열기 ↗</string>
+    <string name="game_guide_open_page">%1$s 열기</string>
     <string name="game_guide_back_arrow">←</string>
     <string name="game_guide_previous">이전</string>
     <string name="game_guide_next">다음 문제</string>
@@ -67,7 +59,6 @@
     <string name="game_guide_review_location">학과 위치</string>
     <string name="game_guide_review_values">학과의 세 가지 가치</string>
     <string name="game_guide_review_notice">최신 공지와 학사 안내</string>
-    <string name="game_guide_review_source">공식 출처 보기 ↗</string>
     <string name="game_narration_heading">요정 소개</string>
     <string name="game_narration_back">뒤로가기</string>
     <string name="game_narration_info_button">ⓘ 미리보기 안내</string>
@@ -75,7 +66,6 @@
     <string name="game_narration_info_confirm">확인</string>
     <string name="game_narration_replay_short">다시 듣기</string>
     <string name="game_narration_start_practice">연습 시작</string>
-    <string name="game_narration_source_accessibility">공식 출처 보기. %1$s. 공식 페이지 확인: %2$s</string>
     <style name="GameNarrationTextButton" parent="Widget.AppCompat.Button.Borderless">
         <item name="android:minHeight">@dimen/game_touch_min</item>
         <item name="android:textAllCaps">false</item>

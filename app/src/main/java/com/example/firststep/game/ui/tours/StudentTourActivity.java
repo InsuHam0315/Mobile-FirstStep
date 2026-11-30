@@ -428,7 +428,6 @@ public final class StudentTourActivity extends SessionActivity {
     hero(model.tour.name, getString(R.string.student_tour_source_title), false);
     reading();
     officeDetails();
-    sources();
     videoLink();
     button(content, R.string.student_tour_previous, false, this::back);
   }
@@ -605,7 +604,6 @@ public final class StudentTourActivity extends SessionActivity {
       button(content, R.string.student_tour_kangrin_skip, false,
           () -> move(StudentTourViewModel.Page.DESK));
     }
-    sources();
   }
 
   private void desk() {
@@ -783,15 +781,6 @@ public final class StudentTourActivity extends SessionActivity {
     if (state == StudentTourViewModel.History.FAILED) message = R.string.student_tour_history_failed;
     historyStatus.setText(message);
     retrySave.setVisibility(state == StudentTourViewModel.History.FAILED ? View.VISIBLE : View.GONE);
-  }
-
-  private void sources() {
-    LinearLayout panel = card(content);
-    heading(panel, getString(R.string.student_tour_source_title));
-    for (StudentTourCatalog.Source source : model.tour.sources) {
-      button(panel, source.label, false, () -> openSource(source.url));
-      body(panel, source.url).setTextIsSelectable(true);
-    }
   }
 
   private void openSource(String url) {

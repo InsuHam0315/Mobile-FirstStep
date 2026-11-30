@@ -34,12 +34,6 @@
         <RadioGroup android:id="@+id/game_tour_quiz_options"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" android:orientation="vertical" android:saveEnabled="false" />
-        <View android:id="@+id/game_tour_quiz_source_divider"
-            android:layout_width="match_parent" android:layout_height="1dp"
-            android:layout_marginTop="10dp" android:background="@color/game_reskin_line" />
-        <Button android:id="@+id/game_tour_quiz_source" style="@style/GameNarrationTextButton"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="@color/game_reskin_link" android:text="@string/game_guide_review_source" />
     </LinearLayout>
     <TextView android:id="@+id/game_tour_quiz_note"
         android:layout_width="match_parent" android:layout_height="wrap_content"
