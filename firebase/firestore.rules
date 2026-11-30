@@ -66,10 +66,14 @@ service cloud.firestore {
       allow list, delete: if false;
     }
     match /users/{uid}/timetable2026Fall/{sectionId} {
+      function timetableOwner() {
+        return owner(uid) && !uid.matches('(?i)^(guest|anonymous)$')
+          && request.auth.token.firebase.sign_in_provider in ['google.com', 'oidc.kakao'];
+      }
       function validSectionId() { return sectionId.matches('^[1-9][0-9]*$'); }
-      allow get: if studentHistoryOwner(uid) && validSectionId();
-      allow list: if studentHistoryOwner(uid);
-      allow create, update: if studentHistoryOwner(uid) && validSectionId()
+      allow get: if timetableOwner() && validSectionId();
+      allow list: if timetableOwner();
+      allow create, update: if timetableOwner() && validSectionId()
         && request.resource.data.keys().hasOnly(['selected'])
         && request.resource.data.selected is bool;
       allow delete: if false;

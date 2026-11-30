@@ -209,13 +209,12 @@ test('avatar validates exact bytes field on create and update', async () => {
 
 const timetablePath = uid => `users/${uid}/timetable2026Fall`;
 
-test('timetable selections and removal tombstones restore across devices for profiled social users', async () => {
+test('timetable selections and removal tombstones restore across devices before social users complete their profile', async () => {
   for (const provider of ['google.com', 'oidc.kakao']) {
     const uid = 'schedule-' + provider, account = student(uid, provider);
     const path = timetablePath(uid), section = doc(account, path, '12');
-    await assertFails(setDoc(section, {selected:true}));
-    await assertFails(getDocs(collection(account, path)));
-    await setDoc(doc(account, 'users', uid), profile(uid));
+    assert.equal((await getDoc(doc(account, 'users', uid))).exists(), false);
+    assert.equal((await assertSucceeds(getDocs(collection(account, path)))).size, 0);
     await assertSucceeds(setDoc(section, {selected:true}));
     const peer = student(uid, provider);
     assert.equal((await assertSucceeds(getDoc(doc(peer, path, '12')))).data().selected, true);
@@ -246,5 +245,14 @@ test('timetable documents validate exact schema and reject malformed IDs and oth
     await assertFails(getDocs(collection(outsider, path)));
     await assertFails(setDoc(doc(outsider, path, '1'), {selected:false}));
     await assertFails(deleteDoc(doc(outsider, path, '1')));
+  }
+});
+
+test('reserved guest and anonymous UIDs cannot use the timetable even with a social provider claim', async () => {
+  for (const uid of ['Guest', 'anonymous']) {
+    const account = student(uid), path = timetablePath(uid);
+    await assertFails(getDoc(doc(account, path, '12')));
+    await assertFails(getDocs(collection(account, path)));
+    await assertFails(setDoc(doc(account, path, '12'), {selected:true}));
   }
 });
