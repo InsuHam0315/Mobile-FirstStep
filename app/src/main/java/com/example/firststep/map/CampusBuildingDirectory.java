@@ -85,6 +85,28 @@ public final class CampusBuildingDirectory {
         return !term.isEmpty() && (term.endsWith("151102") || normalize(MOBILE_COURSE).contains(term));
     }
 
+    /** Resolve a single published classroom to a known building; preserve unmapped room labels in the timetable. */
+    public static Building forTimetableRoom(String officialRoom) {
+        if (officialRoom == null) return null;
+        String room = officialRoom.trim();
+        if (room.startsWith("[") && room.endsWith("]")) room = room.substring(1, room.length() - 1);
+        String prefix = room.split("-", 2)[0].trim();
+        switch (prefix) {
+            case "디지털정보관": return DIGITAL_INFORMATION_HALL;
+            case "인문관": return HUMANITIES_OFFICE;
+            case "사회관": return find("social-sciences");
+            case "공학3": return find("engineering-3");
+            case "공학5": return find("engineering-5");
+            case "자연과학1": return find("natural-science-1");
+            case "해양1": return find("marine-science-1");
+            case "예술관": return find("arts-college");
+            case "종합": return find("comprehensive-education");
+            case "아카데미홀": return find("academy-hall");
+            case "체육관": return find("campus-gym");
+            default: return null;
+        }
+    }
+
     public static Building find(String id) {
         for (Building building : SEARCHABLE) {
             if (building.id.equals(id)) return building;

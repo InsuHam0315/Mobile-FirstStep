@@ -30,6 +30,13 @@ public final class CampusBuildingDirectoryTest {
         assertTrue(CampusBuildingDirectory.search("공대 5호관").contains(engineeringFive));
     }
 
+    @Test public void timetableRoomsMapOnlyToTheirOwnBuilding() {
+        org.junit.Assert.assertEquals("digital-information-hall", CampusBuildingDirectory.forTimetableRoom("[디지털정보관-101]").id);
+        org.junit.Assert.assertEquals("marine-science-1", CampusBuildingDirectory.forTimetableRoom("해양1-104").id);
+        org.junit.Assert.assertNull(CampusBuildingDirectory.forTimetableRoom("해양2-104"));
+        org.junit.Assert.assertNull(CampusBuildingDirectory.forTimetableRoom("원격강의"));
+    }
+
     private static void assertNamesFound(String query, String... expectedNames) {
         List<CampusBuildingDirectory.Building> results = CampusBuildingDirectory.search(query);
         for (String name : expectedNames) {

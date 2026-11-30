@@ -82,6 +82,11 @@ public final class RouteMapActivity extends SessionActivity {
                 .putExtra(EXTRA_MOBILE_ROOM, true);
     }
 
+    public static Intent classroomIntent(Context context, String buildingId, String courseTitle, String room) {
+        return buildingIntent(context, buildingId).putExtra(EXTRA_CLASS_LABEL,
+                context.getString(R.string.map_course_and_room, courseTitle, room));
+    }
+
     /** Only the department's visit action may start an arrival check. */
     public static Intent softwareFieldVisitIntent(Context context) {
         return digitalInformationHallIntent(context).putExtra(EXTRA_SOFTWARE_VISIT, true);
@@ -112,6 +117,8 @@ public final class RouteMapActivity extends SessionActivity {
     }
 
     private boolean following, followCenter, locationWanted, browseOnly;
+    private static final String EXTRA_CLASS_LABEL = "firststep.campus_map.class_label";
+    private String classLabel;
     private boolean mapFirst, mobileRoom;
     private String pendingDialog;
     private boolean fieldVisit, permissionAsked, resumed, cameraOpening;
@@ -150,6 +157,7 @@ public final class RouteMapActivity extends SessionActivity {
                         getIntent().getStringExtra(EXTRA_BUILDING_ID));
         mapFirst = browseOnly && !fieldVisit && (getIntent().getBooleanExtra(EXTRA_MAIN_NAV, false)
                 || getIntent().getBooleanExtra(EXTRA_MAP_FIRST, false));
+        classLabel = (state == null) ? getIntent().getStringExtra(EXTRA_CLASS_LABEL) : state.getString(EXTRA_CLASS_LABEL);
         mobileRoom = state == null ? getIntent().getBooleanExtra(EXTRA_MOBILE_ROOM, false)
                 : state.getBoolean(STATE_MOBILE_ROOM);
         permissionAsked = state != null && state.getBoolean(STATE_PERMISSION_ASKED);
@@ -294,6 +302,7 @@ public final class RouteMapActivity extends SessionActivity {
     private void selectBuilding(Building selected, boolean classroom) {
         building = selected;
         mobileRoom = classroom;
+        classLabel = null;
         facilityId = null;
         followCenter = false;
         showFacilityContext();
@@ -310,7 +319,7 @@ public final class RouteMapActivity extends SessionActivity {
             if (building == null) return;
             String detail = digitalHall ? getString(mobileRoom ? R.string.map_mobile_room
                     : R.string.map_digital_both_rooms) : building.detail;
-            selected.setText(getString(R.string.map_building_selection, building.name, detail));
+            selected.setText(getString(R.string.map_building_selection, building.name, classLabel == null ? detail : classLabel));
             selected.setOnClickListener(v -> showBuildingDetails());
             View photo = findViewById(R.id.map_place_photo);
             photo.setVisibility(digitalHall ? View.VISIBLE : View.GONE);
@@ -421,7 +430,7 @@ public final class RouteMapActivity extends SessionActivity {
         }
         AlertDialog.Builder details = new AlertDialog.Builder(this)
                 .setTitle(selected.name)
-                .setMessage(fieldVisit ? getString(description) : (mobileRoom ? getString(R.string.map_mobile_directions) : getString(description, selected.detail)))
+                .setMessage(classLabel != null ? classLabel : fieldVisit ? getString(description) : (mobileRoom ? getString(R.string.map_mobile_directions) : getString(description, selected.detail)))
                 .setNeutralButton(R.string.map_building_source, (dialog, which) ->
                         openLink(selected.sourceUrl))
                 .setNegativeButton(R.string.map_dialog_close, null);
@@ -525,6 +534,7 @@ public final class RouteMapActivity extends SessionActivity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putBoolean(STATE_MOBILE_ROOM, mobileRoom);
+        state.putString(EXTRA_CLASS_LABEL, classLabel);
         state.putBoolean(STATE_PERMISSION_ASKED, permissionAsked);
         if (map != null) state.putBundle(STATE_MAP_VIEWPORT, map.saveViewport());
         if (browseOnly) {

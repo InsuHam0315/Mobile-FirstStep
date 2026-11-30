@@ -9,4 +9,5 @@
     <string name="map_mobile_room">AI기반모바일프로그래밍 · 151-102호</string>
     <string name="map_mobile_directions">151번 디지털정보관의 유리문 출입구로 들어가 151-102호 표지판을 확인하세요.</string>
     <string name="map_digital_both_rooms">AI기반모바일프로그래밍 · 151-102호\n소프트웨어학과 사무실 · 151-104호</string>
+    <string name="map_course_and_room">%1$s · %2$s</string>
 </resources>
