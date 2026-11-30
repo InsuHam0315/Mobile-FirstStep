@@ -64,19 +64,19 @@ public final class SoftwareFieldJourneyTest {
       FieldLookControls.await(R.id.field_discovery_alternative);
       onView(withText(R.string.field_arrival_title)).check(matches(isDisplayed()));
       onView(withText(R.string.field_arrival_camera)).check(matches(isDisplayed()));
-      if ("true".equals(InstrumentationRegistry.getArguments().getString("externalFieldRotation"))) {
+      if ("true".equals(InstrumentationRegistry.getArguments().getString("externalFieldSummon"))) {
         onView(withId(R.id.field_discovery_retry)).perform(click());
-        FieldLookControls.await(R.id.field_look_manual);
+        FieldLookControls.await(R.id.field_more_hint);
         onView(withId(R.id.field_discovery_kangrin)).check(matches(org.hamcrest.Matchers.not(isDisplayed())));
-        android.util.Log.i("FieldLookJourney", "Waiting for virtual device to turn");
+        android.util.Log.i("FieldLookJourney", "Waiting for a shake or covered light sensor");
         FieldLookControls.await(R.id.field_discovery_kangrin);
       } else {
         FieldLookControls.startManualSearch();
-        onView(withId(R.id.field_more_hint)).perform(click());
         onView(withText(R.string.field_next_hint)).perform(click());
-        FieldLookControls.turnTowardKangrin();
+        FieldLookControls.summonKangrin();
       }
       onView(withId(R.id.field_discovery_kangrin)).perform(reveal(), click());
+      FieldLookControls.finishDialogue();
       waitForView(StudentTourActivity.class, R.id.game_student_tour_title,
           context.getString(R.string.student_tour_field_intro_title));
       onView(withText(R.string.student_tour_open_quiz)).check(doesNotExist());

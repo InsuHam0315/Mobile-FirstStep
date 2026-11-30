@@ -21,31 +21,27 @@ import com.example.firststep.game.ui.tours.SoftwareFieldDiscoveryActivity;
 public final class FieldLookControls {
   private FieldLookControls() {}
 
+  /** Opens the button fallback; on sensor devices it appears after the first hint. */
   public static void startManualSearch() {
-    int ready = await(R.id.field_discovery_alternative, R.id.field_look_right, R.id.field_look_manual);
+    int ready = await(R.id.field_discovery_alternative, R.id.field_more_hint, R.id.field_look_manual);
     if (ready == R.id.field_discovery_alternative) {
       onView(withId(ready)).perform(click());
-      ready = await(R.id.field_look_right, R.id.field_look_manual);
+      ready = await(R.id.field_more_hint, R.id.field_look_manual);
     }
     onView(withId(R.id.field_discovery_kangrin)).check(matches(not(isDisplayed())));
-    if (ready == R.id.field_look_manual) onView(withId(ready)).perform(click());
-    await(R.id.field_look_right);
+    if (ready == R.id.field_more_hint) onView(withId(ready)).perform(click());
+    await(R.id.field_look_manual);
   }
 
-  public static void turnTowardKangrin() {
-    for (int i = 0; i < 24; i++) {
-      onView(withId(R.id.field_look_right)).perform(click());
-      boolean[] seen = {false};
-      InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-        for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) {
-          if (a instanceof SoftwareFieldDiscoveryActivity) {
-            seen[0] = a.findViewById(R.id.field_discovery_kangrin).isShown();
-          }
-        }
-      });
-      if (seen[0]) break;
-    }
+  public static void summonKangrin() {
+    onView(withId(R.id.field_look_manual)).perform(click());
     onView(withId(R.id.field_discovery_kangrin)).check(matches(isDisplayed()));
+  }
+
+  /** Skips Kangrin's building introduction dialogue after the student taps Kangrin. */
+  public static void finishDialogue() {
+    await(R.id.field_dialogue_skip);
+    onView(withId(R.id.field_dialogue_skip)).perform(click());
   }
 
   public static int await(int... ids) {

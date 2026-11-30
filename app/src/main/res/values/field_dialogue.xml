@@ -1,0 +1,21 @@
+<resources>
+    <string name="field_dialogue_name">강린</string>
+    <string name="field_dialogue_next">다음</string>
+    <string name="field_dialogue_continue">계속하기</string>
+    <string name="field_dialogue_replay">다시 듣기</string>
+    <string name="field_dialogue_skip">건너뛰기</string>
+    <!-- Facts come from CampusBuildingDirectory and software_narration_v1; the office number stays a mission answer. -->
+    <string-array name="field_dialogue_software">
+        <item>찾았다! 나 강린이야. 여기는 디지털정보관이야.</item>
+        <item>이 건물 1층에는 소프트웨어학과가 있어.</item>
+        <item>3층에는 컴퓨터정보공학과, 4층에는 간호학과가 있어.</item>
+        <item>소프트웨어학과는 소통·융합·공유를 바탕으로 실무 소프트웨어 역량을 키우는 교육을 소개하고 있어.</item>
+        <item>이제 1층에서 소프트웨어학과 사무실을 같이 찾아보자!</item>
+    </string-array>
+    <string-array name="field_dialogue_library">
+        <item>찾았다! 나 강린이야. 여기는 황룡도서관이야.</item>
+        <item>팀 과제나 발표 연습을 할 때는 2층의 그룹스터디룸과 프레젠테이션룸을 찾아보면 돼.</item>
+        <item>건물 안의 시설 위치는 1층 안내실에서 확인할 수 있어.</item>
+        <item>그런데 나 지금 고민이 하나 있어. 내 부탁 좀 들어줄래?</item>
+    </string-array>
+</resources>
