@@ -262,6 +262,8 @@ public final class CampusMapView extends FrameLayout implements ComponentCallbac
 
     private void addBuilding(CampusBuildingDirectory.Building building) {
         Marker marker = addMarker(building.latitude, building.longitude, building.name, selected == building);
+        marker.setHideCollidedMarkers(selected != building);
+        marker.setForceShowIcon(selected == building);
         marker.setTag(building.id);
         marker.setOnClickListener(overlay -> {
             if (listener != null) listener.selectedBuilding(building);
