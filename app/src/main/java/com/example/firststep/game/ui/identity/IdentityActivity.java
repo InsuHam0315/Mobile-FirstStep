@@ -157,6 +157,12 @@ public final class IdentityActivity extends SessionActivity {
     findViewById(R.id.game_identity_logout).setOnClickListener(v -> model.controller.logout());
     findViewById(R.id.game_identity_welcome_cancel).setOnClickListener(v -> model.controller.logout());
     findViewById(R.id.game_identity_retry).setOnClickListener(v -> model.controller.retry());
+    findViewById(R.id.my_profile_edit_link).setOnClickListener(v -> openEditor());
+    findViewById(R.id.my_visit_start).setOnClickListener(v -> {
+      String department = model.choice.canonical().getDepartment();
+      if (StudentTourActivity.supports(department)) openChild(StudentTourActivity.destinationIntent(this, department));
+      else switchTab(EXPLORE);
+    });
     findViewById(R.id.game_identity_begin_edit).setOnClickListener(v -> openEditor());
     findViewById(R.id.game_identity_save).setOnClickListener(v -> save());
     findViewById(R.id.game_academic_retry).setOnClickListener(v -> model.loadCatalog());
@@ -417,18 +423,26 @@ public final class IdentityActivity extends SessionActivity {
     boolean editor = tab == EDIT;
     visible(R.id.game_identity_root, entered && (tab == MY || editor));
     visible(R.id.my_page_overview, !editor);
+    findViewById(R.id.game_identity_root).setBackgroundColor(editor ? android.graphics.Color.TRANSPARENT : getColor(R.color.my_page_paper));
+    int pageText = editor ? getColor(R.color.game_glass_text) : getColor(R.color.my_page_ink);
+    for (int id : new int[] {R.id.my_page_title, R.id.game_identity_status, R.id.game_identity_logout}) {
+      ((TextView) findViewById(id)).setTextColor(pageText);
+    }
+    ((TextView) findViewById(R.id.game_identity_logout)).setText(
+        s.getUid() == null ? R.string.game_identity_logout : R.string.my_logout);
     ((TextView) findViewById(R.id.my_page_title)).setText(editor ? R.string.game_main_edit : R.string.game_main_my);
     visible(R.id.game_identity_form, editor);
     visible(R.id.game_identity_status, editor || s.getStage() == SessionState.Stage.PENDING_FAILURE);
     visible(R.id.game_main_navigation, entered);
     Button profile = findViewById(R.id.game_identity_begin_edit);
-    String profileLabel = getString(R.string.game_main_edit);
+    String profileLabel = getString(R.string.my_profile_placeholder);
     if (s.getStage() == SessionState.Stage.COMPLETE && draft.isComplete()) {
       profileLabel = getString(R.string.my_profile_summary, draft.getName(), draft.getDepartment());
     }
     profile.setText(profileLabel);
     profile.setContentDescription(getString(R.string.my_profile_open, profileLabel));
     profile.setEnabled(s.canEdit() || s.getStage() == SessionState.Stage.COMPLETE);
+    findViewById(R.id.my_profile_edit_link).setEnabled(profile.isEnabled());
     if (editor && s.getStage() == SessionState.Stage.COMPLETE) {
       // A confirmed save (or a reload returning a confirmed profile) returns to the overview.
       tab = MY;
@@ -465,6 +479,7 @@ public final class IdentityActivity extends SessionActivity {
     ((TextView) findViewById(R.id.game_main_local_status)).setText(localStatus == 0 ? "" : getString(localStatus));
     int environment = model.runtime.kind() == IdentityRuntime.Kind.FAKE ? R.string.game_identity_fake
         : model.runtime.kind() == IdentityRuntime.Kind.LOCAL_EMULATOR ? R.string.game_identity_emulator : R.string.game_identity_live;
+    visible(R.id.game_identity_environment, editor);
     ((TextView) findViewById(R.id.game_identity_environment)).setText(environment);
     CampusChoice homeChoice = model.choice.canonical();
     String selectedDepartment = homeChoice.getDepartment();
@@ -591,6 +606,7 @@ public final class IdentityActivity extends SessionActivity {
 
   private void resetVisitHistory(int message) {
     ((TextView) findViewById(R.id.student_visit_history)).setText(message);
+    visible(R.id.my_visit_start, false);
     visible(R.id.student_visit_map, false);
     visible(R.id.student_visit_retry, false);
   }
@@ -616,7 +632,16 @@ public final class IdentityActivity extends SessionActivity {
           .format(new java.util.Date(state.softwareOfficeVisitedAtMillis));
       visitText = getString(R.string.student_visit_row, date) + "\n" + visitText;
     }
-    ((TextView) findViewById(R.id.student_visit_history)).setText(visitText);
+    android.text.SpannableString visitSummary = new android.text.SpannableString(visitText);
+    if (hasVisit) {
+      int end = visitText.indexOf('\n');
+      if (end > 0) {
+        visitSummary.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, end, 0);
+        visitSummary.setSpan(new android.text.style.RelativeSizeSpan(1.2f), 0, end, 0);
+      }
+    }
+    ((TextView) findViewById(R.id.student_visit_history)).setText(visitSummary);
+    visible(R.id.my_visit_start, visit == StudentLearningHistory.VisitStatus.EMPTY && !hasVisit);
     visible(R.id.student_visit_map, hasVisit);
     visible(R.id.student_visit_retry, visit == StudentLearningHistory.VisitStatus.FAILED
         || visit == StudentLearningHistory.VisitStatus.PENDING);
