@@ -10,6 +10,7 @@
 | Material Components | 1.14.0 | 테마와 위젯. [공식 저장소](https://github.com/material-components/material-components-android) |
 | Firebase BoM / Authentication / Cloud Firestore | BoM 35.1.0 | BoM이 두 SDK의 버전을 결정합니다. 로그인과 계정별 데이터에 사용합니다. [Android SDK 목록](https://firebase.google.com/docs/android/learn-more) |
 | AndroidX Credentials / Credentials Play Services Auth / Google ID | 1.6.0 / 1.6.0 / 1.2.1 | Credential Manager를 통한 Google 계정 선택. 카카오 로그인은 Firebase Auth의 OIDC 제공자를 사용합니다. [Google 로그인](https://firebase.google.com/docs/auth/android/google-signin) · [카카오 연동](modules/kakao-login/README.md) |
+| 네이버 지도 Android SDK | 3.24.1 | 캠퍼스 배경지도, 건물 마커와 현재 위치 표시. [Android SDK 안내](https://navermaps.github.io/android-map-sdk/guide-ko/1.html) |
 | jsoup | 1.24.1 | 대학 공지 HTML 파싱. [사용 코드](../app/src/main/java/com/example/firststep/game/data/remote/CampusBulletin.java) · [공식 사이트](https://jsoup.org/) |
 | CameraX core / camera2 / lifecycle / view | 1.4.2 | 카메라 미리보기와 촬영. [CameraX](https://developer.android.com/media/camera/camerax) |
 | Room runtime / compiler | 2.7.2 | 로컬 게임 진행 저장과 Java DAO 생성. 컴파일러는 빌드 때 사용합니다. [Room](https://developer.android.com/jetpack/androidx/releases/room) |

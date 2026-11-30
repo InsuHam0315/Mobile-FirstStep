@@ -9,6 +9,8 @@ val firstStepSettings = Properties().apply {
     val settingsFile = rootProject.file("firststep.local.properties")
     if (settingsFile.isFile) settingsFile.inputStream().use { load(it) }
 }
+val naverMapKeyId = providers.environmentVariable("NAVER_MAP_KEY_ID")
+    .orElse(firstStepSettings.getProperty("naverMapKeyId", "")).get().trim()
 fun configString(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "").replace("\r", "") + "\""
 
 // Named H07 Firebase app only. No Google Services plugin/generated XML or default auto-init.
@@ -51,6 +53,8 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        manifestPlaceholders["naverMapKeyId"] = naverMapKeyId
+        buildConfigField("boolean", "NAVER_MAP_CONFIGURED", naverMapKeyId.isNotEmpty().toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "H07_CONFIGURED", identityConfig.values.all { it.isNotBlank() }.toString())
         buildConfigField("String", "H07_APP_ID", configString(identityConfig.getValue("appId")))
@@ -82,6 +86,7 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
+    implementation("com.naver.maps:map-sdk:3.24.1")
     implementation("org.jsoup:jsoup:1.24.1")
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)

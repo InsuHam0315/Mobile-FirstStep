@@ -15,7 +15,8 @@
 
 1. Android Studio에서 저장소 루트를 열고 Gradle 동기화를 실행합니다. 앱은 Java와 XML Views로 작성되어 있으며 Android SDK 37과 Android Studio의 JBR을 사용합니다.
 2. 로그인까지 확인하려면 [Firebase 설정 가이드](docs/FIREBASE_SETUP_KO.md)에 따라 로컬 Android 클라이언트 설정을 준비합니다.
-3. 실행 구성에서 **app**을 선택하고 Android 7.0(API 24) 이상의 기기 또는 에뮬레이터에서 실행합니다. 첫 화면에서 Google 또는 카카오로 로그인합니다.
+3. 네이버 클라우드 Maps에서 Dynamic Map을 선택하고 Android 패키지 이름 `com.example.firststep`을 등록합니다. 발급받은 Key ID를 저장소 루트의 `firststep.local.properties`에 `naverMapKeyId=발급값`으로 저장한 뒤 빌드합니다.
+4. 실행 구성에서 **app**을 선택하고 Android 7.0(API 24) 이상의 기기 또는 에뮬레이터에서 실행합니다. 첫 화면에서 Google 또는 카카오로 로그인합니다.
 
 프로필 사진과 동기화를 마친 방문·체험 기록은 Firebase 계정에 연결됩니다. 등록한 시간표와 자율 방문 체크는 해당 기기의 사용자별 저장소에 보관합니다. [계정 데이터](docs/modules/firebase/README.md) · [시간표와 자율 방문](docs/modules/student-timetable/README.md)
 
