@@ -45,6 +45,7 @@ final class StudentCoursePanel {
     private final CourseCatalog catalog;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final SimpleDateFormat meetingTime = new SimpleDateFormat("M월 d일 (E) HH:mm", Locale.KOREAN);
+    private final SimpleDateFormat clockTime = new SimpleDateFormat("HH:mm", Locale.KOREAN);
     private final Runnable clockTick = this::renderMeeting;
     private List<CourseSection> enrolled = Collections.emptyList();
     private AlertDialog dialog;
@@ -57,6 +58,7 @@ final class StudentCoursePanel {
         this.activity = activity;
         this.navigate = navigate;
         catalog = new CourseCatalog(activity.getApplicationContext());
+        clockTime.setTimeZone(MobileCourse.zone());
         meetingTime.setTimeZone(MobileCourse.zone());
         activity.findViewById(R.id.timetable_manage).setOnClickListener(v -> chooseCourse());
         activity.findViewById(R.id.course_common_open).setOnClickListener(v -> chooseCommonStop());
@@ -124,14 +126,23 @@ final class StudentCoursePanel {
         CourseSchedule.Occurrence next = CourseSchedule.next(enrolled, now);
         View map = activity.findViewById(R.id.timetable_map);
         if (next == null) {
-            label(R.id.timetable_next_state, text(R.string.timetable_no_schedule));
+            label(R.id.timetable_next_state, text(CourseSchedule.hasClassToday(enrolled, now) ? R.string.timetable_today_done : R.string.timetable_no_schedule));
             label(R.id.timetable_next_title, activity.getString(R.string.timetable_registered_list, enrolled.size()));
             label(R.id.timetable_next_room, "");
             map.setVisibility(View.GONE);
         } else {
-            boolean current = next.startMillis <= now;
-            label(R.id.timetable_next_state, activity.getString(current ? R.string.timetable_current : R.string.timetable_next,
-                    meetingTime.format(new Date(current ? next.endMillis : next.startMillis))));
+            String state;
+            if (next.startMillis <= now) {
+                state = activity.getString(R.string.timetable_current, clockTime.format(new Date(next.endMillis)));
+            } else if (CourseSchedule.sameSchoolDay(now, next.startMillis)) {
+                state = activity.getString(R.string.timetable_countdown,
+                        CourseSchedule.minutesUntil(next.startMillis, now), clockTime.format(new Date(next.startMillis)));
+            } else {
+                String today = text(CourseSchedule.hasClassToday(enrolled, now)
+                        ? R.string.timetable_today_done : R.string.timetable_today_free);
+                state = today + "\n" + activity.getString(R.string.timetable_next, meetingTime.format(new Date(next.startMillis)));
+            }
+            label(R.id.timetable_next_state, state);
             label(R.id.timetable_next_title, title(next.course));
             String room = cleanRoom(next.meeting.roomRaw);
             Intent location = mapIntent(next.course, room);

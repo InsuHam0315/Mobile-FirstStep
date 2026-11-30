@@ -26,9 +26,34 @@ public final class CourseSchedule {
         }
     }
 
+    public static boolean sameSchoolDay(long first, long second) {
+        return schoolDay(first).equals(schoolDay(second));
+    }
+
+    private static LocalDate schoolDay(long millis) {
+        return Instant.ofEpochMilli(millis).atZone(SEOUL).toLocalDate();
+    }
+
+    public static long minutesUntil(long start, long now) {
+        return Math.max(0, (start - now + 59999) / 60000);
+    }
+
+    public static boolean hasClassToday(List<CourseSection> courses, long now) {
+        LocalDate day = schoolDay(now);
+        if (day.isBefore(FIRST) || day.isAfter(LAST)) return false;
+        int weekday = teachingWeekday(day);
+        for (CourseSection course : courses) {
+            for (CourseMeeting meeting : course.meetings) {
+                if (weekday > 0 && meeting.weekday == weekday && meeting.periodStart >= 1
+                        && meeting.periodEnd >= meeting.periodStart && meeting.periodEnd <= 13) return true;
+            }
+        }
+        return false;
+    }
+
     public static Occurrence next(List<CourseSection> courses, long now) {
         if (courses.isEmpty()) return null;
-        LocalDate day = Instant.ofEpochMilli(now).atZone(SEOUL).toLocalDate();
+        LocalDate day = schoolDay(now);
         if (day.isBefore(FIRST)) day = FIRST;
         while (!day.isAfter(LAST)) {
             int weekday = teachingWeekday(day);

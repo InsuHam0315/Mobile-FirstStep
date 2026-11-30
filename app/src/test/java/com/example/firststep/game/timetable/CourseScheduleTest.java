@@ -18,6 +18,19 @@ public class CourseScheduleTest {
                 "", "Room-123", Collections.singletonList(new CourseMeeting(weekday, first, last, "Room-123")));
     }
 
+    @Test public void countdownAndEndOfDayFollowTheSchoolClock() {
+        CourseSection mobile = section(11765501, 2, 3, 4);
+        long start = time(12, 1, 11, 0);
+        assertEquals(25, CourseSchedule.minutesUntil(start, time(12, 1, 10, 35)));
+        assertEquals(1, CourseSchedule.minutesUntil(start, start - 1));
+        assertEquals(0, CourseSchedule.minutesUntil(start, start));
+        assertEquals(start, CourseSchedule.next(Collections.singletonList(mobile), start).startMillis);
+        assertTrue(CourseSchedule.hasClassToday(Collections.singletonList(mobile), time(12, 1, 13, 0)));
+        assertNull(CourseSchedule.next(Collections.singletonList(mobile), time(12, 1, 13, 0)));
+        assertFalse(CourseSchedule.sameSchoolDay(start, time(12, 2, 0, 0)));
+        assertFalse(CourseSchedule.hasClassToday(Collections.singletonList(mobile), time(12, 8, 13, 0)));
+    }
+
     @Test public void searchesNamesAndRoomsDespiteSpacesAndPunctuation() {
         CourseSection course = section(1, 1, 1, 1);
         assertTrue(course.matches(CourseSection.normalize("TESTcourse")));
