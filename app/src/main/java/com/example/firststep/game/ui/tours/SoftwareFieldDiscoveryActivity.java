@@ -2,6 +2,7 @@ package com.example.firststep.game.ui.tours;
 
 import android.Manifest;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -12,6 +13,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -22,11 +24,13 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.example.firststep.R;
+import com.example.firststep.game.auth.AuthPort;
+import com.example.firststep.game.composition.identity.H07VariantFactory;
 import com.example.firststep.game.composition.identity.SessionActivity;
 import com.example.firststep.game.device.DiscoveryCamera;
 import com.example.firststep.game.presentation.discovery.DiscoveryState.CameraStatus;
 
-/** The map launches this internal screen after confirming arrival at Digital Information Hall. */
+/** Search for Kangrin using the camera or manual controls at the current tour stop. */
 public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
   private static final String ASKED = "camera_permission_requested";
   private static final String FALLBACK = "camera_free_selected";
@@ -54,7 +58,22 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
   private boolean found;
   private boolean choseMode;
   private int hintLevel;
+  private static final String LIBRARY = "com.example.firststep.discovery.HWANGRYONG_LIBRARY";
+  private static final String LIBRARY_OWNER = "library.discovery.owner";
+  private AuthPort libraryAuth;
+  private String libraryOwner;
   private SoftwareFieldJourney journey;
+
+  public static Intent libraryIntent(Context context, String uid) {
+    return new Intent(context, SoftwareFieldDiscoveryActivity.class)
+        .setAction(LIBRARY).putExtra(LIBRARY_OWNER, uid);
+  }
+
+  private boolean currentOwner() {
+    if (libraryAuth == null) return journey.isCurrent();
+    return libraryOwner != null && !libraryOwner.isEmpty() && !libraryOwner.equalsIgnoreCase("guest")
+        && !libraryOwner.equalsIgnoreCase("anonymous") && libraryOwner.equals(libraryAuth.currentUid());
+  }
   private Runnable stopWatching;
 
   private final ActivityResultLauncher<String> permission = registerForActivityResult(
@@ -64,14 +83,23 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
-    journey = SoftwareFieldJourney.bind(this, getIntent());
+    if (LIBRARY.equals(getIntent().getAction())) {
+      libraryAuth = H07VariantFactory.create(getApplicationContext()).auth();
+      libraryOwner = getIntent().getStringExtra(LIBRARY_OWNER);
+    } else {
+      journey = SoftwareFieldJourney.bind(this, getIntent());
+    }
     choseMode = state != null && state.getBoolean("look_mode_chosen");
-    hintLevel = Math.max(journey.hintLevel(SoftwareFieldJourney.Stage.ARRIVED),
+    hintLevel = Math.max(journey == null ? 0 : journey.hintLevel(SoftwareFieldJourney.Stage.ARRIVED),
         state == null ? 0 : state.getInt("look_hint_level"));
     requested = state != null && state.getBoolean(ASKED);
     cameraFree = state != null && state.getBoolean(FALLBACK);
     WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     setContentView(R.layout.student_field_discovery);
+    if (libraryAuth != null) {
+      ImageView photo = findViewById(R.id.field_arrival_photo);
+      photo.setImageResource(R.drawable.campus_photo_hwangryong_library);
+    }
     search = state != null && state.containsKey(REMAINING)
         ? new FieldLookSearch(state.getFloat(REMAINING)) : FieldLookSearch.newVisit();
     manual = state != null && state.getBoolean(MANUAL);
@@ -118,18 +146,18 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     kangrin.setOnClickListener(v -> discover());
     findViewById(R.id.field_more_hint).setOnClickListener(v -> {
       hintLevel = Math.min(2, hintLevel + 1);
-      journey.rememberHint(SoftwareFieldJourney.Stage.ARRIVED, hintLevel);
+      if (journey != null) journey.rememberHint(SoftwareFieldJourney.Stage.ARRIVED, hintLevel);
       updateTarget();
     });
     retry.setOnClickListener(v -> {
-      if (!journey.isCurrent()) { finish(); return; }
+      if (!currentOwner()) { finish(); return; }
       if (choseMode) { retryCamera(); return; }
       choseMode = true;
       if (hasPermission()) restartCamera();
       else askPermission();
     });
     alternative.setOnClickListener(v -> {
-      if (!journey.isCurrent()) { finish(); return; }
+      if (!currentOwner()) { finish(); return; }
       choseMode = true;
       closeCamera();
       cameraFree = true;
@@ -141,8 +169,15 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
   @Override protected void onResume() {
     super.onResume();
     resumed = true;
-    stopWatching = journey.watchOwner(this::finish);
-    if (!journey.isCurrent()) { finish(); return; }
+    if (libraryAuth == null) {
+      stopWatching = journey.watchOwner(this::finish);
+    } else {
+      AuthPort.Subscription subscription = libraryAuth.observe(uid -> {
+        if (!currentOwner()) finish();
+      });
+      stopWatching = subscription::cancel;
+    }
+    if (!currentOwner()) { finish(); return; }
     if (found || isFinishing()) return;
     if (!choseMode) { render(CameraStatus.STARTING); return; }
     if (cameraFree) render(CameraStatus.FALLBACK);
@@ -222,7 +257,8 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     status = next;
     findViewById(R.id.field_arrival_photo).setVisibility(choseMode ? View.GONE : View.VISIBLE);
     ((TextView) findViewById(R.id.field_discovery_title)).setText(
-        choseMode ? R.string.field_discovery_title : R.string.field_arrival_title);
+        choseMode ? R.string.field_discovery_title : libraryAuth != null
+            ? R.string.library_discovery_title : R.string.field_arrival_title);
     boolean playable = next == CameraStatus.READY || next == CameraStatus.FALLBACK;
     boolean blocked = next == CameraStatus.DENIED || next == CameraStatus.ERROR
         || next == CameraStatus.UNAVAILABLE;
@@ -299,13 +335,17 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
 
   private void discover() {
     if (!resumed || found || !playable() || !search.isVisible()) return;
-    if (!journey.isCurrent()) { finish(); return; }
-    journey.reached(SoftwareFieldJourney.Stage.INTRODUCTION);
+    if (!currentOwner()) { finish(); return; }
     found = true;
     kangrin.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
     lookInput.stop();
     closeCamera();
-    startActivity(StudentTourActivity.fieldIntroductionIntent(this));
+    if (libraryAuth != null) {
+      setResult(RESULT_OK);
+    } else {
+      journey.reached(SoftwareFieldJourney.Stage.INTRODUCTION);
+      startActivity(StudentTourActivity.fieldIntroductionIntent(this));
+    }
     finish();
   }
 }

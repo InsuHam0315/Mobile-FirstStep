@@ -22,4 +22,5 @@
     <string name="field_office_stamp">디지털정보관 방문 도장</string>
     <item name="field_office_hints" type="id" />
     <item name="field_office_stamp" type="id" />
+    <string name="library_discovery_title">황룡도서관에서 강린 찾기</string>
 </resources>
