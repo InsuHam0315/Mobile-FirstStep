@@ -491,7 +491,6 @@ public final class RouteMapActivity extends SessionActivity {
         image.setContentDescription(entrance ? getString(R.string.map_digital_photo)
                 : getString(R.string.map_building_photo, selected.name));
         image.setVisibility(photo == 0 ? View.GONE : View.VISIBLE);
-        sheet.findViewById(R.id.map_place_scrim).setVisibility(photo == 0 ? View.GONE : View.VISIBLE);
         sheet.findViewById(R.id.map_place_dismiss).setOnClickListener(v -> dismiss.run());
 
         TextView title = sheet.findViewById(R.id.map_building_selection);
