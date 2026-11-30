@@ -1,17 +1,10 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/home_visit_checklist" android:layout_width="match_parent"
     android:layout_height="wrap_content" android:orientation="vertical">
-    <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="18dp" android:textSize="20sp" android:textStyle="bold"
-        android:accessibilityHeading="true" android:text="@string/timetable_common" />
-    <TextView android:id="@+id/course_common_progress" style="@style/GameCampusGlassText" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginTop="4dp" />
-    <Button android:id="@+id/course_common_open" style="@style/GameCampusGlassQuiet" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:text="@string/timetable_common_start" />
-    <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="16dp" android:textSize="20sp" android:textStyle="bold"
-        android:accessibilityHeading="true" android:text="@string/timetable_class_preview" />
-    <TextView android:id="@+id/course_class_progress" style="@style/GameCampusGlassText" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginTop="4dp" />
-    <Button android:id="@+id/course_class_open" style="@style/GameCampusGlassQuiet" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:text="@string/timetable_class_start" />
+    <Button android:id="@+id/home_checklist_toggle" style="@style/GameCampusGlassQuiet"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+        android:text="@string/home_checklist_title"/>
+    <LinearLayout android:id="@+id/home_checklist_items" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"
+        android:paddingStart="12dp" android:paddingEnd="12dp" android:background="@drawable/journey_card" />
 </LinearLayout>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="story_preview">강린의 학과 안내</string>
+    <string name="story_field">디지털정보관에서 만난 강린</string>
+    <string name="story_online">강린과 함께하는 온라인 학습</string>
+    <string name="story_official">학과 홈페이지</string>
+    <string name="story_details">자료와 더 알아보기</string>
+    <string name="story_fold">추가 자료 접기</string>
+    <string name="story_video_load">영상을 불러오는 중…</string>
+    <string name="story_video_error">영상을 불러오지 못했어요. 학교 영상 페이지에서 다시 열 수 있어요.</string>
+    <string name="story_video_original">학교 영상 페이지 열기</string>
+    <string name="story_visit_resume">현장 탐방 이어가기</string>
+    <string name="story_stamp_view">방문 도장 보기</string>
+    <string name="story_visit_office">학과 방문 정보</string>
+</resources>

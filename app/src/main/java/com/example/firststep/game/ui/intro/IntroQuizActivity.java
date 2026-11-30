@@ -695,13 +695,6 @@ public final class IntroQuizActivity extends SessionActivity {
         row.setOnClickListener(v -> controller.choose(question.id, option.id));
         options.addView(row);
       }
-      GuideBundle.Question approved = approvedQuestion(question.id);
-      TextView source = findViewById(R.id.game_tour_quiz_source);
-      source.setOnClickListener(null);
-      source.setContentDescription(null);
-      visible(R.id.game_tour_quiz_source, approved != null);
-      visible(R.id.game_tour_quiz_source_divider, approved != null);
-      if (approved != null) bindSource(source, approved.getClaimId());
     }
     String answer = s.answers.get(question.id);
     options.clearCheck();
@@ -794,12 +787,6 @@ public final class IntroQuizActivity extends SessionActivity {
     TextView speech = findViewById(R.id.game_booklet_speech_status);
     speech.setText(speechStatus);
     visible(R.id.game_booklet_speech_status, !last && !speechStatus.isEmpty());
-    TextView source = findViewById(R.id.game_booklet_source);
-    source.setOnClickListener(null);
-    source.setContentDescription(null);
-    boolean official = sentence.provenance == NarrationContent.Provenance.CLAIM;
-    visible(R.id.game_booklet_source, official);
-    if (official) bindSource(source, sentence.claimId);
   }
 
   private static int bookletTitle(String id) {
@@ -811,38 +798,6 @@ public final class IntroQuizActivity extends SessionActivity {
       case "freshness": return R.string.game_booklet_title_done;
       default: return R.string.game_booklet_title_membership;
     }
-  }
-
-  private GuideBundle.Question approvedQuestion(String questionId) {
-    for (GuideBundle.Question question : softwareGuide.getQuestions())
-      if (questionId.equals(question.getId())) return question;
-    return null;
-  }
-
-  private void bindSource(TextView text, String claimId) {
-    GuideBundle.Source source = null;
-    for (GuideBundle.Claim claim : softwareGuide.getClaims()) {
-      if (!claimId.equals(claim.getId())) continue;
-      for (GuideBundle.Source item : softwareGuide.getSources()) {
-        if (claim.getSourceId().equals(item.getId())) {
-          source = item;
-          break;
-        }
-      }
-      break;
-    }
-    if (source == null) {
-      text.setText(R.string.game_narration_source_unavailable);
-      return;
-    }
-    GuideBundle.Source official = source;
-    text.setText(R.string.game_guide_review_source);
-    text.setContentDescription(getString(R.string.game_narration_source_accessibility,
-        official.getLabel(), official.getCheckedDate()));
-    text.setOnClickListener(v -> {
-      if (!GuideAdapters.openOfficialSource(this, official))
-        Toast.makeText(this, R.string.game_guide_source_failed, Toast.LENGTH_LONG).show();
-    });
   }
 
   private void reminder() {

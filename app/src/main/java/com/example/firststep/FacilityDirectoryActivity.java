@@ -118,8 +118,6 @@ public final class FacilityDirectoryActivity extends SessionActivity {
     TextView title = text("필요할 때 찾아보는\n캠퍼스 시설", 29, ink, true);
     ViewCompat.setAccessibilityHeading(title, true);
     content.addView(title);
-    Ui.gap(content, 10);
-    content.addView(text("공식 링크 확인 · 위치·운영시간 현장 확인 전", 13, muted, false));
     Ui.gap(content, 22);
     search = new EditText(this);
     search.setSingleLine(true);
@@ -290,21 +288,6 @@ public final class FacilityDirectoryActivity extends SessionActivity {
       Ui.gap(panel, 7);
       panel.addView(text("•  " + use, 15, muted, false));
     }
-    Ui.gap(panel, 20);
-    panel.addView(text("위치와 운영시간", 16, ink, true));
-    Ui.gap(panel, 7);
-    panel.addView(text(f.locationStatus + "\n" + f.hoursStatus, 14, muted, false));
-    Ui.gap(panel, 18);
-    panel.addView(
-        text(
-            "출처: "
-                + f.sourceLabel
-                + "\n공식 링크 확인일: "
-                + f.sourceCheckedOn
-                + "\n운영시간과 위치의 현장 확인일은 아닙니다.",
-            13,
-            muted,
-            false));
     Ui.gap(panel, 18);
     Button favorite = button(getString(favoriteAction(f.id)), false);
     panel.addView(favorite, new LinearLayout.LayoutParams(-1, -2));
@@ -328,17 +311,17 @@ public final class FacilityDirectoryActivity extends SessionActivity {
       }
     });
     Ui.gap(panel, 10);
-    Button link = button("공식 안내 열기 ↗", true);
+    Button link = button(getString(R.string.facility_use_guide), true);
     panel.addView(link, new LinearLayout.LayoutParams(-1, -2));
     link.setOnClickListener(v -> {
       if (!FacilityCatalogValidator.isOfficialUrl(f.officialUrl)) {
-        Toast.makeText(this, "공식 링크를 열 수 없어요.", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.facility_guide_unavailable), Toast.LENGTH_SHORT).show();
         return;
       }
       try {
         startActivity(CampusWebActivity.intent(this, f.officialUrl));
       } catch (ActivityNotFoundException e) {
-        Toast.makeText(this, "공식 자료를 열 수 없어요.", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.facility_guide_unavailable), Toast.LENGTH_SHORT).show();
       }
     });
     ScrollView scroll = new ScrollView(this);

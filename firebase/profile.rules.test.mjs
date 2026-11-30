@@ -256,3 +256,57 @@ test('reserved guest and anonymous UIDs cannot use the timetable even with a soc
     await assertFails(setDoc(doc(account, path, '12'), {selected:true}));
   }
 });
+
+test('campus library checkpoint restores only for its signed-in owner and cannot regress', async () => {
+  const uid = 'library-owner', account = student(uid);
+  const path = ['users', uid, 'campusJourneys', 'central-library-v1'];
+  const row = (step, completedAtMillis = 0) => ({schemaVersion: 1, step, completedAtMillis});
+  const ref = doc(account, ...path);
+  await assertFails(getDoc(ref));
+  await assertSucceeds(setDoc(doc(account, 'users', uid), profile(uid)));
+  await assertSucceeds(setDoc(ref, row(1)));
+  await assertSucceeds(setDoc(ref, row(2)));
+  assert.deepEqual((await assertSucceeds(getDoc(doc(student(uid), ...path)))).data(), row(2));
+  await assertFails(setDoc(ref, row(1)));
+  for (const bad of [row(0), row(4), row(2, 50), row(3), {...row(3, 42), gpsVerified: true}])
+    await assertFails(setDoc(ref, bad));
+  await assertSucceeds(setDoc(ref, row(3, 500)));
+  await assertFails(setDoc(ref, row(3, 501)));
+  await assertSucceeds(setDoc(ref, row(3, 450)));
+  assert.deepEqual((await assertSucceeds(getDoc(doc(student(uid, 'oidc.kakao'), ...path)))).data(), row(3, 450));
+  for (const denied of [db(), student('another-student'), student(uid, 'anonymous')]) {
+    await assertFails(getDoc(doc(denied, ...path)));
+    await assertFails(setDoc(doc(denied, ...path), row(3, 440)));
+  }
+  await assertFails(deleteDoc(ref));
+  await assertFails(setDoc(doc(account, 'users', uid, 'campusJourneys', 'unapproved'), row(1)));
+});
+
+test('tour reset cutoffs are admin-written, owner-readable and fence only old tour completions', async () => {
+  const uid = 'reset-owner', account = student(uid), cutoff = 700;
+  const marker = 'users/' + uid + '/tourResets/current';
+  const library = 'users/' + uid + '/campusJourneys/central-library-v1';
+  const libraryRow = (step, completedAtMillis = 0) => ({schemaVersion: 1, step, completedAtMillis});
+  await setDoc(doc(account, 'users', uid), profile(uid));
+  await assertFails(setDoc(doc(account, marker), {cutoffMillis: cutoff}));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), marker), {cutoffMillis: cutoff}));
+  assert.equal((await assertSucceeds(getDoc(doc(account, marker)))).get('cutoffMillis'), cutoff);
+  await assertFails(getDoc(doc(student('different-owner'), marker)));
+  await assertFails(getDoc(doc(db(), marker)));
+  await assertFails(getDocs(collection(account, 'users/' + uid + '/tourResets')));
+  await assertFails(updateDoc(doc(account, marker), {cutoffMillis: 1}));
+  await assertFails(deleteDoc(doc(account, marker)));
+  for (const stale of [cutoff - 1, cutoff]) {
+    await assertFails(setDoc(doc(account, visitPath(uid)), visit({visitedAtMillis: stale})));
+    await assertFails(setDoc(doc(account, library), libraryRow(3, stale)));
+  }
+  await assertSucceeds(setDoc(doc(account, library), libraryRow(1)));
+  await assertSucceeds(setDoc(doc(account, library), libraryRow(3, cutoff + 1)));
+  await assertSucceeds(setDoc(doc(account, visitPath(uid)), visit({visitedAtMillis: cutoff + 1})));
+  await assertFails(updateDoc(doc(account, visitPath(uid)), {visitedAtMillis: cutoff}));
+  await assertFails(updateDoc(doc(account, library), {completedAtMillis: cutoff}));
+  await assertSucceeds(setDoc(doc(account, history(uid), software), course()));
+  const other = student('reset-control');
+  await setDoc(doc(other, 'users/reset-control'), profile('reset-control'));
+  await assertSucceeds(setDoc(doc(other, visitPath('reset-control')), visit({visitedAtMillis: cutoff})));
+});

@@ -167,13 +167,17 @@ public final class AcademicPickerRouteTest {
     choose(R.id.game_identity_college, college); waitEnabled(s, R.id.game_identity_department); choose(R.id.game_identity_department, department);
   }
   private void route(ActivityScenario<IdentityActivity> s, String college, String dept) {
-    pair(s, college, dept); tap(R.id.game_identity_save); waitSaved(s); tap(R.id.game_nav_tour); waitEnabled(s, R.id.student_explore_selected);
+    pair(s, college, dept); tap(R.id.game_identity_save); waitSaved(s); tap(R.id.game_nav_tour);
+    boolean software = CampusChoice.SOFTWARE_DEPARTMENT.equals(dept);
+    if (software) tap(R.id.journey_more);
+    int courseEntry = software ? R.id.student_explore_selected : R.id.student_explore_destination;
+    waitEnabled(s, courseEntry);
     int previousLoads = fake.loads.size();
     Profile savedProfile = fake.savedProfiles.get(fake.savedProfiles.size() - 1);
     Instrumentation inst = InstrumentationRegistry.getInstrumentation();
     Instrumentation.ActivityMonitor m = inst.addMonitor(StudentTourActivity.class.getName(), null, false);
     try {
-      tap(R.id.student_explore_selected);
+      tap(courseEntry);
       Activity tour = inst.waitForMonitorWithTimeout(m, 5000);
       assertNotNull(tour);
       try {
@@ -273,7 +277,7 @@ public final class AcademicPickerRouteTest {
       identityView(R.id.student_explore_department).check(matches(withText(CampusChoice.SOFTWARE_DEPARTMENT)));
       identityView(R.id.student_explore_selected).check(matches(withText(R.string.student_explore_department_info)));
       identityView(R.id.student_explore_destination).check(matches(withText(R.string.student_explore_destination)));
-      identityView(R.id.student_explore_catalog).check(matches(isEnabled()));
+      identityView(R.id.journey_library_start).check(matches(isEnabled()));
       tap(R.id.game_nav_map);
       awaitFocusedActivity(com.example.firststep.RouteMapActivity.class, R.id.campus_map);
       onView(withId(R.id.game_nav_tour)).perform(click());

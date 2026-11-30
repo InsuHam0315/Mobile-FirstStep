@@ -1,0 +1,34 @@
+<resources>
+    <string name="library_journey_name">중앙도서관 탐방</string>
+    <string name="library_intro_title">강린의 첫 과제</string>
+    <string name="library_intro">“내일 책 한 권을 골라 소개해야 해. 사람들은 왜 이야기를 만들까? 밤하늘의 별은 왜 빛날까? 둘 다 궁금해!”\n중앙도서관에서 강린과 함께 찾을 책을 골라 주세요.</string>
+    <string name="library_progress">현장 미션 %1$d/2 완료</string>
+    <string name="library_start">첫 미션 열기</string>
+    <string name="library_desk">대출·반납 창구 찾기</string>
+    <string name="library_desk_task">강린이 빈 책가방을 메고 따라왔어요. “책을 찾으면 어디서 빌리지?” 중앙도서관(111번 건물) 1층에서 대출·반납 창구를 찾아 주세요.</string>
+    <string name="library_desk_found">1층에서 창구를 찾았어요</string>
+    <string name="library_floor">자료실 층 확인하기</string>
+    <string name="library_floor_task">“이야기가 사람들에게 어떤 의미인지 알고 싶어.” 강린의 부탁에 맞는 곳은 인문과학 자료실이에요. 현장 층별 안내판에서 몇 층인지 찾아 주세요.</string>
+    <string name="library_wrong">강린이 고개를 갸웃해요. “이야기와 사람에 관한 책이잖아.” 안내판에서 ‘인문과학 자료실’이 적힌 층을 다시 찾아보세요.</string>
+    <string name="library_floor_two">2층</string><string name="library_floor_three">3층</string><string name="library_floor_four">4층</string>
+    <string name="library_finished">중앙도서관 방문 도장</string>
+    <string name="library_finished_detail">“3층 인문과학 자료실이구나! 이야기의 힘을 다룬 책부터 찾아볼래.” 강린이 과제 수첩에 층을 적었어요.</string>
+    <string name="library_done">탐방으로 돌아가기</string>
+    <string name="library_map">중앙도서관 지도</string>
+    <string name="library_guide">공식 층별 안내도</string>
+    <string name="library_visit_row">중앙도서관 · 방문 도장\n현장 미션 직접 확인 · %1$s</string>
+    <string name="library_only_office_empty">소프트웨어학과 사무실 방문 기록은 아직 없어요.</string>
+    <string name="library_map_revisit">중앙도서관 지도에서 다시 보기</string>
+    <string name="library_book_humanities">인문학 책</string>
+    <string name="library_book_science">자연과학 책</string>
+    <string name="library_floor_science">“별빛이 어떻게 지구까지 오는지 궁금해.” 강린의 부탁에 맞는 곳은 사회·자연과학 자료실이에요. 현장 층별 안내판에서 몇 층인지 찾아 주세요.</string>
+    <string name="library_wrong_science">강린이 창밖의 하늘을 가리켜요. “우리가 찾는 건 별빛에 관한 책이야.” 안내판에서 ‘사회·자연과학 자료실’이 적힌 층을 다시 찾아보세요.</string>
+    <string name="library_finished_science">“2층 사회·자연과학 자료실이구나! 별빛에 관한 책을 찾아볼래.” 강린이 과제 수첩에 층을 적었어요.</string>
+    <string name="library_card_title">획득한 단서 카드 · 자료실 찾기</string>
+    <string name="library_card_science">2층　사회·자연과학 자료실</string>
+    <string name="library_card_humanities">3층　인문과학 자료실</string>
+    <string name="library_resume_book">이어서 찾을 책을 골라 주세요. 마친 미션은 그대로 이어져요.</string>
+    <string name="library_finished_restored">강린과 중앙도서관에서 첫 과제에 쓸 책을 찾았어요. 획득한 단서 카드에서 자료실 위치를 다시 볼 수 있어요.</string>
+    <string name="library_replay">책을 다시 골라 탐방하기</string>
+    <string name="library_replay_done">다시 탐방 완료</string>
+</resources>

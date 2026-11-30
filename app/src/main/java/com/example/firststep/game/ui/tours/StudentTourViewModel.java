@@ -37,8 +37,11 @@ public final class StudentTourViewModel extends AndroidViewModel {
   boolean directEntry;
   private boolean usesOnlineDraft;
   private boolean softwareFieldVisit;
+  private SoftwareFieldJourney fieldJourney;
+  boolean replayCompleted;
   String officeAnswer = "";
   boolean officeAnswerRejected;
+  int officeHintLevel;
   private boolean submitted;
   private boolean initialized;
 
@@ -46,9 +49,10 @@ public final class StudentTourViewModel extends AndroidViewModel {
     super(application);
   }
 
-  void initialize(String initialDepartment, Bundle saved, Screen screen) {
+  void initialize(String initialDepartment, Bundle saved, Screen screen, SoftwareFieldJourney fieldJourney) {
     if (initialized) return;
     initialized = true;
+    this.fieldJourney = fieldJourney;
     usesOnlineDraft = screen == Screen.LEARNING;
     softwareFieldVisit = screen == Screen.FIELD_INTRO
         && StudentTourCatalog.departmentNameForId("software").equals(initialDepartment);
@@ -103,6 +107,13 @@ public final class StudentTourViewModel extends AndroidViewModel {
     if (softwareFieldVisit) {
       directEntry = true;
       restoreOfficeVisit(saved);
+      if (fieldJourney.stage() == SoftwareFieldJourney.Stage.COMPLETE) {
+        page = Page.OFFICE_CONFIRMED;
+        history.setValue(History.SAVED);
+      } else if (saved == null && recording != null
+          && SoftwareFieldJourney.stage(getApplication()) == SoftwareFieldJourney.Stage.OFFICE) {
+        page = Page.OFFICE_FIND;
+      }
       return;
     }
     if (saved == null) return;
@@ -144,9 +155,11 @@ public final class StudentTourViewModel extends AndroidViewModel {
     out.putString("department", tour == null ? null : tour.name);
     if (softwareFieldVisit) {
       out.putString("office_page", page.name());
+      out.putInt("office_hint", officeHintLevel);
       out.putString("office_answer", officeAnswer);
       out.putBoolean("office_answer_rejected", officeAnswerRejected);
       if (recording != null) out.putString("history_owner", recording.sessionKey());
+      out.putBoolean("replay_completed", replayCompleted);
       out.putBoolean("office_saved", history.getValue() == History.SAVED);
       return;
     }
@@ -240,9 +253,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
   }
 
   boolean ownerStillCurrent() {
-    if (recording == null) return true;
-    StudentLearningHistory store = learningHistory();
-    return store != null && store.begin(recording.sessionKey()) != null;
+    return (fieldJourney == null || fieldJourney.isCurrent()) && (recording == null || recording.isCurrent());
   }
 
   private StudentLearningHistory learningHistory() {
@@ -270,6 +281,8 @@ public final class StudentTourViewModel extends AndroidViewModel {
 
   private void restoreOfficeVisit(Bundle saved) {
     if (saved == null) return;
+    replayCompleted = saved.getBoolean("replay_completed");
+    officeHintLevel = Math.max(0, Math.min(2, saved.getInt("office_hint")));
     String previousPage = saved.getString("office_page");
     if (Page.OFFICE_FIND.name().equals(previousPage)) {
       page = Page.OFFICE_FIND;
@@ -302,6 +315,11 @@ public final class StudentTourViewModel extends AndroidViewModel {
         || history.getValue() == History.PENDING || history.getValue() == History.SAVED) return;
     if (recording == null || !ownerStillCurrent()) {
       history.setValue(History.UNAVAILABLE);
+      return;
+    }
+    if (fieldJourney.isReplay()) {
+      replayCompleted = fieldJourney.finishReplay();
+      history.setValue(replayCompleted ? History.SAVED : History.FAILED);
       return;
     }
     long request = ++recordRequest;

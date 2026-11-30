@@ -9,7 +9,7 @@ import java.util.List;
 /** Synthetic, explicitly labeled fixture. Test code dispatches all calls on the main thread. */
 final class FakeIdentityRuntime implements IdentityRuntime {
   String uid;
-  AuthPort.AuthObserver observer;
+  final List<AuthPort.AuthObserver> observers = new ArrayList<>();
   AuthPort.Completion login, logout, kakaoLogin;
   final List<ProfilePort.ProfileCallback> loads = new ArrayList<>();
   final List<AuthPort.Completion> saves = new ArrayList<>();
@@ -29,8 +29,8 @@ final class FakeIdentityRuntime implements IdentityRuntime {
         }
 
         public Subscription observe(AuthObserver value) {
-          observer = value;
-          return () -> {};
+          observers.add(value);
+          return () -> observers.remove(value);
         }
 
         public void signIn(boolean reselect, Completion callback) {
@@ -78,7 +78,7 @@ final class FakeIdentityRuntime implements IdentityRuntime {
 
   void switchTo(String value) {
     uid = value;
-    observer.onChanged(value);
+    for (AuthPort.AuthObserver observer : new ArrayList<>(observers)) observer.onChanged(value);
   }
 
   void server(int i, Profile profile) {

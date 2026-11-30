@@ -1,19 +1,26 @@
-<com.example.firststep.game.ui.visual.ArtworkGlassLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/game_main_navigation" android:layout_width="match_parent"
-    android:layout_height="wrap_content" android:orientation="horizontal"
-    android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
-    android:layout_marginTop="4dp" android:layout_marginBottom="4dp"
-    android:elevation="10dp" android:padding="3dp">
-    <Button android:id="@+id/game_nav_home" style="@style/GameMainNavigationButton"
-        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-        android:drawableTop="@drawable/student_nav_home" android:text="@string/game_main_home" />
-    <Button android:id="@+id/game_nav_map" style="@style/GameMainNavigationButton"
-        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-        android:drawableTop="@drawable/student_nav_map" android:text="@string/game_main_map" />
-    <Button android:id="@+id/game_nav_tour" style="@style/GameMainNavigationButton"
-        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-        android:drawableTop="@drawable/student_nav_tour" android:text="@string/student_nav_tour" />
-    <Button android:id="@+id/game_nav_my" style="@style/GameMainNavigationButton"
-        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-        android:drawableTop="@drawable/student_nav_my" android:text="@string/student_nav_my" />
-</com.example.firststep.game.ui.visual.ArtworkGlassLayout>
+    android:layout_height="wrap_content" android:layout_marginHorizontal="12dp"
+    android:layout_marginBottom="4dp" android:elevation="10dp">
+    <com.example.firststep.game.ui.visual.ArtworkGlassLayout
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:layout_marginTop="8dp" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="bottom" android:orientation="horizontal" android:baselineAligned="false" android:paddingHorizontal="3dp">
+        <Button android:id="@+id/game_nav_home" style="@style/GameMainNavigationButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:drawableTop="@drawable/student_nav_home" android:text="@string/game_main_home" />
+        <Button android:id="@+id/game_nav_map" style="@style/GameMainNavigationButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:drawableTop="@drawable/student_nav_map" android:text="@string/game_main_map" />
+        <Button android:id="@+id/game_nav_tour" style="@style/GameMainNavigationButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:backgroundTint="@android:color/transparent" app:backgroundTint="@android:color/transparent"
+            android:drawableTint="@null" android:paddingTop="0dp" android:paddingBottom="0dp"
+            android:drawableTop="@drawable/explore_dock_icon" android:text="@string/student_nav_tour" />
+        <Button android:id="@+id/game_nav_my" style="@style/GameMainNavigationButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:drawableTop="@drawable/student_nav_my" android:text="@string/student_nav_my" />
+    </LinearLayout>
+</FrameLayout>

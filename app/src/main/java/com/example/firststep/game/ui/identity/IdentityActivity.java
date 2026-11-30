@@ -33,6 +33,9 @@ import com.example.firststep.game.presentation.home.account.AccountHomeState;
 import com.example.firststep.game.presentation.home.entry.CampusChoice;
 import com.example.firststep.game.ui.authored.AuthoredEpisodeActivity;
 import com.example.firststep.game.ui.tours.StudentTourActivity;
+import com.example.firststep.game.ui.tours.SoftwareFieldJourney;
+import com.example.firststep.game.ui.tours.CommonLibraryActivity;
+import com.example.firststep.game.tours.CampusJourneyStore;
 import com.example.firststep.game.content.StudentTourCatalog;
 import java.util.Objects;
 import java.util.ArrayList;
@@ -108,6 +111,24 @@ public final class IdentityActivity extends SessionActivity {
     super.onCreate(state);
     EdgeToEdge.enable(this);
     setContentView(R.layout.game_identity_activity);
+    findViewById(R.id.journey_banner).setClipToOutline(true);
+    exploreExpanded = state != null && state.getBoolean("explore_expanded");
+    updateExploreDisclosure();
+    findViewById(R.id.journey_more).setOnClickListener(v -> {
+      exploreExpanded = !exploreExpanded;
+      updateExploreDisclosure();
+    });
+    findViewById(R.id.journey_library_start).setOnClickListener(v -> {
+      String uid = model.controller.state().getUid();
+      if (uid != null && libraryJourney != null && Objects.equals(uid, journeyOwner)) {
+        openChild(libraryJourney.completedAt(CampusJourneyStore.LIBRARY) > 0
+            ? CommonLibraryActivity.replayIntent(this, uid) : CommonLibraryActivity.intent(this, uid));
+      }
+    });
+    findViewById(R.id.journey_library_history).setOnClickListener(v -> {
+      String uid = model.controller.state().getUid();
+      if (uid != null && Objects.equals(uid, journeyOwner)) openChild(CommonLibraryActivity.intent(this, uid));
+    });
     courses = new StudentCoursePanel(this, this::openChild);
     entered = state != null && state.getBoolean("main_entered");
     tab = state == null ? HOME : state.getInt("main_tab", HOME);
@@ -181,17 +202,18 @@ public final class IdentityActivity extends SessionActivity {
     findViewById(R.id.game_nav_map).setOnClickListener(
         v -> openChild(RouteMapActivity.mainBrowseIntent(this)));
     findViewById(R.id.game_nav_tour).setOnClickListener(v -> switchTab(EXPLORE));
-    findViewById(R.id.student_explore_catalog).setOnClickListener(
-        v -> openChild(StudentTourActivity.intent(this)));
     View.OnClickListener selectedTourClick = v ->
         openChild(StudentTourActivity.intent(this, model.choice.canonical().getDepartment()));
     findViewById(R.id.student_explore_selected).setOnClickListener(selectedTourClick);
-    findViewById(R.id.student_explore_learning).setOnClickListener(v ->
-        openChild(StudentTourActivity.learningIntent(this, model.choice.canonical().getDepartment())));
-    findViewById(R.id.student_explore_resources).setOnClickListener(v ->
-        openChild(StudentTourActivity.resourcesIntent(this, model.choice.canonical().getDepartment())));
-    findViewById(R.id.student_explore_destination).setOnClickListener(v ->
-        openChild(StudentTourActivity.destinationIntent(this, model.choice.canonical().getDepartment())));
+    findViewById(R.id.student_explore_destination).setOnClickListener(v -> {
+      String department = model.choice.canonical().getDepartment();
+      if (CampusChoice.SOFTWARE_DEPARTMENT.equals(department)) {
+        openChild(SoftwareFieldJourney.stage(this) == SoftwareFieldJourney.Stage.COMPLETE
+            ? SoftwareFieldJourney.replayIntent(this) : SoftwareFieldJourney.resumeIntent(this));
+      } else openChild(StudentTourActivity.intent(this, department));
+    });
+    findViewById(R.id.journey_software_history).setOnClickListener(v ->
+        openChild(SoftwareFieldJourney.resumeIntent(this)));
     Runnable openEpisode = () -> startActivity(AuthoredEpisodeActivity.intent(this));
     AccountHomeTestRuntime.Binding test = AccountHomeTestRuntime.current();
     if (test == null) {
@@ -222,6 +244,10 @@ public final class IdentityActivity extends SessionActivity {
     resetVisitHistory(model.controller.state().getUid() == null
         ? R.string.student_visit_guest : R.string.student_visit_loading);
     render(model.controller.state());
+    findViewById(R.id.my_library_map).setOnClickListener(v -> {
+      if (libraryJourney != null && libraryJourney.completedAt(CampusJourneyStore.LIBRARY) > 0)
+        startActivity(RouteMapActivity.buildingIntent(this, "central-library"));
+    });
     findViewById(R.id.student_visit_map).setOnClickListener(
         v -> openChild(RouteMapActivity.digitalInformationHallIntent(this)));
     model.runtime.learningHistory().ifPresent(history -> {
@@ -236,6 +262,7 @@ public final class IdentityActivity extends SessionActivity {
   @Override protected void onPause() {
     resumed = false;
     courses.pause();
+    bindLibraryJourney(null);
     if (stopHistory != null) {
       stopHistory.run();
       stopHistory = null;
@@ -256,10 +283,118 @@ public final class IdentityActivity extends SessionActivity {
 
   @Override protected void onSaveInstanceState(Bundle state) {
     state.putString("photo_owner", photos.pendingUid());
+    state.putBoolean("explore_expanded", exploreExpanded);
     state.putBoolean("main_entered", entered);
     state.putInt("main_tab", tab);
     state.putBoolean("main_login_requested", signInRequested);
     super.onSaveInstanceState(state);
+  }
+
+  private boolean exploreExpanded;
+  private String journeyOwner;
+  private CampusJourneyStore libraryJourney;
+  private Runnable stopJourney;
+
+  private void bindLibraryJourney(String uid) {
+    if (Objects.equals(uid, journeyOwner)) {
+      if (uid != null) renderLibraryJourney();
+      return;
+    }
+    if (stopJourney != null) stopJourney.run();
+    stopJourney = null;
+    journeyOwner = uid;
+    libraryJourney = uid == null ? null : new CampusJourneyStore(this, uid);
+    if (libraryJourney != null) {
+      CampusJourneyStore active = libraryJourney;
+      stopJourney = active.watch(() -> {
+        if (active == libraryJourney && resumed) renderLibraryJourney();
+      });
+    }
+    renderLibraryJourney();
+  }
+
+  private boolean softwareHistoryEmpty;
+
+  private void renderMyLibraryStamp() {
+    long completed = libraryJourney == null ? 0 : libraryJourney.completedAt(CampusJourneyStore.LIBRARY);
+    TextView stamp = findViewById(R.id.my_library_stamp);
+    if (completed > 0) {
+      String date = android.text.format.DateFormat.getDateFormat(this).format(new java.util.Date(completed));
+      stamp.setText(getString(R.string.library_visit_row, date));
+    } else stamp.setText("");
+    visible(R.id.my_library_stamp, completed > 0);
+    visible(R.id.my_library_map, completed > 0);
+    if (softwareHistoryEmpty) {
+      ((TextView) findViewById(R.id.student_visit_history)).setText(completed > 0
+          ? R.string.library_only_office_empty : R.string.student_visit_empty);
+      visible(R.id.my_visit_start, completed == 0);
+    }
+  }
+
+  private void renderLibraryJourney() {
+    renderMyLibraryStamp();
+    Button button = findViewById(R.id.journey_library_start);
+    button.setEnabled(libraryJourney != null);
+    int step = libraryJourney == null ? 0 : libraryJourney.step(CampusJourneyStore.LIBRARY);
+    int label = R.string.journey_library_start;
+    if (step == 1) label = R.string.journey_library_resume;
+    else if (step == 2) label = R.string.journey_library_floor;
+    else if (step >= 3) label = R.string.journey_replay;
+    visible(R.id.journey_library_history, step >= 3);
+    visible(R.id.journey_software_history, false);
+    ((TextView) findViewById(R.id.journey_library_detail)).setText(step >= 3
+        ? R.string.journey_library_recap : R.string.journey_library_detail);
+    button.setText(label);
+    ((TextView) findViewById(R.id.journey_library_progress)).setText(step >= 3 ? getString(R.string.journey_library_stamped)
+        : getString(R.string.journey_library_progress, Math.max(0, step - 1)));
+
+    visible(R.id.journey_passport, libraryJourney != null);
+    if (libraryJourney == null || tab != EXPLORE) return;
+    String department = model.choice.canonical().getDepartment();
+    boolean software = CampusChoice.SOFTWARE_DEPARTMENT.equals(department);
+    SoftwareFieldJourney.Stage officeStage = SoftwareFieldJourney.stage(this);
+    int stamps = (SoftwareFieldJourney.hasStamp(this) ? 1 : 0) + (step >= 3 ? 1 : 0);
+    ((TextView) findViewById(R.id.journey_passport)).setText(stamps == 2
+        ? getString(R.string.journey_passport_pair) : getString(R.string.journey_passport, stamps));
+    SoftwareFieldJourney.Stage state = software ? officeStage : SoftwareFieldJourney.Stage.NONE;
+    if (software) {
+      ((TextView) findViewById(R.id.journey_dept_detail)).setText(R.string.journey_software_route);
+      int softwareLabel;
+      switch (state) {
+        case WALKING: softwareLabel = R.string.journey_software_resume; break;
+        case ARRIVED: softwareLabel = R.string.journey_software_arrived; break;
+        case INTRODUCTION: softwareLabel = R.string.journey_software_intro; break;
+        case OFFICE: softwareLabel = R.string.journey_software_office; break;
+        case COMPLETE:
+          softwareLabel = R.string.journey_replay;
+          visible(R.id.journey_software_history, true);
+          ((TextView) findViewById(R.id.journey_dept_detail)).setText(R.string.journey_software_recap);
+          break;
+        default: softwareLabel = R.string.student_explore_destination;
+      }
+      int completedSteps = state == SoftwareFieldJourney.Stage.OFFICE || state == SoftwareFieldJourney.Stage.INTRODUCTION ? 2
+          : state == SoftwareFieldJourney.Stage.ARRIVED ? 1 : 0;
+      ((TextView) findViewById(R.id.journey_department_progress)).setText(state == SoftwareFieldJourney.Stage.COMPLETE
+          ? getString(R.string.journey_field_stamped) : getString(R.string.journey_field_progress, completedSteps));
+      ((Button) findViewById(R.id.student_explore_destination)).setText(softwareLabel);
+    }
+    boolean softwareInProgress = state != SoftwareFieldJourney.Stage.NONE && state != SoftwareFieldJourney.Stage.COMPLETE;
+    boolean libraryFirst = !StudentTourActivity.supports(department) || (!softwareInProgress && (step == 1 || step == 2));
+    button.setSelected(libraryFirst);
+    findViewById(R.id.student_explore_destination).setSelected(!libraryFirst);
+    View preferred = findViewById(libraryFirst ? R.id.journey_library_card : R.id.journey_department_card);
+    View second = findViewById(libraryFirst ? R.id.journey_department_card : R.id.journey_library_card);
+    LinearLayout container = (LinearLayout) preferred.getParent();
+    int secondIndex = container.indexOfChild(second);
+    if (container.indexOfChild(preferred) > secondIndex) {
+      container.removeView(preferred);
+      container.addView(preferred, secondIndex);
+    }
+  }
+
+  private void updateExploreDisclosure() {
+    visible(R.id.journey_extras, exploreExpanded);
+    ((Button) findViewById(R.id.journey_more)).setText(exploreExpanded ? R.string.journey_less : R.string.journey_other);
   }
 
   private void selectMyPage() {
@@ -496,17 +631,18 @@ public final class IdentityActivity extends SessionActivity {
     exploreDepartment.setText(hasTour ? selectedDepartment : hasDepartment
         ? getString(R.string.student_explore_unavailable, selectedDepartment)
         : getString(R.string.student_explore_not_selected));
-    visible(R.id.student_explore_choose, model.localReady && !hasDepartment);
-    visible(R.id.student_explore_selected, hasTour);
-    visible(R.id.student_explore_learning, hasTour);
-    visible(R.id.student_explore_resources, hasTour);
+    visible(R.id.student_explore_choose, model.localReady && !hasTour);
+    ((Button) findViewById(R.id.student_explore_choose)).setText(hasDepartment
+        ? R.string.journey_change_department : R.string.game_glass_choose);
     boolean software = CampusChoice.SOFTWARE_DEPARTMENT.equals(selectedDepartment);
+    visible(R.id.student_explore_selected, hasTour && software);
     visible(R.id.student_explore_destination, hasTour);
-    ((Button) findViewById(R.id.student_explore_destination)).setText(software
-        ? R.string.student_explore_destination : R.string.student_tour_visit_title);
-    Button learning = findViewById(R.id.student_explore_learning);
-    boolean resumeTour = hasTour && software && s.getUid() != null && StudentTourActivity.hasSoftwareDraft(this);
-    learning.setText(resumeTour ? R.string.student_home_resume_tour : R.string.student_explore_learning);
+    visible(R.id.journey_department_progress, hasTour && software);
+    if (!software) ((Button) findViewById(R.id.student_explore_destination)).setText(R.string.journey_open_preview);
+    visible(R.id.journey_dept_detail, !hasDepartment || hasTour);
+    ((TextView) findViewById(R.id.journey_dept_detail)).setText(software ? R.string.journey_software_route
+        : hasDepartment ? R.string.journey_preview_detail : R.string.journey_pick_hint);
+    bindLibraryJourney(entered && (tab == EXPLORE || tab == MY) ? s.getUid() : null);
     findViewById(R.id.game_nav_home).setSelected(tab == HOME);
     findViewById(R.id.game_nav_my).setSelected(tab == MY || editor);
     findViewById(R.id.game_nav_tour).setSelected(tab == EXPLORE);
@@ -603,13 +739,19 @@ public final class IdentityActivity extends SessionActivity {
   }
 
   private void resetVisitHistory(int message) {
-    ((TextView) findViewById(R.id.student_visit_history)).setText(message);
+    softwareHistoryEmpty = false;
+    visible(R.id.my_library_stamp, false);
+    visible(R.id.my_library_map, false);
+    TextView summary = findViewById(R.id.student_visit_history);
+    summary.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
+    summary.setText(message);
     visible(R.id.my_visit_start, false);
     visible(R.id.student_visit_map, false);
     visible(R.id.student_visit_retry, false);
   }
 
   private void renderHistory(StudentLearningHistory.State state) {
+    if (resumed && tab == EXPLORE && libraryJourney != null) renderLibraryJourney();
     boolean signedIn = model.controller.state().getUid() != null;
     StudentLearningHistory.VisitStatus visit = signedIn ? state.softwareOfficeVisitStatus
         : StudentLearningHistory.VisitStatus.NO_ACCOUNT;
@@ -638,8 +780,13 @@ public final class IdentityActivity extends SessionActivity {
         visitSummary.setSpan(new android.text.style.RelativeSizeSpan(1.2f), 0, end, 0);
       }
     }
-    ((TextView) findViewById(R.id.student_visit_history)).setText(visitSummary);
+    TextView summary = findViewById(R.id.student_visit_history);
+    summary.setCompoundDrawablePadding(Math.round(12 * getResources().getDisplayMetrics().density));
+    summary.setCompoundDrawablesRelativeWithIntrinsicBounds(hasVisit ? R.drawable.explore_visit_stamp : 0, 0, 0, 0);
+    summary.setText(visitSummary);
     visible(R.id.my_visit_start, visit == StudentLearningHistory.VisitStatus.EMPTY && !hasVisit);
+    softwareHistoryEmpty = visit == StudentLearningHistory.VisitStatus.EMPTY && !hasVisit;
+    renderMyLibraryStamp();
     visible(R.id.student_visit_map, hasVisit);
     visible(R.id.student_visit_retry, visit == StudentLearningHistory.VisitStatus.FAILED
         || visit == StudentLearningHistory.VisitStatus.PENDING);

@@ -5,6 +5,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+import java.util.Set;
 import com.example.firststep.R;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -39,6 +41,7 @@ public final class IntroSpeech implements AutoCloseable {
                 return;
               }
               ready = tts.setLanguage(Locale.KOREAN) >= TextToSpeech.LANG_AVAILABLE;
+              if (ready) configureKangrinVoice();
               if (!ready && gate.accepts(initToken))
                 deliver(initToken, R.string.game_intro_speech_3);
             });
@@ -55,6 +58,32 @@ public final class IntroSpeech implements AutoCloseable {
         });
   }
 
+  /** Android exposes no standard age/gender fields; never guess them from opaque voice IDs. */
+  private void configureKangrinVoice() {
+    Set<Voice> voices = tts.getVoices();
+    Voice selected = null;
+    if (voices != null) {
+      for (Voice voice : voices) {
+        if (!Locale.KOREAN.getLanguage().equals(voice.getLocale().getLanguage())) continue;
+        String name = voice.getName().toLowerCase(Locale.ROOT);
+        boolean explicitlyMale = name.matches(".*(?:^|[-_ ])(?:male|boy)(?:$|[-_ ]).*" );
+        if (!explicitlyMale) continue;
+        Set<String> features = voice.getFeatures();
+        if (features != null && features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+        // Prefer an installed offline voice so the guide still works without a connection.
+        if (selected == null
+            || (selected.isNetworkConnectionRequired() && !voice.isNetworkConnectionRequired())
+            || (selected.isNetworkConnectionRequired() == voice.isNetworkConnectionRequired()
+                && (voice.getQuality() > selected.getQuality()
+                    || (voice.getQuality() == selected.getQuality()
+                        && voice.getName().compareTo(selected.getName()) < 0)))) selected = voice;
+      }
+    }
+    if (selected != null) tts.setVoice(selected);
+    // A lighter, gently paced character delivery, not a claim of an actual child voice.
+    tts.setPitch(1.18f);
+    tts.setSpeechRate(0.95f);
+  }
   public void speak(String sentence) {
     stop();
     if ("play_error".equals(testMode)) {

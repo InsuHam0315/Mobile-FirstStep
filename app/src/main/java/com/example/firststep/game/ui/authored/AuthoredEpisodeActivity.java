@@ -26,8 +26,6 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.firststep.BuildConfig;
 import com.example.firststep.R;
 import com.example.firststep.game.composition.authored.AuthoredEpisodeHost;
-import com.example.firststep.game.content.GuideAdapters;
-import com.example.firststep.game.content.GuideBundle;
 import com.example.firststep.game.content.NarrationContent;
 import com.example.firststep.game.content.NarrationState;
 import com.example.firststep.game.device.authored.ArrivalPolicy;
@@ -642,20 +640,6 @@ public final class AuthoredEpisodeActivity extends SessionActivity {
     NarrationContent.Sentence sentence = content.sentences().get(position);
     text(getString(R.string.game_narration_position, position + 1, content.sentences().size()));
     text(sentence.text);
-    if (sentence.provenance == NarrationContent.Provenance.CLAIM) {
-      GuideBundle.Source source = sourceFor(current.guide(), sentence.claimId);
-      if (source != null) {
-        TextView link = text(getString(R.string.game_narration_source,
-            source.getLabel(), source.getCheckedDate(), source.getUrl()));
-        link.setOnClickListener(v -> {
-          if (!GuideAdapters.openOfficialSource(this, source))
-            state.setText(R.string.game_guide_source_failed);
-        });
-      }
-    } else {
-      text(getString(sentence.provenance == NarrationContent.Provenance.FICTIONAL
-          ? R.string.game_narration_fictional : R.string.game_narration_editorial));
-    }
     speechStatus = text("");
     long token = generation;
     if (speech == null) main.post(() -> {
@@ -686,17 +670,6 @@ public final class AuthoredEpisodeActivity extends SessionActivity {
     if (next) narration.next();
     else narration.previous();
     renderBody();
-  }
-
-  private static GuideBundle.Source sourceFor(GuideBundle guide, String claimId) {
-    for (GuideBundle.Claim claim : guide.getClaims()) {
-      if (claim.getId().equals(claimId)) {
-        for (GuideBundle.Source source : guide.getSources()) {
-          if (source.getId().equals(claim.getSourceId())) return source;
-        }
-      }
-    }
-    return null;
   }
 
   private void renderQuiz(Progress.Attempt attempt) {

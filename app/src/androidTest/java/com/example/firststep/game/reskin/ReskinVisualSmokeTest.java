@@ -110,6 +110,7 @@ public final class ReskinVisualSmokeTest {
       onView(withId(R.id.game_campus_home_facilities)).perform(reveal()).check(matches(isEnabled()));
       tap(R.id.game_campus_home_guide);
       onView(withTagValue(is("student_tour_department_software"))).perform(reveal(), click());
+      onView(withText(R.string.story_details)).perform(reveal(), click());
       onView(withText(R.string.student_tour_learning)).perform(reveal(), click());
       tap(R.id.student_tour_more);
       onView(withText(R.string.student_tour_existing_software)).perform(click());

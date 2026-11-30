@@ -1,0 +1,25 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/library_memory_game" android:layout_width="match_parent"
+    android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+    <Button android:id="@+id/memory_toggle" style="@style/GameCampusGlassSecondary"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/memory_open"/>
+    <LinearLayout android:id="@+id/memory_board" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+        <TextView style="@style/JourneyDetail" android:text="@string/memory_rules"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="false">
+            <Button android:id="@+id/memory_card_0" style="@style/LibraryMemoryCard"/>
+            <Button android:id="@+id/memory_card_1" style="@style/LibraryMemoryCard"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="false">
+            <Button android:id="@+id/memory_card_2" style="@style/LibraryMemoryCard"/>
+            <Button android:id="@+id/memory_card_3" style="@style/LibraryMemoryCard"/>
+        </LinearLayout>
+        <TextView android:id="@+id/memory_progress" style="@style/JourneyEyebrow"
+            android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"/>
+        <TextView android:id="@+id/memory_hint" style="@style/JourneyDetail" android:layout_marginTop="4dp"
+            android:accessibilityLiveRegion="polite"/>
+        <Button android:id="@+id/memory_restart" style="@style/GameCampusGlassSecondary"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/memory_restart"/>
+    </LinearLayout>
+</LinearLayout>

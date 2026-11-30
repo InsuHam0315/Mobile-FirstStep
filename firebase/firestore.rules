@@ -50,19 +50,49 @@ service cloud.firestore {
       allow create: if owner(uid) && studentHistoryOwner(uid) && validStudentHistory(id);
       allow update, delete: if false;
     }
-    function validOfficeVisit() {
+    // Reset markers are written through the Admin SDK. An old offline device may
+    // reconnect after a reset, so enforce the cutoff on the completion write itself.
+    match /users/{uid}/tourResets/current {
+      allow get: if owner(uid);
+      allow list, write: if false;
+    }
+    function afterTourReset(uid, completed) {
+      let marker = /databases/$(database)/documents/users/$(uid)/tourResets/current;
+      return !exists(marker) || completed > get(marker).data.cutoffMillis;
+    }
+    function validOfficeVisit(uid) {
       let d = request.resource.data;
       return d.keys().hasAll(['schemaVersion','visitedAtMillis'])
         && d.keys().hasOnly(['schemaVersion','visitedAtMillis'])
         && d.schemaVersion is int && d.schemaVersion == 1
         && d.visitedAtMillis is int && d.visitedAtMillis > 0
-        && d.visitedAtMillis <= 253402300799999;
+        && d.visitedAtMillis <= 253402300799999 && afterTourReset(uid, d.visitedAtMillis);
     }
     match /users/{uid}/fieldVisits/software-office {
       allow get: if studentHistoryOwner(uid);
-      allow create: if studentHistoryOwner(uid) && validOfficeVisit();
-      allow update: if studentHistoryOwner(uid) && validOfficeVisit()
+      allow create: if studentHistoryOwner(uid) && validOfficeVisit(uid);
+      allow update: if studentHistoryOwner(uid) && validOfficeVisit(uid)
         && request.resource.data.visitedAtMillis < resource.data.visitedAtMillis;
+      allow list, delete: if false;
+    }
+    // The library stamp records the student's own on-site check, independent of fieldVisits.
+    match /users/{uid}/campusJourneys/central-library-v1 {
+      function validJourney() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['schemaVersion','step','completedAtMillis'])
+          && d.keys().hasOnly(['schemaVersion','step','completedAtMillis'])
+          && d.schemaVersion is int && d.schemaVersion == 1
+          && d.step is int && d.step >= 1 && d.step <= 3
+          && d.completedAtMillis is int
+          && ((d.step < 3 && d.completedAtMillis == 0)
+            || (d.step == 3 && d.completedAtMillis > 0 && d.completedAtMillis <= 253402300799999
+                && afterTourReset(uid, d.completedAtMillis)));
+      }
+      allow get: if studentHistoryOwner(uid);
+      allow create: if studentHistoryOwner(uid) && validJourney();
+      allow update: if studentHistoryOwner(uid) && validJourney()
+        && request.resource.data.step >= resource.data.step
+        && (resource.data.step < 3 || request.resource.data.completedAtMillis <= resource.data.completedAtMillis);
       allow list, delete: if false;
     }
     match /users/{uid}/timetable2026Fall/{sectionId} {

@@ -1,0 +1,25 @@
+<resources>
+    <string name="memory_open">기억 카드 맞추기</string>
+    <string name="memory_close">기억 카드 접기</string>
+    <string name="memory_rules">카드 두 장을 뒤집어 층과 그곳에서 이용할 수 있는 시설을 짝지어 보세요.</string>
+    <string name="memory_restart">다시 섞기</string>
+    <string name="memory_back">카드 %1$d</string>
+    <string name="memory_access_back">%1$s, 뒤집기</string>
+    <string name="memory_access_front">%1$d번 카드, %2$s</string>
+    <string name="memory_matched">✓ %1$s</string>
+    <string name="memory_access_matched">%1$s, 맞춘 짝</string>
+    <string name="memory_progress">맞춘 짝 %1$d/2 · 시도 %2$d회</string>
+    <string name="memory_miss">다른 짝이에요. 카드를 하나 눌러 다시 찾아보세요.</string>
+    <string name="memory_desk_hint">책을 빌리거나 반납할 때는 1층 창구로 가세요.</string>
+    <string name="memory_room_hint">인문과학 자료를 찾을 때는 3층 자료실로 가세요.</string>
+    <string-array name="memory_faces">
+        <item>1층</item><item>대출·반납 창구</item>
+        <item>3층</item><item>인문과학 자료실</item>
+    </string-array>
+    <style name="LibraryMemoryCard" parent="GameCampusGlassPrimary">
+        <item name="android:layout_width">0dp</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item><item name="android:layout_margin">3dp</item>
+        <item name="android:minHeight">64dp</item><item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item><item name="android:textSize">15sp</item>
+    </style>
+</resources>

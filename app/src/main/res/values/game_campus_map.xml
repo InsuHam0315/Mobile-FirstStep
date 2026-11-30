@@ -15,9 +15,9 @@
     <string name="map_office_revisit_description">디지털정보관 위치. 주황색 핀이 유리문 출입구예요. 소프트웨어학과 사무실은 1층 151-104호에 있어요.</string>
     <string name="map_browse_description">군산대학교 주변 지도. 드래그로 이동하고 확대·축소 버튼을 사용할 수 있습니다.</string>
     <string name="map_field_description">디지털정보관 탐방 지도. 주황색 핀이 유리문 출입구이고 파란 점이 내 위치예요.</string>
-    <string name="map_field_waiting">%1$s\n디지털정보관 유리문 앞 %2$dm 이내에서 도착을 확인하면 카메라가 열려요.</string>
+    <string name="map_field_waiting">%1$s\n디지털정보관 유리문 앞 %2$dm 이내에서 도착하면 강린 찾기 방식을 선택할 수 있어요.</string>
     <string name="map_field_permission">탐방에는 정확한 위치가 필요해요. ‘내 위치’를 눌러 권한을 허용해 주세요.</string>
-    <string name="map_field_distance">디지털정보관 유리문까지 직선 %1$dm · 정확도 약 %2$dm\n위치 오차를 포함해 입구 %3$dm 이내에 도착하면 카메라가 열려요.</string>
+    <string name="map_field_distance">디지털정보관 유리문까지 직선 %1$dm · 정확도 약 %2$dm\n위치 오차를 포함해 입구 %3$dm 이내에 도착하면 강린 찾기를 시작해요.</string>
     <string name="map_field_weak">위치 정확도 약 %1$dm · 유리문 바깥에서 신호가 안정될 때까지 기다려 주세요.</string>
     <string name="map_field_stale">최근 위치를 기다리고 있어요. 실외에서 ‘내 위치’를 눌러 다시 확인할 수 있어요.</string>
     <string name="map_field_mock">실제 기기의 위치로 도착을 확인해요. 모의 위치를 끄고 ‘내 위치’를 눌러 주세요.</string>

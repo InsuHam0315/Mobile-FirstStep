@@ -1,0 +1,60 @@
+<resources>
+    <string name="journey_passport">내 방문 도장 %1$d개</string>
+    <string name="journey_passport_pair">학과·도서관 도장 한 쌍 완성</string>
+    <string name="journey_with_kangrin">강린과 함께하는</string>
+    <string name="journey_change_department">프로필에서 학과 변경</string>
+    <string name="journey_field_progress">%1$d / 3 단계 · 학과 사무실 방문 도장</string>
+    <string name="journey_library_progress">%1$d / 2 미션 · 중앙도서관 방문 도장</string>
+    <string name="journey_field_stamped">학과 사무실 방문 도장 획득</string>
+    <string name="journey_library_stamped">중앙도서관 방문 도장 획득</string>
+    <string name="journey_open_preview">전공 미리보기</string>
+    <style name="JourneyProgress" parent="JourneyEyebrow">
+        <item name="android:layout_marginTop">5dp</item><item name="android:textSize">13sp</item>
+        <item name="android:textColor">#D7E1FF</item>
+    </style>
+    <style name="JourneyAction" parent="@android:style/Widget.Material.Button.Borderless">
+        <item name="android:background">@drawable/explore_journey_action</item>
+        <item name="android:backgroundTint">@color/explore_action_fill</item>
+        <item name="backgroundTint">@color/explore_action_fill</item>
+        <item name="android:textColor">@color/explore_action_text</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:layout_marginTop">8dp</item><item name="android:textSize">15sp</item>
+        <item name="android:textAllCaps">false</item><item name="android:textStyle">bold</item>
+    </style>
+    <string name="journey_title">캠퍼스 탐방</string>
+    <string name="journey_department">내 학과 탐방</string>
+    <string name="journey_facility">모두의 캠퍼스 탐방</string>
+    <string name="journey_library_title">중앙도서관</string>
+    <string name="journey_library_detail">강린의 첫 과제에 필요한 책은 어디 있을까요? 책을 골라 자료실을 찾아보세요.</string>
+    <string name="journey_replay">다시 탐방</string>
+    <string name="journey_software_recap">강린과 디지털정보관 1층에서 소프트웨어학과 사무실 151-104호를 찾았어요.</string>
+    <string name="journey_library_recap">대출·반납 창구와 자료실을 찾았어요. 다른 책을 골라 한 번 더 둘러볼 수 있어요.</string>
+    <string name="journey_library_start">도서관 탐방 시작</string>
+    <string name="journey_library_resume">대출·반납 창구 찾기 이어하기</string>
+    <string name="journey_library_floor">자료실 층 확인하기</string>
+    <string name="journey_library_record">도서관 방문 기록 보기</string>
+    <string name="journey_software_route">디지털정보관 앞에서 강린이 사라졌어요. 강린을 찾아 학과 사무실까지 함께 가세요.</string>
+    <string name="journey_software_arrived">강린 찾기 이어하기</string>
+    <string name="journey_software_intro">학과 소개 이어보기</string>
+    <string name="journey_software_office">사무실 문패 찾기 이어하기</string>
+    <string name="journey_software_resume">디지털정보관 탐방 이어하기</string>
+    <string name="journey_software_record">디지털정보관 방문 기록 보기</string>
+    <string name="journey_preview_detail">강린과 온라인으로 전공을 미리 살펴보세요.</string>
+    <string name="journey_other">탐방 활동 더 보기</string>
+    <string name="journey_less">탐방 활동 접기</string>
+    <string name="journey_pick_hint">내 학과를 선택하면 학과별 코스를 볼 수 있어요.</string>
+    <style name="JourneyEyebrow" parent="@style/GameCampusGlassText">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">13sp</item><item name="android:textColor">#F5CD78</item>
+    </style>
+    <style name="JourneyTitle" parent="JourneyTitleBase" />
+    <style name="JourneyTitleBase" parent="@style/GameCampusGlassText">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">21sp</item><item name="android:textStyle">bold</item>
+    </style>
+    <style name="JourneyDetail" parent="@style/GameCampusGlassText">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">14sp</item><item name="android:textColor">#D5DDF0</item>
+    </style>
+</resources>

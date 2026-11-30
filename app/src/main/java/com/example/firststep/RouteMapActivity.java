@@ -33,6 +33,7 @@ import com.example.firststep.facility.Facility;
 import com.example.firststep.facility.FacilityRepository;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import com.example.firststep.game.ui.tours.SoftwareFieldDiscoveryActivity;
+import com.example.firststep.game.ui.tours.SoftwareFieldJourney;
 import com.example.firststep.game.device.authored.ArrivalPolicy;
 import com.example.firststep.location.LocationController;
 import com.example.firststep.map.SoftwareFieldEntrance;
@@ -45,6 +46,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class RouteMapActivity extends SessionActivity {
+    private static final String EXTRA_TOUR_DESTINATION = "firststep.campus_map.tour_destination";
     private static final String EXTRA_MAP_FIRST = "firststep.campus_map.places";
     private static final String EXTRA_MOBILE_ROOM = "firststep.campus_map.mobile_room";
     private static final String STATE_MOBILE_ROOM = "campus_selected_classroom";
@@ -74,6 +76,10 @@ public final class RouteMapActivity extends SessionActivity {
         return browseIntent(context).putExtra(EXTRA_MAP_FIRST, true).putExtra(EXTRA_BUILDING_ID, id);
     }
 
+    public static Intent tourDestinationIntent(Context context, String buildingId) {
+        return buildingIntent(context, buildingId).putExtra(EXTRA_TOUR_DESTINATION, true);
+    }
+
     /** The student's course meets in 151-102; the department office is a different destination. */
     public static Intent mobileProgrammingRoomIntent(Context context) {
         return buildingIntent(context, CampusBuildingDirectory.DIGITAL_INFORMATION_HALL.id)
@@ -87,11 +93,11 @@ public final class RouteMapActivity extends SessionActivity {
 
     /** Only the department's visit action may start an arrival check. */
     public static Intent softwareFieldVisitIntent(Context context) {
-        return digitalInformationHallIntent(context).putExtra(EXTRA_SOFTWARE_VISIT, true);
+        return SoftwareFieldJourney.ownedIntent(context, digitalInformationHallIntent(context).putExtra(EXTRA_SOFTWARE_VISIT, true));
     }
 
     public static Intent humanitiesOfficeIntent(Context context) {
-        return browseIntent(context)
+        return browseIntent(context).putExtra(EXTRA_TOUR_DESTINATION, true)
                 .putExtra(EXTRA_BUILDING_ID, CampusBuildingDirectory.HUMANITIES_OFFICE.id);
     }
 
@@ -118,10 +124,12 @@ public final class RouteMapActivity extends SessionActivity {
     private static final String EXTRA_CLASS_LABEL = "firststep.campus_map.class_label";
     private static final String EXTRA_CLASS_ROOM = "firststep.campus_map.class_room";
     private String classLabel, classRoom;
-    private boolean mapFirst, mobileRoom;
+    private boolean mapFirst, mobileRoom, tourDestination;
     private String pendingDialog;
     private boolean fieldVisit, permissionAsked, resumed, cameraOpening;
     private int fieldLocationRequest;
+    private SoftwareFieldJourney fieldJourney;
+    private Runnable stopWatchingField;
     private String facilityId;
     private Building building;
     private android.app.Dialog placeDialog;
@@ -155,6 +163,7 @@ public final class RouteMapActivity extends SessionActivity {
         fieldVisit = browseOnly && getIntent().getBooleanExtra(EXTRA_SOFTWARE_VISIT, false)
                 && CampusBuildingDirectory.DIGITAL_INFORMATION_HALL.id.equals(
                         getIntent().getStringExtra(EXTRA_BUILDING_ID));
+        tourDestination = getIntent().getBooleanExtra(EXTRA_TOUR_DESTINATION, false);
         mapFirst = browseOnly && !fieldVisit && (getIntent().getBooleanExtra(EXTRA_MAIN_NAV, false)
                 || getIntent().getBooleanExtra(EXTRA_MAP_FIRST, false));
         classLabel = (state == null) ? getIntent().getStringExtra(EXTRA_CLASS_LABEL) : state.getString(EXTRA_CLASS_LABEL);
@@ -162,6 +171,7 @@ public final class RouteMapActivity extends SessionActivity {
                 ? state.getString(EXTRA_CLASS_ROOM) : getIntent().getStringExtra(EXTRA_CLASS_ROOM);
         mobileRoom = state == null ? getIntent().getBooleanExtra(EXTRA_MOBILE_ROOM, false)
                 : state.getBoolean(STATE_MOBILE_ROOM);
+        if (fieldVisit) fieldJourney = SoftwareFieldJourney.bind(this, getIntent());
         permissionAsked = state != null && state.getBoolean(STATE_PERMISSION_ASKED);
         if (browseOnly) {
             facilityId = state == null ? getIntent().getStringExtra(EXTRA_FACILITY_ID)
@@ -234,6 +244,12 @@ public final class RouteMapActivity extends SessionActivity {
         });
         if (resumed) map.active(true);
         if (mapFirst) {
+            if (tourDestination) {
+                findViewById(R.id.map_building_lookup).setVisibility(View.GONE);
+                findViewById(R.id.map_official_tour).setVisibility(View.GONE);
+                findViewById(R.id.map_info_button).setVisibility(View.GONE);
+                findViewById(R.id.map_frame_campus).setVisibility(View.GONE);
+            }
             findViewById(R.id.map_building_lookup).setOnClickListener(v -> showBuildingSearch());
             findViewById(R.id.map_info_button).setOnClickListener(v -> showMapInformation());
             findViewById(R.id.map_frame_campus).setOnClickListener(v -> {
@@ -277,11 +293,7 @@ public final class RouteMapActivity extends SessionActivity {
             findViewById(R.id.map_building_lookup).setOnClickListener(v -> showBuildingSearch());
             findViewById(R.id.map_official_tour).setOnClickListener(v ->
                     openLink(CampusBuildingDirectory.OFFICIAL_TOUR));
-            if (fieldVisit) {
-                // Changing the selected building would contradict this active visit destination.
-                findViewById(R.id.map_building_lookup).setVisibility(View.GONE);
-                facilityLookup.setVisibility(View.GONE);
-            }
+            if (fieldVisit || tourDestination) findViewById(R.id.map_building_actions).setVisibility(View.GONE);
             showBuildingContext();
             showFacilityContext();
         }
@@ -335,16 +347,17 @@ public final class RouteMapActivity extends SessionActivity {
     private void showBuildingContext() {
         boolean digitalHall = building == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL;
         if (mapFirst) {
-            map.showBuildingPins(building);
-            map.setContentDescription(getString(R.string.map_first_description));
+            map.showBuildingPins(building, tourDestination);
+            map.setContentDescription(tourDestination && building != null ? building.name : getString(R.string.map_first_description));
             android.widget.ScrollView sheet = findViewById(R.id.map_place_card);
             sheet.setVisibility(building == null ? View.GONE : View.VISIBLE);
             if (building != null) {
-                bindPlaceSheet(sheet, () -> selectBuilding(null, null));
+                bindPlaceSheet(sheet, tourDestination ? this::finish : () -> selectBuilding(null, null));
             }
             return;
         }
         Button selected = findViewById(R.id.map_building_selection);
+        if (tourDestination && building != null) map.showBuildingPins(building, true);
         map.markVisitEntrance(digitalHall ? SoftwareFieldEntrance.REGION : null);
         if (digitalHall && !fieldVisit) {
             map.setContentDescription(getString(R.string.map_office_revisit_description));
@@ -710,6 +723,8 @@ public final class RouteMapActivity extends SessionActivity {
     }
     private void resumeFieldLocation() {
         if (isFinishing() || cameraOpening) return;
+        if (!fieldJourney.isCurrent()) { finish(); return; }
+        fieldJourney.reached(SoftwareFieldJourney.Stage.WALKING);
         if (!LocationController.hasPermission(this)) {
             showStatus(getString(R.string.map_field_permission));
             if (!permissionAsked) requestFieldPermission();
@@ -780,14 +795,15 @@ public final class RouteMapActivity extends SessionActivity {
 
     /** Consumes foreground evidence. Only the Android listener above supplies live fixes. */
     ArrivalPolicy.Verdict acceptFieldFix(ArrivalPolicy.Fix fix, long nowElapsedRealtimeNanos) {
-        if (!fieldVisit || !resumed || isFinishing() || cameraOpening
+        if (!fieldVisit || !resumed || isFinishing() || cameraOpening || !fieldJourney.isCurrent()
                 || !LocationController.hasPermission(this)) return ArrivalPolicy.Verdict.INVALID;
         ArrivalPolicy.Verdict verdict = ArrivalPolicy.evaluate(SoftwareFieldEntrance.REGION, fix, nowElapsedRealtimeNanos);
         switch (verdict) {
             case ADMITTED:
                 cameraOpening = true;
                 stopLocation();
-                startActivity(new Intent(this, SoftwareFieldDiscoveryActivity.class));
+                fieldJourney.reached(SoftwareFieldJourney.Stage.ARRIVED);
+                startActivity(SoftwareFieldJourney.ownedIntent(this, new Intent(this, SoftwareFieldDiscoveryActivity.class)));
                 finish();
                 break;
             case NOT_ARRIVED:
@@ -826,6 +842,7 @@ public final class RouteMapActivity extends SessionActivity {
 
     @Override protected void onPause() {
         resumed = false;
+        if (stopWatchingField != null) { stopWatchingField.run(); stopWatchingField = null; }
         stopLocation();
         if (map != null) {
             map.current(null);
@@ -839,7 +856,10 @@ public final class RouteMapActivity extends SessionActivity {
         resumed = true;
         if (map == null) return;
         map.active(true);
-        if (fieldVisit) resumeFieldLocation();
+        if (fieldVisit) {
+            stopWatchingField = fieldJourney.watchOwner(this::finish);
+            resumeFieldLocation();
+        }
         else if (locationWanted || (mapFirst && LocationController.hasPermission(this))) {
             boolean keepFollowing = followCenter;
             locate();

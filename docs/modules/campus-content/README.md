@@ -84,3 +84,7 @@ The Activity has a process-local `BuildConfig.DEBUG`-guarded instrumentation lea
 ### Silent heading fallback (checkpoint 8e05a81)
 
 When a registered heading sensor produces no fresh, finite, reliable first event for three seconds of elapsed realtime, the NORMAL discovery session exposes its existing labeled manual heading fallback. Invalid or unreliable samples produce the corresponding unavailable/reliability state; a later valid reading can recover without fabricating a sensor success. Closing the discovery session cancels the deadline and registration. This is source and synthetic JVM evidence only; actual Android sensor callback timing and device behavior remain unverified. See [AuthoredFlow handoff](../../harness/handoffs/AuthoredFlow.md).
+
+## Kangrin voice styling (2026-12-01)
+
+`IntroSpeech` now applies pitch 1.18 and speech rate 0.95 after Korean TTS initialization. It prefers an available Korean voice explicitly labeled `male` or `boy` in its engine name, with offline voices preferred. Android has no standard voice gender or age metadata, so opaque engine IDs are not assumed to identify a male voice. If no labeled voice exists, the current Korean voice is retained with the character settings. This is a best-effort youthful delivery, not a guaranteed boy voice or a prerecorded child performance. Replay, captions and navigation keep their existing contracts. Listening quality and the availability of a male voice remain device-dependent and have not been verified by listening on this PC.
