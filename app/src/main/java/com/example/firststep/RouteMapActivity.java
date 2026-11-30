@@ -344,33 +344,28 @@ public final class RouteMapActivity extends SessionActivity {
             if (building == null) return;
             String detail = digitalHall ? getString(mobileRoom ? R.string.map_mobile_room
                     : R.string.map_digital_both_rooms) : building.detail;
-            selected.setText(getString(R.string.map_building_selection, building.name, classLabel == null ? detail : classLabel));
-            selected.setOnClickListener(v -> showBuildingDetails());
-            android.widget.ImageView photo = findViewById(R.id.map_place_photo);
-            int exterior = exteriorPhoto(building.id);
-            photo.setImageResource(exterior);
-            photo.setContentDescription(getString(R.string.map_building_photo, building.name));
             boolean classroom = mobileRoom || classLabel != null;
-            android.widget.ScrollView card = findViewById(R.id.map_place_card);
-            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) card.getLayoutParams();
-            params.height = classroom ? 0 : LinearLayout.LayoutParams.WRAP_CONTENT;
-            params.weight = classroom ? 1f : 0f;
-            card.setLayoutParams(params);
-            card.scrollTo(0, 0);
-            findViewById(R.id.map_room_guide).setVisibility(classroom ? View.VISIBLE : View.GONE);
+            selected.setText(classroom ? getString(R.string.map_building_selection, building.name,
+                    classLabel == null ? detail : classLabel) : building.name);
+            selected.setOnClickListener(v -> showBuildingDetails());
+            ((android.widget.ScrollView) findViewById(R.id.map_place_card)).scrollTo(0, 0);
             android.widget.ImageView guidePhoto = findViewById(R.id.map_room_entrance);
-            guidePhoto.setImageResource(digitalHall ? R.drawable.digital_information_entrance : exterior);
-            guidePhoto.setContentDescription(digitalHall ? getString(R.string.map_digital_photo) : photo.getContentDescription());
-            guidePhoto.setVisibility(classroom && exterior != 0 ? View.VISIBLE : View.GONE);
+            boolean entrance = digitalHall && classroom;
+            int image = entrance ? R.drawable.digital_information_entrance : exteriorPhoto(building.id);
+            guidePhoto.setImageResource(image);
+            guidePhoto.setContentDescription(entrance ? getString(R.string.map_digital_photo)
+                    : getString(R.string.map_building_photo, building.name));
+            guidePhoto.setVisibility(image == 0 ? View.GONE : View.VISIBLE);
+            guidePhoto.setOnClickListener(classroom ? null : v -> showBuildingDetails());
+            guidePhoto.setClickable(!classroom);
+            String directions = detail;
             if (classroom) {
                 String room = getIntent().getStringExtra(EXTRA_CLASS_ROOM);
                 boolean is102 = digitalHall && (mobileRoom || "디지털정보관-102".equals(room));
-                String directions = is102 ? getString(R.string.map_mobile_directions)
+                directions = is102 ? getString(R.string.map_mobile_directions)
                         : getString(R.string.map_room_generic_directions, building.name, room == null ? detail : room);
-                ((TextView) findViewById(R.id.map_room_directions)).setText(directions);
             }
-            photo.setVisibility(exterior != 0 && !classroom ? View.VISIBLE : View.GONE);
-            photo.setOnClickListener(v -> showBuildingDetails());
+            ((TextView) findViewById(R.id.map_room_directions)).setText(directions);
             return;
         }
         map.markVisitEntrance(digitalHall ? SoftwareFieldEntrance.REGION : null);

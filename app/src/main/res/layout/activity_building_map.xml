@@ -33,13 +33,10 @@
             android:layout_margin="4dp" android:text="@string/game_campus_map_attribution" />
     </FrameLayout>
     <ScrollView android:id="@+id/map_place_card" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:fillViewport="true" android:visibility="gone">
+        android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="horizontal" android:padding="8dp" android:gravity="center_vertical">
-                <ImageView android:id="@+id/map_place_photo" android:layout_width="76dp" android:layout_height="76dp" android:layout_marginEnd="8dp"
-                    android:scaleType="centerCrop" android:src="@drawable/digital_information_entrance"
-                    android:contentDescription="@string/map_digital_photo" />
                 <Button android:id="@+id/map_building_selection" style="@style/GameCampusMapControl"
                     android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="start|center_vertical"
                     android:maxLines="4" android:singleLine="false" />
@@ -48,7 +45,7 @@
             </LinearLayout>
             <LinearLayout android:id="@+id/map_room_guide" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp"
-                android:paddingBottom="16dp" android:visibility="gone">
+                android:paddingBottom="16dp">
                 <TextView android:id="@+id/map_room_directions" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/game_glass_text"
                     android:lineSpacingExtra="3dp" android:layout_marginBottom="10dp" />
