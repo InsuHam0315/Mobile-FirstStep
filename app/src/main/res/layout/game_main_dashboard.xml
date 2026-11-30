@@ -40,7 +40,6 @@
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:minHeight="48dp" android:text="@string/timetable_sync_retry" android:visibility="gone" />
         </LinearLayout>
-        <include layout="@layout/student_campus_courses" />
         <TextView android:id="@+id/student_saved_heading" style="@style/GameCampusGlassText"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="@string/student_saved_heading"

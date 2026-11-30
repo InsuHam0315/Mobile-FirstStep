@@ -467,6 +467,8 @@ public final class IdentityFakeSmokeTest {
       androidx.test.espresso.Espresso.pressBack();
       onView(withContentDescription("AI기반모바일프로그래밍 01분반, 목요일 3–4교시, 디지털정보관 151-102"))
           .check(matches(isClickable()));
+      onView(withId(R.id.home_checklist_toggle)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+      tap(R.id.game_nav_tour);
       onView(withId(R.id.home_checklist_items)).check(matches(withEffectiveVisibility(Visibility.GONE)));
       tap(R.id.home_checklist_toggle);
       Matcher<View> classroomCheck = androidx.test.espresso.matcher.ViewMatchers.withTagValue(
@@ -479,6 +481,9 @@ public final class IdentityFakeSmokeTest {
       onView(libraryCheck).perform(reveal(), click()).check(matches(isChecked()));
       onView(libraryCheck).perform(click()).check(matches(org.hamcrest.Matchers.not(isChecked())));
       tap(R.id.home_checklist_toggle);
+      my();
+      onView(withId(R.id.album_count)).check(matches(withText("0 / 2 수집")));
+      tap(R.id.game_nav_home);
       onView(tuesday).perform(reveal(), click());
       onView(withText(R.string.timetable_remove)).perform(click());
       assertEquals(1, stored.registeredIds().size());
