@@ -10,9 +10,11 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@string/student_home_default_title" android:textSize="28sp"
             android:textStyle="bold" android:accessibilityHeading="true" />
-        <Button android:id="@+id/student_home_search" style="@style/GameCampusGlassPrimary"
+        <com.google.android.material.button.MaterialButton android:id="@+id/student_home_search" style="@style/GameCampusGlassPrimary"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:text="@string/student_home_search" />
+            android:layout_marginTop="32dp" app:icon="@drawable/game_demo_hub_search_icon"
+            app:iconSize="22dp" app:iconGravity="textStart" app:iconPadding="8dp"
+            app:iconTint="@color/game_glass_control_text" android:text="@string/student_home_search" />
 
         <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="20dp"
@@ -40,7 +42,8 @@
             android:textStyle="bold" android:accessibilityHeading="true" />
         <TextView android:id="@+id/game_main_choice" style="@style/GameCampusGlassText"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:textSize="15sp" android:visibility="gone" />
+            android:layout_marginTop="8dp" android:textSize="22sp" android:textStyle="bold"
+            android:lineSpacingExtra="2dp" android:visibility="gone" />
         <Button android:id="@+id/student_tour_open" style="@style/GameCampusGlassQuiet"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:visibility="gone" />

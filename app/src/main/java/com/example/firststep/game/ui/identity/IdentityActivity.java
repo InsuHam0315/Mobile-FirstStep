@@ -412,9 +412,14 @@ public final class IdentityActivity extends SessionActivity {
       if (id != R.id.game_identity_welcome_login) visible(id, s.getUid() == null);
     }
     ((TextView) findViewById(R.id.game_identity_status)).setText(status(s));
-    ((TextView) findViewById(R.id.game_main_welcome_status)).setText(
-        s.getStage() == SessionState.Stage.LOGGED_OUT && s.getFailure() == null
-            ? (model.controller.isKakaoConfigured() ? "" : getString(R.string.game_main_kakao_unavailable)) : status(s));
+    TextView welcomeStatus = findViewById(R.id.game_main_welcome_status);
+    int signInNotice = 0;
+    if (s.getStage() == SessionState.Stage.UNCONFIGURED) signInNotice = R.string.game_main_unconfigured;
+    else if (s.getFailure() == Failure.ACCOUNT_COLLISION) signInNotice = R.string.game_identity_collision;
+    else if (s.getFailure() == Failure.PROVIDER_UNAVAILABLE) signInNotice = R.string.game_identity_provider_unavailable;
+    else if (s.getFailure() != null && s.getFailure() != Failure.CANCELED) signInNotice = R.string.game_identity_failed;
+    welcomeStatus.setVisibility(signInNotice == 0 ? View.GONE : View.VISIBLE);
+    if (signInNotice != 0) welcomeStatus.setText(signInNotice);
     ((TextView) findViewById(R.id.game_main_profile_scope)).setText(guest
         ? R.string.game_main_guest_note : R.string.game_main_account_note);
     int localStatus = model.localBusy ? R.string.game_main_local_saving

@@ -30,9 +30,6 @@
                         <Button android:id="@+id/game_identity_welcome_cancel" style="@style/GameCampusGlassPrimary"
                             android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:text="@string/game_main_cancel_login" android:visibility="gone" />
-                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:text="@string/game_main_optional" style="@style/GameCampusGlassText"
-                            android:textSize="14sp" android:layout_marginTop="8dp" />
                         <TextView android:id="@+id/game_main_welcome_status" android:layout_width="match_parent"
                             android:layout_height="wrap_content" style="@style/GameCampusGlassText"
                             android:accessibilityLiveRegion="polite" android:textSize="14sp" />
