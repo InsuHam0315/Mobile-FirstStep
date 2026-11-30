@@ -55,6 +55,18 @@ public final class CampusJourneyStore {
         catch (IllegalStateException absent) { return null; }
     }
 
+    public long cameraStampAt() {
+        return ownsAccount() ? prefs.getLong("kangrinCameraFirstDiscovery", 0L) : 0L;
+    }
+
+    public void collectCameraStamp() {
+        synchronized (LOCK) {
+            if (ownsAccount() && cameraStampAt() == 0L) {
+                prefs.edit().putLong("kangrinCameraFirstDiscovery", System.currentTimeMillis()).apply();
+            }
+        }
+    }
+
     public boolean ownsAccount() { return uid.equals(auth.currentUid()); }
     public int step(String courseId) { return ownsAccount() ? read(courseId).step : 0; }
     public long completedAt(String courseId) { return ownsAccount() ? read(courseId).completedAt : 0; }

@@ -60,8 +60,8 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
   private int hintLevel;
   private static final String LIBRARY = "com.example.firststep.discovery.HWANGRYONG_LIBRARY";
   private static final String LIBRARY_OWNER = "library.discovery.owner";
-  private AuthPort libraryAuth;
-  private String libraryOwner;
+  private AuthPort encounterAuth;
+  private String encounterOwner;
   private SoftwareFieldJourney journey;
 
   public static Intent libraryIntent(Context context, String uid) {
@@ -69,10 +69,18 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
         .setAction(LIBRARY).putExtra(LIBRARY_OWNER, uid);
   }
 
+  private static final String CAMERA_ENCOUNTER = "com.example.firststep.discovery.CAMERA_ENCOUNTER";
+  private boolean cameraEncounter;
+
+  public static Intent cameraIntent(Context context, String uid) {
+    return new Intent(context, SoftwareFieldDiscoveryActivity.class)
+        .setAction(CAMERA_ENCOUNTER).putExtra(LIBRARY_OWNER, uid);
+  }
+
   private boolean currentOwner() {
-    if (libraryAuth == null) return journey.isCurrent();
-    return libraryOwner != null && !libraryOwner.isEmpty() && !libraryOwner.equalsIgnoreCase("guest")
-        && !libraryOwner.equalsIgnoreCase("anonymous") && libraryOwner.equals(libraryAuth.currentUid());
+    if (encounterAuth == null) return journey.isCurrent();
+    return encounterOwner != null && !encounterOwner.isEmpty() && !encounterOwner.equalsIgnoreCase("guest")
+        && !encounterOwner.equalsIgnoreCase("anonymous") && encounterOwner.equals(encounterAuth.currentUid());
   }
   private Runnable stopWatching;
 
@@ -83,20 +91,21 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
-    if (LIBRARY.equals(getIntent().getAction())) {
-      libraryAuth = H07VariantFactory.create(getApplicationContext()).auth();
-      libraryOwner = getIntent().getStringExtra(LIBRARY_OWNER);
+    cameraEncounter = CAMERA_ENCOUNTER.equals(getIntent().getAction());
+    if (cameraEncounter || LIBRARY.equals(getIntent().getAction())) {
+      encounterAuth = H07VariantFactory.create(getApplicationContext()).auth();
+      encounterOwner = getIntent().getStringExtra(LIBRARY_OWNER);
     } else {
       journey = SoftwareFieldJourney.bind(this, getIntent());
     }
-    choseMode = state != null && state.getBoolean("look_mode_chosen");
+    choseMode = cameraEncounter || state != null && state.getBoolean("look_mode_chosen");
     hintLevel = Math.max(journey == null ? 0 : journey.hintLevel(SoftwareFieldJourney.Stage.ARRIVED),
         state == null ? 0 : state.getInt("look_hint_level"));
     requested = state != null && state.getBoolean(ASKED);
     cameraFree = state != null && state.getBoolean(FALLBACK);
     WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     setContentView(R.layout.student_field_discovery);
-    if (libraryAuth != null) {
+    if (encounterAuth != null) {
       ImageView photo = findViewById(R.id.field_arrival_photo);
       photo.setImageResource(R.drawable.campus_photo_hwangryong_library);
     }
@@ -169,10 +178,10 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
   @Override protected void onResume() {
     super.onResume();
     resumed = true;
-    if (libraryAuth == null) {
+    if (encounterAuth == null) {
       stopWatching = journey.watchOwner(this::finish);
     } else {
-      AuthPort.Subscription subscription = libraryAuth.observe(uid -> {
+      AuthPort.Subscription subscription = encounterAuth.observe(uid -> {
         if (!currentOwner()) finish();
       });
       stopWatching = subscription::cancel;
@@ -257,13 +266,13 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     status = next;
     findViewById(R.id.field_arrival_photo).setVisibility(choseMode ? View.GONE : View.VISIBLE);
     ((TextView) findViewById(R.id.field_discovery_title)).setText(
-        choseMode ? R.string.field_discovery_title : libraryAuth != null
+        choseMode ? R.string.field_discovery_title : encounterAuth != null
             ? R.string.library_discovery_title : R.string.field_arrival_title);
     boolean playable = next == CameraStatus.READY || next == CameraStatus.FALLBACK;
     boolean blocked = next == CameraStatus.DENIED || next == CameraStatus.ERROR
         || next == CameraStatus.UNAVAILABLE;
     retry.setVisibility((!choseMode || blocked) ? View.VISIBLE : View.GONE);
-    alternative.setVisibility((!choseMode || blocked) ? View.VISIBLE : View.GONE);
+    alternative.setVisibility(!cameraEncounter && (!choseMode || blocked) ? View.VISIBLE : View.GONE);
     if (playable && resumed) {
       sensorAvailable = lookInput.start();
       if (!sensorAvailable) manual = true;
@@ -340,7 +349,11 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     kangrin.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
     lookInput.stop();
     closeCamera();
-    if (libraryAuth != null) {
+    if (cameraEncounter) {
+      new com.example.firststep.game.tours.CampusJourneyStore(this, encounterOwner).collectCameraStamp();
+      android.widget.Toast.makeText(this, R.string.camera_stamp_collected, android.widget.Toast.LENGTH_SHORT).show();
+      startActivity(StudentTourActivity.intent(this));
+    } else if (encounterAuth != null) {
       setResult(RESULT_OK);
     } else {
       journey.reached(SoftwareFieldJourney.Stage.INTRODUCTION);

@@ -15,4 +15,7 @@
         <item>university-headquarters|복학생이 교무과에 가져갈 서류를 놓고 갔어요.|101번 건물 2층을 찾고 있어요.</item>
         <item>humanities|국어국문학과 사무실로 보낼 원고예요.|건물번호는 201, 사무실은 3층이에요.</item>
     </string-array>
+    <string name="camera_encounter_open">카메라로 강린 찾기</string>
+    <string name="camera_stamp_name">강린 발견</string>
+    <string name="camera_stamp_collected">도감에 강린 발견 도장이 있어요.</string>
 </resources>

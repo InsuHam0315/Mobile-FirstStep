@@ -120,6 +120,10 @@ public final class IdentityActivity extends SessionActivity {
         ? getIntent().getIntExtra(SlidingTabRow.FROM_TAB, 0) == R.id.game_nav_map
         : state.getBoolean("returning_from_map");
     findViewById(R.id.journey_banner).setClipToOutline(true);
+    findViewById(R.id.camera_encounter_open).setOnClickListener(v -> {
+      String uid = model.controller.state().getUid();
+      if (uid != null) openChild(com.example.firststep.game.ui.tours.SoftwareFieldDiscoveryActivity.cameraIntent(this, uid));
+    });
     findViewById(R.id.arcade_open).setOnClickListener(v -> {
       String uid = model.controller.state().getUid();
       if (uid != null) openChild(com.example.firststep.game.ui.tours.CampusArcadeActivity.intent(this, uid));
@@ -352,6 +356,8 @@ public final class IdentityActivity extends SessionActivity {
     int count = passport.bind(
         new VisitPassport.Stamp("digital-information-hall", R.string.stamp_album_office, R.drawable.album_stamp_office, officeFirstVisit),
         new VisitPassport.Stamp("hwangryong-library", R.string.stamp_album_library, R.drawable.album_stamp_library, hwangryong),
+        new VisitPassport.Stamp("kangrin-camera", R.string.camera_stamp_name, R.drawable.game_narration_kangrin,
+            libraryJourney == null ? 0 : libraryJourney.cameraStampAt()),
         new VisitPassport.Stamp("central-library", R.string.stamp_album_central, R.drawable.album_stamp_library, central));
     ((TextView) findViewById(R.id.journey_passport)).setText(getString(R.string.journey_passport, count));
   }
