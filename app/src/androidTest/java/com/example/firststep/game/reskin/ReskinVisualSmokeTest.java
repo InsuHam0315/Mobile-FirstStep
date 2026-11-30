@@ -211,7 +211,7 @@ public final class ReskinVisualSmokeTest {
         context.checkSelfPermission(android.Manifest.permission.CAMERA));
   }
 
-  @Test public void selectedFacilityMapShowsRealCanvasAndAttribution() throws Exception {
+  @Test public void selectedFacilityShowsMapProviderAndReachableControls() throws Exception {
     try (ActivityScenario<RouteMapActivity> screen = ActivityScenario.launch(
         RouteMapActivity.facilityBrowseIntent(context, "library-central"))) {
       String selected = context.getString(R.string.map_facility_context_unverified, "중앙도서관");
@@ -220,29 +220,28 @@ public final class ReskinVisualSmokeTest {
         return selected.contentEquals(label.getText());
       });
       capture(RouteMapActivity.class, "browse-map-selected-unverified-facility");
-      ready(RouteMapActivity.class, ReskinVisualSmokeTest::hasVisibleMapAndCredit);
+      ready(RouteMapActivity.class, ReskinVisualSmokeTest::hasVisibleMapProvider);
       onView(withId(R.id.map_facility_context)).perform(reveal()).check(matches(withText(selected)));
-      for (int id : new int[] {R.id.map_attribution, R.id.map_zoom_in, R.id.map_zoom_out,
+      for (int id : new int[] {R.id.map_zoom_in, R.id.map_zoom_out,
           R.id.map_campus, R.id.map_location, R.id.map_retry, R.id.map_facility_lookup,
           R.id.map_back}) {
         onView(withId(id)).perform(reveal()).check(matches(isEnabled()));
       }
       capture(RouteMapActivity.class, "browse-map-controls-reachable");
-      ready(RouteMapActivity.class, ReskinVisualSmokeTest::hasVisibleMapAndCredit);
+      ready(RouteMapActivity.class, ReskinVisualSmokeTest::hasVisibleMapProvider);
       tap(R.id.map_back);
     }
   }
 
-  private static boolean hasVisibleMapAndCredit(RouteMapActivity activity) {
+  private static boolean hasVisibleMapProvider(RouteMapActivity activity) {
     CampusMapView map = activity.findViewById(R.id.campus_map);
     Rect viewport = new Rect();
     if (!map.getGlobalVisibleRect(viewport) || viewport.isEmpty()) return false;
-    Rect credit = new Rect();
-    if (!activity.findViewById(R.id.map_attribution).getGlobalVisibleRect(credit)) return false;
-    // Reserve at least two 48dp touch-target heights for the drawable map above the credit.
-    int minimumMapHeight = (int) Math.ceil(96 * map.getResources().getDisplayMetrics().density);
-    return !credit.isEmpty() && viewport.contains(credit)
-        && credit.top - viewport.top >= minimumMapHeight;
+    int id = BuildConfig.NAVER_MAP_CONFIGURED
+        ? com.naver.maps.map.R.id.navermap_logo : R.id.map_provider_status;
+    View provider = map.findViewById(id);
+    Rect bounds = new Rect();
+    return provider != null && provider.getGlobalVisibleRect(bounds) && viewport.contains(bounds);
   }
 
   private static boolean showsText(Activity activity, int id, int label) {

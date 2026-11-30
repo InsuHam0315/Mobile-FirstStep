@@ -49,7 +49,7 @@ public final class FacilityMapBridgeTest {
         awaitContext(map, context.getString(R.string.map_facility_context_unverified, "중앙도서관"));
         instrumentation.runOnMainSync(() -> {
           assertEquals(View.GONE, map.findViewById(R.id.map_route).getVisibility());
-          assertEquals(View.VISIBLE, map.findViewById(R.id.map_attribution).getVisibility());
+          assertTrue(map.findViewById(R.id.campus_map).isShown());
         });
         assertEquals(before, new FacilityRepository(context).favorites());
       } finally {

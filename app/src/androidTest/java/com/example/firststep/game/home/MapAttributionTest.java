@@ -17,19 +17,18 @@ import androidx.test.espresso.UiController;
 import androidx.test.espresso.ViewAction;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.firststep.R;
+import com.example.firststep.BuildConfig;
 import com.example.firststep.game.ui.home.GameHomeActivity;
-import com.example.firststep.map.CampusMapView;
-import java.io.*;
 import java.util.UUID;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.hamcrest.Matcher;
 import static androidx.test.espresso.matcher.ViewMatchers.*;
 
-/** Actual native canvas attribution while the outer page clips the top/bottom of the map. */
+/** The embedded game map exposes its provider and allows navigation back to the game. */
 @RunWith(AndroidJUnit4.class)
 public class MapAttributionTest {
-  @Test public void creditStaysInsideVisibleMapAcrossOuterScroll() throws Exception {
+  @Test public void embeddedMapProviderIsVisibleAndZoomControlsAreReachable() throws Exception {
     Context context=ApplicationProvider.getApplicationContext();
     Intent intent=new Intent(context,GameHomeActivity.class)
         .putExtra("game_intro_debug_run",UUID.randomUUID().toString())
@@ -48,29 +47,10 @@ public class MapAttributionTest {
       screen.onActivity(a->assertEquals(Float.parseFloat(InstrumentationRegistry.getArguments()
           .getString("h05FontScale","1.0")),a.getResources().getConfiguration().fontScale,0.01f));
       onView(withId(R.id.game_home_map)).perform(reveal(),click());
-      for(int position=0;position<2;position++) {
-        final int part=position;
-        screen.onActivity(a->{
-          CampusMapView map=a.findViewById(R.id.game_map_view);
-          ScrollView scroll=a.findViewById(R.id.game_home_scroll);
-          Rect bounds=new Rect();map.getDrawingRect(bounds);scroll.offsetDescendantRectToMyCoords(map,bounds);
-          scroll.scrollTo(0,part==0?Math.max(0,bounds.top-scroll.getHeight()/3):bounds.top+map.getHeight()/3);
-        });
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();SystemClock.sleep(300);
-        screen.onActivity(a->{
-          CampusMapView map=a.findViewById(R.id.game_map_view);Rect visible=new Rect();
-          assertTrue(map.getLocalVisibleRect(visible));Rect credit=map.attributionBoundsForTest();
-          assertFalse("Map must actually render a credit band",credit.isEmpty());
-          assertTrue("Credit must remain inside visible map, not its offscreen bottom",visible.contains(credit));
-        });
-        String prefix=InstrumentationRegistry.getArguments().getString("h05EvidencePrefix","repair");
-        assertTrue(prefix.matches("[A-Za-z0-9_-]+"));
-        File folder=new File(context.getExternalFilesDir(null),"h05-evidence");assertTrue(folder.isDirectory()||folder.mkdirs());
-        Bitmap screenshot=InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();assertNotNull(screenshot);
-        try(FileOutputStream out=new FileOutputStream(new File(folder,prefix+"-map-credit-scroll-"+position+".png"))){
-          assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG,100,out));
-        }finally{screenshot.recycle();}
-      }
+      int providerId = BuildConfig.NAVER_MAP_CONFIGURED
+          ? com.naver.maps.map.R.id.navermap_logo : R.id.map_provider_status;
+      onView(withId(providerId)).perform(reveal())
+          .check(androidx.test.espresso.assertion.ViewAssertions.matches(isDisplayed()));
       onView(withId(R.id.game_map_zoom_in)).perform(reveal(),click());
       onView(withId(R.id.game_map_zoom_out)).perform(reveal(),click());
       androidx.test.espresso.Espresso.pressBack();

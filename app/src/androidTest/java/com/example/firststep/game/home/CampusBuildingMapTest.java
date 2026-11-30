@@ -16,9 +16,9 @@ import static org.hamcrest.Matchers.allOf;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.os.SystemClock;
-import android.view.View;
-import com.example.firststep.map.CampusMapView;
+import com.example.firststep.BuildConfig;
+import static org.junit.Assume.assumeTrue;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import androidx.test.core.app.ActivityScenario;
@@ -33,13 +33,19 @@ import org.junit.runner.RunWith;
 public final class CampusBuildingMapTest {
     private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-    @Test public void campusCreditIsDiscoverableAfterIntroAndPersistentForOnlineTiles() throws Exception {
+    @Test public void campusMapExposesProviderAndBuildingInformation() throws Exception {
         try (ActivityScenario<RouteMapActivity> scenario =
                      ActivityScenario.launch(RouteMapActivity.mainBrowseIntent(context))) {
             onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
-            awaitCreditVisibility(scenario, R.id.map_campus_credit, View.GONE, 9000);
-            awaitCreditVisibility(scenario, R.id.map_attribution, View.GONE, 2000);
+            if (BuildConfig.NAVER_MAP_CONFIGURED) {
+                onView(withId(com.naver.maps.map.R.id.navermap_logo)).check(matches(isDisplayed()));
+            } else {
+                onView(withId(R.id.naver_map_view)).check(doesNotExist());
+                onView(withId(R.id.map_provider_status)).check(matches(
+                        allOf(isDisplayed(), withText(R.string.map_provider_missing))));
+            }
             if ("true".equals(InstrumentationRegistry.getArguments().getString("campusMapScreenshot"))) {
+                awaitNativeMapForCapture(scenario);
                 Bitmap shot = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
                 org.junit.Assert.assertNotNull(shot);
                 try (FileOutputStream out = new FileOutputStream(
@@ -53,34 +59,25 @@ public final class CampusBuildingMapTest {
             onView(withText(R.string.map_information)).perform(click());
             onView(withText(R.string.map_information_details)).inRoot(isDialog()).check(matches(isDisplayed()));
             onView(withText(android.R.string.ok)).inRoot(isDialog()).perform(click());
-
-            scenario.onActivity(activity -> {
-                CampusMapView map = activity.findViewById(R.id.campus_map);
-                map.center(37.5665, 126.9780);
-            });
-            awaitCreditVisibility(scenario, R.id.map_attribution, View.VISIBLE, 2000);
-            SystemClock.sleep(5200);
-            onView(withId(R.id.map_attribution)).check(matches(isDisplayed()));
-            scenario.onActivity(activity -> {
-                CampusMapView map = activity.findViewById(R.id.campus_map);
-                map.frameBuildings();
-            });
-            awaitCreditVisibility(scenario, R.id.map_attribution, View.GONE, 2000);
-            awaitCreditVisibility(scenario, R.id.map_campus_credit, View.GONE, 2000);
         }
     }
 
-    private static void awaitCreditVisibility(ActivityScenario<RouteMapActivity> scenario,
-                                              int viewId, int expected, long timeoutMs) {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        int[] visibility = {-1};
+    private static void awaitNativeMapForCapture(ActivityScenario<RouteMapActivity> screen) {
+        if (!BuildConfig.NAVER_MAP_CONFIGURED) return;
+        java.util.concurrent.atomic.AtomicReference<com.naver.maps.map.NaverMap> sdk =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        screen.onActivity(activity -> {
+            com.naver.maps.map.MapView view = activity.findViewById(R.id.naver_map_view);
+            view.getMapAsync(sdk::set);
+        });
+        long deadline = android.os.SystemClock.uptimeMillis() + 20000;
+        boolean[] ready = {false};
         do {
-            scenario.onActivity(activity -> visibility[0] =
-                    activity.findViewById(viewId).getVisibility());
-            if (visibility[0] == expected) return;
-            SystemClock.sleep(50);
-        } while (SystemClock.uptimeMillis() < deadline);
-        org.junit.Assert.assertEquals(expected, visibility[0]);
+            screen.onActivity(activity -> ready[0] = sdk.get() != null && sdk.get().isFullyRendered());
+            if (ready[0]) return;
+            android.os.SystemClock.sleep(100);
+        } while (android.os.SystemClock.uptimeMillis() < deadline);
+        org.junit.Assert.fail("NAVER map did not finish rendering before capture");
     }
 
     @Test public void searchesPublishedRoomAndRetainsSelectionAcrossRecreation() {
@@ -150,6 +147,7 @@ public final class CampusBuildingMapTest {
                 org.junit.Assert.assertTrue(Math.abs(mapHeight - cardHeight) <= 1);
             });
             if (InstrumentationRegistry.getArguments().containsKey("roomScreenshot")) {
+                awaitNativeMapForCapture(ignored);
                 android.graphics.Bitmap shot = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
                 try (java.io.FileOutputStream out = new java.io.FileOutputStream(
                         new java.io.File(context.getExternalFilesDir(null), "room-guide.png"))) {
@@ -164,6 +162,7 @@ public final class CampusBuildingMapTest {
     }
 
     @Test public void tappingPublicBuildingPinOpensItsPlaceCard() {
+        assumeTrue("Marker picking requires a configured NAVER Maps SDK", BuildConfig.NAVER_MAP_CONFIGURED);
         try (ActivityScenario<RouteMapActivity> ignored =
                      ActivityScenario.launch(RouteMapActivity.buildingIntent(context, "central-library"))) {
             onView(withId(R.id.map_place_dismiss)).perform(click());
