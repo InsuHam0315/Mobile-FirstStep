@@ -1,7 +1,7 @@
 <resources>
     <string name="library_journey_name">중앙도서관 탐방</string>
     <string name="library_intro_title">도서관에서 책 찾기</string>
-    <string name="library_intro">중앙도서관에서 책 빌리는 곳과 전공 자료실을 찾아보세요. 도서관으로 가기 전에 지도에서 111번 건물의 위치를 확인할 수 있어요.</string>
+    <string name="library_intro">첫 과제에 쓸 책을 빌리러 가요. 중앙도서관(111번 건물)에서 대출 창구와 인문과학 자료실의 위치를 찾아보세요.</string>
     <string name="library_progress">현장 미션 %1$d/2 완료</string>
     <string name="library_start">첫 미션 열기</string>
     <string name="library_desk">대출·반납 창구 찾기</string>
@@ -12,10 +12,11 @@
     <string name="library_wrong">그 층에는 인문과학 자료실이 없어요. 안내판의 자료실 이름을 다시 확인해 보세요.</string>
     <string name="library_floor_two">2층</string><string name="library_floor_three">3층</string><string name="library_floor_four">4층</string>
     <string name="library_finished">중앙도서관 방문 도장</string>
-    <string name="library_finished_detail">대출·반납 창구와 인문과학 자료실 위치를 확인했어요. 내 페이지의 최근 방문에서 도장을 다시 볼 수 있어요.</string>
+    <string name="library_finished_detail">책을 빌릴 땐 1층 대출·반납 창구로, 인문과학 책을 찾을 땐 3층으로 가세요. 다음에 올 때는 마이페이지의 방문 기록에서 지도를 열 수 있어요.</string>
     <string name="library_done">탐방으로 돌아가기</string>
     <string name="library_map">중앙도서관 지도</string>
     <string name="library_guide">공식 층별 안내도</string>
     <string name="library_visit_row">중앙도서관 · 방문 도장\n현장 미션 직접 확인 · %1$s</string>
     <string name="library_only_office_empty">소프트웨어학과 사무실 방문 기록은 아직 없어요.</string>
+    <string name="library_map_revisit">중앙도서관 지도에서 다시 보기</string>
 </resources>

@@ -61,11 +61,8 @@ public final class KoreanGuideRouteTest {
 
   private void openSoftwarePracticeFromExplore() throws Exception {
     tap(R.id.game_nav_tour);
-    tap(R.id.student_explore_catalog);
-    awaitActivity(StudentTourActivity.class, activity -> activity.findViewById(R.id.game_student_tour_content)
-        .findViewWithTag("student_tour_department_software") != null);
-    onView(withTagValue(is("student_tour_department_software"))).perform(reveal(), click());
-    onView(withText(R.string.student_tour_learning)).perform(reveal(), click());
+    tap(R.id.journey_more);
+    tap(R.id.student_explore_learning);
     tap(R.id.student_tour_more);
     onView(withText(R.string.student_tour_existing_software)).perform(click());
   }
@@ -73,8 +70,6 @@ public final class KoreanGuideRouteTest {
   private void returnToStudentHome() throws Exception {
     tap(R.id.student_tour_more);
     onView(withText(R.string.student_tour_close)).perform(click());
-    onView(withText(R.string.student_tour_previous)).perform(reveal(), click());
-    onView(withText(R.string.student_tour_close)).perform(reveal(), click());
     tap(R.id.game_nav_home);
     awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_main_dashboard).isShown());
   }
@@ -412,7 +407,7 @@ public final class KoreanGuideRouteTest {
     public AuthPort auth() { return auth; }
     public ProfilePort profiles() {
       return new ProfilePort() {
-        public void load(String uid, ProfileCallback callback) { callback.onResult(null, ProfilePort.Source.SERVER, null); }
+        public void load(String uid, ProfileCallback callback) { callback.onResult(new Profile("Student", "00001", "소프트웨어학과"), ProfilePort.Source.SERVER, null); }
         public void save(String uid, Profile profile, AuthPort.Completion callback) {
           throw new AssertionError("Unexpected profile write");
         }

@@ -17,14 +17,14 @@
     <string name="timetable_location">강의실 위치 보기</string>
     <string name="timetable_class_preview">내 강의실 미리 가보기</string>
     <string name="timetable_class_empty">등록한 수업의 강의실을 미리 찾아보세요.</string>
-    <string name="timetable_common">캠퍼스 기본 코스</string>
-    <string name="timetable_common_details">중앙도서관과 제1학생회관 방문하기</string>
+    <string name="timetable_common">자주 가는 시설 체크리스트</string>
+    <string name="timetable_common_details">중앙도서관 · 제1학생회관</string>
     <string name="timetable_preview_count">%1$d / %2$d곳 방문 체크</string>
     <string name="timetable_check_here">문패를 확인했어요</string>
     <string name="timetable_check_public">시설을 찾아봤어요</string>
     <string name="timetable_undo_check">방문 체크 취소</string>
     <string name="timetable_open_map">지도 보기</string>
-    <string name="timetable_common_start">기본 코스 열기</string>
+    <string name="timetable_common_start">시설 체크리스트 열기</string>
     <string name="timetable_class_start">강의실 찾아보기</string>
     <string name="timetable_close">닫기</string>
     <string name="timetable_room_guide">디지털정보관(151번 건물) 출입구에서 안으로 들어가 1층 102호 문패를 찾아보세요.</string>

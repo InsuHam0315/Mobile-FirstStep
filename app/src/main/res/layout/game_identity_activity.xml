@@ -76,6 +76,14 @@
                             <TextView style="@style/MyOverviewHeading" android:layout_width="match_parent"
                                 android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold"
                                 android:text="@string/student_visit_heading" />
+                            <TextView android:id="@+id/my_library_stamp" style="@style/MyOverviewBody"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp" android:gravity="center_vertical"
+                                android:drawableStart="@drawable/explore_visit_stamp" android:drawablePadding="12dp"
+                                android:accessibilityLiveRegion="polite" android:visibility="gone" />
+                            <Button android:id="@+id/my_library_map" style="@style/MyOverviewAction"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="@string/library_map_revisit" android:visibility="gone" />
                             <TextView android:id="@+id/student_visit_history" style="@style/MyOverviewBody"
                                 android:layout_width="match_parent" android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"
