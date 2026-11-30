@@ -94,14 +94,14 @@ public final class StudentWeekView extends LinearLayout {
         final List<Block> blocks;
         final int[] lanes = new int[DAYS.length];
         final Paint line = new Paint();
-        final int axis = dp(32), header = dp(28), cell;
+        final int axis = dp(27), header = dp(23), cell;
         int dayCount = 5, periods = 8, availableWidth, units;
 
         Grid(List<Block> blocks, Consumer<CourseSection> open) {
             super(StudentWeekView.this.getContext());
             this.blocks = blocks;
-            cell = Math.max(dp(84), Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
-                    82, getResources().getDisplayMetrics())));
+            cell = Math.max(dp(40), Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+                    40, getResources().getDisplayMetrics())));
             blocks.sort(Comparator.comparingInt((Block b) -> b.meeting.weekday).thenComparingInt(b -> b.meeting.periodStart));
             List<Integer> ends = new ArrayList<>();
             int previousDay = 0;
@@ -135,14 +135,26 @@ public final class StudentWeekView extends LinearLayout {
                 String room = m.roomRaw.isEmpty() ? getResources().getString(R.string.timetable_no_room) : m.roomRaw;
                 LinearLayout event = new LinearLayout(getContext());
                 event.setOrientation(LinearLayout.VERTICAL);
-                event.setPadding(dp(4), dp(3), dp(3), dp(2));
-                TextView courseName = label(b.section.title, 12, true);
+                event.setPadding(dp(2), dp(1), dp(2), dp(1));
+                TextView courseName = label(b.section.title, 11, true);
+                courseName.setIncludeFontPadding(false);
                 courseName.setEllipsize(TextUtils.TruncateAt.END);
                 courseName.setMaxLines(Math.max(1, 3 * (m.periodEnd - m.periodStart + 1) - 1));
                 event.addView(courseName, new LinearLayout.LayoutParams(-1, 0, 1));
-                TextView location = label(TimetableRoomLabel.format(room, "\n"), 11, false);
+                String address = TimetableRoomLabel.format(room, "\n");
+                int split = address.indexOf('\n');
+                if (split >= 0) {
+                    TextView building = label(address.substring(0, split), 9, false);
+                    building.setSingleLine(true);
+                    building.setIncludeFontPadding(false);
+                    building.setEllipsize(TextUtils.TruncateAt.END);
+                    building.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    event.addView(building, new LinearLayout.LayoutParams(-1, -2));
+                }
+                TextView location = label(address.substring(split + 1), 10, false);
+                location.setIncludeFontPadding(false);
                 location.setTextColor(0xffe3e9fd);
-                location.setMaxLines(3);
+                location.setSingleLine(true);
                 location.setEllipsize(TextUtils.TruncateAt.END);
                 event.addView(location, new LinearLayout.LayoutParams(-1, -2));
                 courseName.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -163,8 +175,8 @@ public final class StudentWeekView extends LinearLayout {
         private int x(int unit) { return axis + Math.round(availableWidth * ((float) unit / units)); }
 
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
-            int width = resolveSize(axis + units * Math.max(dp(72), Math.round(TypedValue.applyDimension(
-                    TypedValue.COMPLEX_UNIT_SP, 72, getResources().getDisplayMetrics()))), widthSpec);
+            int width = resolveSize(axis + units * Math.max(dp(44), Math.round(TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP, 44, getResources().getDisplayMetrics()))), widthSpec);
             availableWidth = width - axis;
             setMeasuredDimension(width, header + periods * cell);
             placeChildren(false);
