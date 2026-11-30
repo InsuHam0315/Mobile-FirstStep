@@ -63,6 +63,93 @@ public final class CampusJourneyRestoreEmulatorTest {
         assertEquals(step, store.step(COURSE));
     }
 
+    public static void resetEmulatedAccount(String uid, long cutoff, int storePort) throws Exception {
+        String docs = "projects/demo-firststep-h07/databases/(default)/documents/users/" + uid;
+        org.json.JSONObject marker = new org.json.JSONObject()
+                .put("name", docs + "/tourResets/current")
+                .put("fields", new org.json.JSONObject().put("cutoffMillis",
+                        new org.json.JSONObject().put("integerValue", Long.toString(cutoff))));
+        org.json.JSONArray writes = new org.json.JSONArray()
+                .put(new org.json.JSONObject().put("delete", docs + "/campusJourneys/" + COURSE))
+                .put(new org.json.JSONObject().put("delete", docs + "/fieldVisits/software-office"))
+                .put(new org.json.JSONObject().put("update", marker));
+        java.net.HttpURLConnection http = (java.net.HttpURLConnection) new java.net.URL(
+                "http://10.0.2.2:" + storePort + "/v1/projects/demo-firststep-h07/databases/(default)/documents:commit")
+                .openConnection();
+        try {
+            http.setConnectTimeout(10000);
+            http.setReadTimeout(10000);
+            http.setRequestMethod("POST");
+            http.setRequestProperty("Authorization", "Bearer owner");
+            http.setRequestProperty("Content-Type", "application/json");
+            http.setDoOutput(true);
+            try (java.io.OutputStream stream = http.getOutputStream()) {
+                stream.write(new org.json.JSONObject().put("writes", writes).toString()
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            assertEquals(200, http.getResponseCode());
+        } finally { http.disconnect(); }
+    }
+
+    @Test public void resetDropsStaleOfflineStampBeforeAnyReuploadAndAcceptsANewVisit() throws Exception {
+        assumeTrue("Requires isolated Auth and Firestore emulators", "true".equals(
+                InstrumentationRegistry.getArguments().getString("librarySdk")));
+        String run = UUID.randomUUID().toString();
+        try (Client stale = new Client(runner.getTargetContext(), run + "stale", 19178, 18178);
+             Client fresh = new Client(runner.getTargetContext(), run + "fresh", 19178, 18178)) {
+            String uid = stale.signIn(run);
+            assertEquals(uid, fresh.signIn(run));
+            CampusJourneyStore original = device(stale, uid, run + "old");
+            CampusJourneyStore observer = device(fresh, uid, run + "new");
+            Runnable stop = watch(original), stopObserver = watch(observer);
+            try {
+                original.advance(COURSE, 0);
+                expect(observer, 1);
+                Tasks.await(stale.db.disableNetwork(), 10, TimeUnit.SECONDS);
+                original.advance(COURSE, 1);
+                original.advance(COURSE, 2);
+                long oldStamp = original.completedAt(COURSE);
+                long cutoff = System.currentTimeMillis();
+                assertTrue(oldStamp > 0 && oldStamp <= cutoff);
+                resetEmulatedAccount(uid, cutoff, 18178);
+                expect(observer, 0);
+                Tasks.await(stale.db.enableNetwork(), 10, TimeUnit.SECONDS);
+                expect(original, 0);
+                var ref = fresh.db.collection("users").document(uid).collection("campusJourneys").document(COURSE);
+                assertFalse(Tasks.await(ref.get(Source.SERVER), 10, TimeUnit.SECONDS).exists());
+                original.advance(COURSE, 0);
+                original.advance(COURSE, 1);
+                original.advance(COURSE, 2);
+                expect(observer, 3);
+                assertTrue(observer.completedAt(COURSE) > cutoff);
+            } finally { stop.run(); stopObserver.run(); }
+        }
+    }
+
+    @Test public void legacyLocalStampEarnedAfterResetStillUploads() throws Exception {
+        assumeTrue("Requires isolated Auth and Firestore emulators", "true".equals(
+                InstrumentationRegistry.getArguments().getString("librarySdk")));
+        String run = UUID.randomUUID().toString();
+        Context context = runner.getTargetContext();
+        try (Client writer = new Client(context, run + "legacy", 19178, 18178);
+             Client reader = new Client(context, run + "reader", 19178, 18178)) {
+            String uid = writer.signIn(run);
+            assertEquals(uid, reader.signIn(run));
+            long earned = System.currentTimeMillis();
+            resetEmulatedAccount(uid, earned - 1000, 18178);
+            String prefix = run + "previous-apk";
+            context.getSharedPreferences(prefix + "campus_journeys_v1_" + uid, Context.MODE_PRIVATE)
+                    .edit().putInt(COURSE + ".step", 3).putLong(COURSE + ".date", earned).apply();
+            CampusJourneyStore legacy = device(writer, uid, prefix);
+            CampusJourneyStore recovered = device(reader, uid, run + "clean");
+            Runnable stopLegacy = watch(legacy), stopReader = watch(recovered);
+            try {
+                expect(recovered, 3);
+                assertEquals(earned, recovered.completedAt(COURSE));
+            } finally { stopLegacy.run(); stopReader.run(); }
+        }
+    }
+
     @Test public void offlineVisitRestoresSameFirstStampOnFreshInstallation() throws Exception {
         assumeTrue("Requires isolated Auth and Firestore emulators", "true".equals(
                 InstrumentationRegistry.getArguments().getString("librarySdk")));

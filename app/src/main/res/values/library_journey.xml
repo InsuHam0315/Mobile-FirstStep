@@ -29,4 +29,6 @@
     <string name="library_card_humanities">3층　인문과학 자료실</string>
     <string name="library_resume_book">이어서 찾을 책을 골라 주세요. 마친 미션은 그대로 이어져요.</string>
     <string name="library_finished_restored">강린과 중앙도서관에서 첫 과제에 쓸 책을 찾았어요. 획득한 단서 카드에서 자료실 위치를 다시 볼 수 있어요.</string>
+    <string name="library_replay">책을 다시 골라 탐방하기</string>
+    <string name="library_replay_done">다시 탐방 완료</string>
 </resources>

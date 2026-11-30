@@ -54,6 +54,9 @@
         <include layout="@layout/library_memory_game"/>
         <Button android:id="@+id/library_primary" style="@style/GameCampusGlassPrimary"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"/>
+        <Button android:id="@+id/library_replay" style="@style/GameCampusGlassSecondary"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/library_replay" android:visibility="gone"/>
         <Button android:id="@+id/library_open_map" style="@style/GameCampusGlassSecondary"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/library_map"/>
         <Button android:id="@+id/library_open_guide" style="@style/GameCampusGlassSecondary"

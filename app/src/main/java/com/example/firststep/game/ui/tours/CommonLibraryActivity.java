@@ -26,9 +26,19 @@ public final class CommonLibraryActivity extends SessionActivity {
     private static final String SCIENCE = "science";
     private Runnable stopWatch;
     private int displayed = -1;
+    private static final String REPLAY = "library.replay";
+    private static final String REPLAY_STEP = "library.replay.step";
+    private static final String REPLAY_BOOK = "library.replay.book";
+    private boolean replay;
+    private int replayStep;
+    private Boolean replayScience;
 
     public static Intent intent(Context context, String uid) {
         return new Intent(context, CommonLibraryActivity.class).putExtra(OWNER, uid);
+    }
+
+    public static Intent replayIntent(Context context, String uid) {
+        return intent(context, uid).putExtra(REPLAY, true);
     }
 
     @Override protected void onCreate(Bundle saved) {
@@ -39,6 +49,11 @@ public final class CommonLibraryActivity extends SessionActivity {
         }
         store = new CampusJourneyStore(this, uid);
         if (!store.ownsAccount()) { finish(); return; }
+        replay = getIntent().getBooleanExtra(REPLAY, false) && store.completedAt(COURSE) > 0;
+        if (replay && saved != null) {
+            replayStep = saved.getInt(REPLAY_STEP);
+            if (saved.containsKey(REPLAY_BOOK)) replayScience = saved.getBoolean(REPLAY_BOOK);
+        }
         requests = getSharedPreferences("library_book_request_" + uid, MODE_PRIVATE);
         setContentView(R.layout.activity_common_library);
         memory = new LibraryMemoryGame(findViewById(R.id.library_memory_game), saved);
@@ -49,12 +64,14 @@ public final class CommonLibraryActivity extends SessionActivity {
             return insets;
         });
         RadioGroup books = findViewById(R.id.library_books);
-        if (requests.contains(SCIENCE)) {
+        if (hasBook()) {
             books.check(science() ? R.id.library_science : R.id.library_humanities);
         }
         books.setOnCheckedChangeListener((group, id) -> {
-            if (!current() || store.step(COURSE) >= 3) return;
-            requests.edit().putBoolean(SCIENCE, id == R.id.library_science).apply();
+            if (id == View.NO_ID || !current() || step() >= 3) return;
+            boolean chosenScience = id == R.id.library_science;
+            if (replay) replayScience = chosenScience;
+            else requests.edit().putBoolean(SCIENCE, chosenScience).apply();
             displayed = -1;
             render();
         });
@@ -66,6 +83,11 @@ public final class CommonLibraryActivity extends SessionActivity {
         findViewById(R.id.library_choose_two).setOnClickListener(v -> answer(2));
         findViewById(R.id.library_choose_four).setOnClickListener(v -> answer(4));
         findViewById(R.id.library_choose_three).setOnClickListener(v -> answer(3));
+        findViewById(R.id.library_replay).setOnClickListener(v -> {
+            if (!current() || store.completedAt(COURSE) <= 0) return;
+            startActivity(replayIntent(this, uid));
+            finish();
+        });
         findViewById(R.id.library_open_map).setOnClickListener(v -> {
             if (current()) startActivity(RouteMapActivity.tourDestinationIntent(this, "central-library"));
         });
@@ -82,6 +104,10 @@ public final class CommonLibraryActivity extends SessionActivity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         if (memory != null) memory.save(out);
+        if (replay) {
+            out.putInt(REPLAY_STEP, replayStep);
+            if (replayScience != null) out.putBoolean(REPLAY_BOOK, replayScience);
+        }
     }
 
     @Override protected void onStop() {
@@ -95,14 +121,21 @@ public final class CommonLibraryActivity extends SessionActivity {
     }
 
     private void advance(int expected) {
-        store.advance(COURSE, expected);
+        if (replay) {
+            if (replayStep != expected) return;
+            replayStep++;
+        } else {
+            store.advance(COURSE, expected);
+        }
         render();
     }
 
-    private boolean science() { return requests.getBoolean(SCIENCE, false); }
+    private int step() { return replay ? replayStep : store.step(COURSE); }
+    private boolean hasBook() { return replay ? replayScience != null : requests.contains(SCIENCE); }
+    private boolean science() { return replay ? Boolean.TRUE.equals(replayScience) : requests.getBoolean(SCIENCE, false); }
 
     private void answer(int floor) {
-        if (!current() || displayed != 2 || !requests.contains(SCIENCE)) return;
+        if (!current() || displayed != 2 || !hasBook()) return;
         if (floor == (science() ? 2 : 3)) {
             advance(2);
             return;
@@ -114,7 +147,12 @@ public final class CommonLibraryActivity extends SessionActivity {
 
     private void render() {
         if (!current()) return;
-        int step = store.step(COURSE);
+        if (replay && store.completedAt(COURSE) == 0) {
+            replay = false;
+            getIntent().removeExtra(REPLAY);
+            displayed = -1;
+        }
+        int step = step();
         if (displayed == step) return;
         if (displayed >= 0) findViewById(R.id.library_scroll).scrollTo(0, 0);
         displayed = step;
@@ -131,9 +169,12 @@ public final class CommonLibraryActivity extends SessionActivity {
             case 3: title = R.string.library_finished; body = science() ? R.string.library_finished_science : R.string.library_finished_detail; action = R.string.library_done; break;
             default: title = R.string.library_intro_title; body = R.string.library_intro; action = R.string.library_start;
         }
-        boolean requestMissing = !requests.contains(SCIENCE);
+        boolean requestMissing = !hasBook();
+        if (requestMissing) ((RadioGroup) findViewById(R.id.library_books)).clearCheck();
         if (requestMissing && (step == 1 || step == 2)) body = R.string.library_resume_book;
         if (requestMissing && step == 3) body = R.string.library_finished_restored;
+        if (replay && step == 0) title = R.string.library_replay;
+        if (replay && step == 3) title = R.string.library_replay_done;
         ((TextView) findViewById(R.id.library_task_title)).setText(title);
         ((TextView) findViewById(R.id.library_task_body)).setText(body);
         ((TextView) findViewById(R.id.library_primary)).setText(action);
@@ -143,6 +184,7 @@ public final class CommonLibraryActivity extends SessionActivity {
         findViewById(R.id.library_primary).setEnabled(!requestMissing || step == 3);
         findViewById(R.id.library_answers).setVisibility(step == 2 && !requestMissing ? View.VISIBLE : View.GONE);
         findViewById(R.id.library_primary).setVisibility(step == 2 ? View.GONE : View.VISIBLE);
+        findViewById(R.id.library_replay).setVisibility(step == 3 ? View.VISIBLE : View.GONE);
         findViewById(R.id.library_seal).setVisibility(step == 3 ? View.VISIBLE : View.GONE);
     }
 }

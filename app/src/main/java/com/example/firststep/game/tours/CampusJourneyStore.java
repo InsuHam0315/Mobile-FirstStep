@@ -22,7 +22,9 @@ import java.util.Map;
 public final class CampusJourneyStore {
     public static final String LIBRARY = "central-library-v1";
     private static final Object LOCK = new Object();
+    private static final String RESET = "libraryResetMillis";
     private final SharedPreferences prefs;
+    private final SharedPreferences bookRequests;
     private final String uid;
     private final AuthPort auth;
     private final FirebaseApp app;
@@ -40,6 +42,7 @@ public final class CampusJourneyStore {
             throw new IllegalArgumentException("Expected signed-in owner");
         this.uid = uid;
         this.prefs = context.getSharedPreferences("campus_journeys_v1_" + uid, Context.MODE_PRIVATE);
+        this.bookRequests = context.getSharedPreferences("library_book_request_" + uid, Context.MODE_PRIVATE);
         this.auth = auth;
         this.app = app;
     }
@@ -60,7 +63,10 @@ public final class CampusJourneyStore {
         synchronized (LOCK) {
             JourneyProgress current = read(courseId);
             JourneyProgress next = current.advance(expectedStep, System.currentTimeMillis());
-            if (!current.same(next)) save(courseId, next);
+            if (!current.same(next)) {
+                if (current.step == 0) prefs.edit().putLong(courseId + ".started", System.currentTimeMillis()).apply();
+                save(courseId, next);
+            }
         }
     }
 
@@ -73,6 +79,25 @@ public final class CampusJourneyStore {
 
     private void save(String courseId, JourneyProgress state) {
         prefs.edit().putInt(courseId + ".step", state.step).putLong(courseId + ".date", state.completedAt).apply();
+    }
+
+    private static long cutoff(DocumentSnapshot doc) {
+        if (!doc.exists()) return 0;
+        Long time = doc.getLong("cutoffMillis");
+        if (time == null || time <= 0) throw new IllegalArgumentException("Invalid tour reset");
+        return time;
+    }
+
+    private void applyReset(String course, long time) {
+        synchronized (LOCK) {
+            if (time <= prefs.getLong(RESET, 0)) return;
+            SharedPreferences.Editor edit = prefs.edit().putLong(RESET, time);
+            if (prefs.getLong(course + ".started", 0) <= time && prefs.getLong(course + ".date", 0) <= time) {
+                edit.remove(course + ".step").remove(course + ".date").remove(course + ".started");
+                bookRequests.edit().remove("science").apply();
+            }
+            edit.apply();
+        }
     }
 
     public Runnable watch(Runnable changed) { return watch(LIBRARY, changed); }
@@ -99,7 +124,10 @@ public final class CampusJourneyStore {
         final Handler main = new Handler(Looper.getMainLooper());
         final SharedPreferences.OnSharedPreferenceChangeListener local = (unused, key) -> main.post(this::onLocal);
         final Runnable reconnect = this::listen;
-        ListenerRegistration remote;
+        ListenerRegistration remote, resets;
+        DocumentReference resetRef;
+        long epoch = -1;
+        int generation;
         AuthPort.Subscription accountChanges;
         DocumentReference ref;
         boolean stopped, busy, serverSeen;
@@ -112,7 +140,7 @@ public final class CampusJourneyStore {
             accountChanges = auth.observe(current -> {
                 if (!uid.equals(current)) main.post(() -> {
                     if (stopped) return;
-                    if (remote != null) { remote.remove(); remote = null; }
+                    detach();
                     main.removeCallbacks(reconnect);
                     serverSeen = false;
                     changed.run();
@@ -121,6 +149,7 @@ public final class CampusJourneyStore {
             if (app != null && authorized()) {
                 ref = FirebaseFirestore.getInstance(app).collection("users").document(uid)
                         .collection("campusJourneys").document(course);
+                resetRef = ref.getParent().getParent().collection("tourResets").document("current");
                 listen();
             }
             main.post(() -> { if (!stopped) changed.run(); });
@@ -133,10 +162,34 @@ public final class CampusJourneyStore {
 
         void listen() {
             if (!authorized()) return;
+            detach();
+            int token = generation;
+            resets = resetRef.addSnapshotListener(MetadataChanges.INCLUDE, (doc, err) -> {
+                if (!authorized() || token != generation) return;
+                if (err != null) { retry(); return; }
+                if (doc == null || doc.getMetadata().isFromCache() || doc.getMetadata().hasPendingWrites()) return;
+                long value = cutoff(doc);
+                if (value < prefs.getLong(RESET, 0) || value == epoch) return;
+                epoch = value;
+                applyReset(course, value);
+                changed.run();
+                listenCourse(token, value);
+            });
+        }
+
+        void detach() {
+            generation++;
+            serverSeen = false;
+            epoch = -1;
+            if (resets != null) { resets.remove(); resets = null; }
+            if (remote != null) { remote.remove(); remote = null; }
+        }
+
+        void listenCourse(int token, long value) {
             if (remote != null) remote.remove();
             serverSeen = false;
             remote = ref.addSnapshotListener(MetadataChanges.INCLUDE, (doc, err) -> {
-                if (!authorized()) return;
+                if (!authorized() || token != generation || value != epoch || value != prefs.getLong(RESET, 0)) return;
                 if (err != null) { retry(); return; }
                 if (doc == null || doc.getMetadata().isFromCache() || doc.getMetadata().hasPendingWrites()) return;
                 confirmed = decode(doc);
@@ -157,11 +210,14 @@ public final class CampusJourneyStore {
         }
 
         void pump() {
-            if (!serverSeen || busy || !authorized()) return;
+            if (!serverSeen || busy || !authorized() || epoch != prefs.getLong(RESET, 0)) return;
+            long expectedEpoch = epoch;
+            int token = generation;
             JourneyProgress desired = read(course);
             if (desired.step == 0 || desired.same(confirmed)) return;
             busy = true;
             FirebaseFirestore.getInstance(app).runTransaction(tx -> {
+                if (cutoff(tx.get(resetRef)) != expectedEpoch) return null;
                 JourneyProgress remoteState = decode(tx.get(ref));
                 JourneyProgress merged = desired.merge(remoteState);
                 if (!merged.same(remoteState)) {
@@ -176,6 +232,8 @@ public final class CampusJourneyStore {
                 busy = false;
                 if (!authorized()) return;
                 if (!result.isSuccessful()) { retry(); return; }
+                if (token != generation || epoch != expectedEpoch || expectedEpoch != prefs.getLong(RESET, 0)
+                        || result.getResult() == null) { retry(); return; }
                 delay = 2000;
                 confirmed = result.getResult();
                 synchronized (LOCK) {
@@ -198,7 +256,7 @@ public final class CampusJourneyStore {
             stopped = true;
             prefs.unregisterOnSharedPreferenceChangeListener(local);
             if (accountChanges != null) accountChanges.cancel();
-            if (remote != null) remote.remove();
+            detach();
             main.removeCallbacksAndMessages(null);
         }
     }
