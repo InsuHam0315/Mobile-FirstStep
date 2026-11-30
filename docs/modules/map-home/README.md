@@ -6,6 +6,8 @@ The directory covers the numbered sites listed by the university for Miryong. So
 
 `RouteMapActivity.buildingIntent(context, buildingId)` opens a public building by directory ID. The mobile programming shortcut selects 디지털정보관 151-102호. The software office visit uses the surveyed entrance and its own 151-104호 destination.
 
+Academic buildings group departments by their published physical floor. The primary reference is the [2027 undergraduate admissions guide, pages 69–70](https://www.kunsan.ac.kr/upload_data/board_data/CNT_ATCHDOWN/178709795588027.pdf). The [nursing facilities directory](https://www.kunsan.ac.kr/nursing/index.kunsan?menuCd=DOM_000007601005003000) and [office directory](https://www.kunsan.ac.kr/gradu_kunsan/index.kunsan?menuCd=DOM_000005302003000000) supplement floor details for Nursing and Music. Natural Science Halls 2 and 4 have no confirmed department-floor assignments in the reviewed directories.
+
 ## NAVER Maps configuration
 
 Enable Dynamic Map in NAVER Cloud Maps and register the Android package `com.example.firststep`. Put the public Key ID in the environment variable `NAVER_MAP_KEY_ID` or set `naverMapKeyId` in the ignored project-root `firststep.local.properties` before building. The Android SDK uses the Key ID only. Configure a usage limit in the Maps console if the project must stay within its free allowance.
