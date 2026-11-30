@@ -1,6 +1,6 @@
 # Account progress sync
 
-The H07B core, adapters, confirmed-owner guard and durable gameplay reconciliation are implemented. The identity graph connection, authored registration and runtime validation are pending.
+The H07B core, adapters, confirmed-owner guard and durable gameplay reconciliation are implemented. The identity graph and authored host were subsequently integrated. Production authored registration remains closed. The [combined V1 review](../../harness/reviews/FINAL_V1-management.md) records the integrated SQLite, Activity and local SDK checks. Student online learning and the software office visit use the separate [account history service](../firebase/README.md).
 
 ## Entry points
 
@@ -52,7 +52,7 @@ Callers can display the locally committed result before requesting a flush. Rech
 - `MilestoneReconciler(registry, owner, source, sync, worker).reconcile(scope)` reads a committed milestone, then enqueues it through the coordinator. Use it after a successful gameplay save and when reopening gameplay. A crash between those actions leaves the source record recoverable. Replay after an enqueue is idempotent. Call `flush` separately when appropriate.
 - The first-pass timestamp records the actual observed commit time. A clock rollback can make the milestone fail validation even though H02 already allowed the quiz attempt. The repository keeps the local pass and timestamp, and `latest` reports `UnusableMilestone` without replacing pending sync data. The caller can surface this failure separately from gameplay completion.
 
-## Dependencies and integration gates
+## Earlier H07B checkpoint dependencies and verification
 
 Uses Android SQLite, existing Firebase Firestore and the existing NORMAL timing constant. The identity composition must connect the existing named app's auth observer and confirmed-profile events to the guard, then supply its matching Firestore instance. The gameplay composition must open a separately registered authored NORMAL episode, use the authored repository and invoke reconciliation on save and reopen. Production registration remains empty until approved authored content and arrival data are supplied.
 

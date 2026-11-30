@@ -1,5 +1,9 @@
 # App entry module contract
 
+For the current signed-in launcher, department routes and Map tab, see [student home](../student-home/README.md). The implementation below documents the earlier Campus Home integration.
+
+## Earlier implementation checkpoint
+
 App entry connects the signed-in FirstStep Home to campus browsing. It owns the Home button, the session check at the point of navigation, and the return to account Home. H07 owns authentication and profile verification. Campus content owns the map and facility entry points, the department guide, and its debug-only exploration demo. Account sync, transfer of local or demo records, and field exploration completion are outside this contract.
 
 ## Caller and destination

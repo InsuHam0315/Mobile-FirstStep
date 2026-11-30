@@ -1,5 +1,9 @@
 # Main shell and deferred profile
 
+The current launcher requires Google or Kakao sign-in to enter Home. Profile editing is available in My Page. The guest entry described below belongs to the redesign checkpoint. For current routes and session behavior see [student home](../student-home/README.md) and [sign-in](../kakao-login/README.md).
+
+## Earlier implementation checkpoint
+
 `IdentityActivity` remains the single launcher. It now displays the existing `game_reskin_artwork` immediately with the university/FirstStep title, **탐방 시작하기**, and an optional Google button. Its window background uses the same artwork while the Activity surface is unavailable. A guest starts directly into Home. An authenticated UID opens Home before profile loading or completion; a canceled sign-in leaves browsing available. No profile save is triggered by sign-in or entering Home.
 
 The three bottom tabs are **홈 · 지도 · 마이페이지**, in that order. Management supplied this menu evidence from the design PDF's pages 1 and 5; this implementation did not independently inspect that PDF. The UI reuses existing art, icons, cards, Google button styling, and visual tokens. Exploration is a Home action, not a fourth tab.
