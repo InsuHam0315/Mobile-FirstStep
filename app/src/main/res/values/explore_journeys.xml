@@ -27,6 +27,9 @@
     <string name="journey_facility">모두의 캠퍼스 탐방</string>
     <string name="journey_library_title">중앙도서관</string>
     <string name="journey_library_detail">강린의 첫 과제에 필요한 책은 어디 있을까요? 책을 골라 자료실을 찾아보세요.</string>
+    <string name="journey_replay">다시 탐방</string>
+    <string name="journey_software_recap">강린과 디지털정보관 1층에서 소프트웨어학과 사무실 151-104호를 찾았어요.</string>
+    <string name="journey_library_recap">대출·반납 창구와 자료실을 찾았어요. 다른 책을 골라 한 번 더 둘러볼 수 있어요.</string>
     <string name="journey_library_start">도서관 탐방 시작</string>
     <string name="journey_library_resume">대출·반납 창구 찾기 이어하기</string>
     <string name="journey_library_floor">자료실 층 확인하기</string>

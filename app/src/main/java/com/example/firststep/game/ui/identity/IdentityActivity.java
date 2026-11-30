@@ -120,7 +120,14 @@ public final class IdentityActivity extends SessionActivity {
     });
     findViewById(R.id.journey_library_start).setOnClickListener(v -> {
       String uid = model.controller.state().getUid();
-      if (uid != null) openChild(CommonLibraryActivity.intent(this, uid));
+      if (uid != null && libraryJourney != null && Objects.equals(uid, journeyOwner)) {
+        openChild(libraryJourney.completedAt(CampusJourneyStore.LIBRARY) > 0
+            ? CommonLibraryActivity.replayIntent(this, uid) : CommonLibraryActivity.intent(this, uid));
+      }
+    });
+    findViewById(R.id.journey_library_history).setOnClickListener(v -> {
+      String uid = model.controller.state().getUid();
+      if (uid != null && Objects.equals(uid, journeyOwner)) openChild(CommonLibraryActivity.intent(this, uid));
     });
     courses = new StudentCoursePanel(this, this::openChild);
     entered = state != null && state.getBoolean("main_entered");
@@ -198,9 +205,15 @@ public final class IdentityActivity extends SessionActivity {
     View.OnClickListener selectedTourClick = v ->
         openChild(StudentTourActivity.intent(this, model.choice.canonical().getDepartment()));
     findViewById(R.id.student_explore_selected).setOnClickListener(selectedTourClick);
-    findViewById(R.id.student_explore_destination).setOnClickListener(v ->
-        openChild(CampusChoice.SOFTWARE_DEPARTMENT.equals(model.choice.canonical().getDepartment())
-            ? SoftwareFieldJourney.resumeIntent(this) : StudentTourActivity.intent(this, model.choice.canonical().getDepartment())));
+    findViewById(R.id.student_explore_destination).setOnClickListener(v -> {
+      String department = model.choice.canonical().getDepartment();
+      if (CampusChoice.SOFTWARE_DEPARTMENT.equals(department)) {
+        openChild(SoftwareFieldJourney.stage(this) == SoftwareFieldJourney.Stage.COMPLETE
+            ? SoftwareFieldJourney.replayIntent(this) : SoftwareFieldJourney.resumeIntent(this));
+      } else openChild(StudentTourActivity.intent(this, department));
+    });
+    findViewById(R.id.journey_software_history).setOnClickListener(v ->
+        openChild(SoftwareFieldJourney.resumeIntent(this)));
     Runnable openEpisode = () -> startActivity(AuthoredEpisodeActivity.intent(this));
     AccountHomeTestRuntime.Binding test = AccountHomeTestRuntime.current();
     if (test == null) {
@@ -326,7 +339,11 @@ public final class IdentityActivity extends SessionActivity {
     int label = R.string.journey_library_start;
     if (step == 1) label = R.string.journey_library_resume;
     else if (step == 2) label = R.string.journey_library_floor;
-    else if (step >= 3) label = R.string.journey_library_record;
+    else if (step >= 3) label = R.string.journey_replay;
+    visible(R.id.journey_library_history, step >= 3);
+    visible(R.id.journey_software_history, false);
+    ((TextView) findViewById(R.id.journey_library_detail)).setText(step >= 3
+        ? R.string.journey_library_recap : R.string.journey_library_detail);
     button.setText(label);
     ((TextView) findViewById(R.id.journey_library_progress)).setText(step >= 3 ? getString(R.string.journey_library_stamped)
         : getString(R.string.journey_library_progress, Math.max(0, step - 1)));
@@ -336,18 +353,23 @@ public final class IdentityActivity extends SessionActivity {
     String department = model.choice.canonical().getDepartment();
     boolean software = CampusChoice.SOFTWARE_DEPARTMENT.equals(department);
     SoftwareFieldJourney.Stage officeStage = SoftwareFieldJourney.stage(this);
-    int stamps = (officeStage == SoftwareFieldJourney.Stage.COMPLETE ? 1 : 0) + (step >= 3 ? 1 : 0);
+    int stamps = (SoftwareFieldJourney.hasStamp(this) ? 1 : 0) + (step >= 3 ? 1 : 0);
     ((TextView) findViewById(R.id.journey_passport)).setText(stamps == 2
         ? getString(R.string.journey_passport_pair) : getString(R.string.journey_passport, stamps));
     SoftwareFieldJourney.Stage state = software ? officeStage : SoftwareFieldJourney.Stage.NONE;
     if (software) {
+      ((TextView) findViewById(R.id.journey_dept_detail)).setText(R.string.journey_software_route);
       int softwareLabel;
       switch (state) {
         case WALKING: softwareLabel = R.string.journey_software_resume; break;
         case ARRIVED: softwareLabel = R.string.journey_software_arrived; break;
         case INTRODUCTION: softwareLabel = R.string.journey_software_intro; break;
         case OFFICE: softwareLabel = R.string.journey_software_office; break;
-        case COMPLETE: softwareLabel = R.string.journey_software_record; break;
+        case COMPLETE:
+          softwareLabel = R.string.journey_replay;
+          visible(R.id.journey_software_history, true);
+          ((TextView) findViewById(R.id.journey_dept_detail)).setText(R.string.journey_software_recap);
+          break;
         default: softwareLabel = R.string.student_explore_destination;
       }
       int completedSteps = state == SoftwareFieldJourney.Stage.OFFICE || state == SoftwareFieldJourney.Stage.INTRODUCTION ? 2

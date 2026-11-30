@@ -770,7 +770,7 @@ public final class StudentTourActivity extends SessionActivity {
       if (state == StudentTourViewModel.History.PENDING) {
         message = R.string.software_office_mission_pending;
       } else if (state == StudentTourViewModel.History.SAVED) {
-        message = R.string.software_office_mission_saved;
+        message = model.replayCompleted ? R.string.software_replay_finished : R.string.software_office_mission_saved;
       } else if (state == StudentTourViewModel.History.FAILED) {
         message = R.string.software_office_mission_failed;
       }

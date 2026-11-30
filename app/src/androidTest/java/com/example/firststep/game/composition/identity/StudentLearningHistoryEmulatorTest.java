@@ -340,6 +340,85 @@ public final class StudentLearningHistoryEmulatorTest {
     }
   }
 
+  @Test public void softwareReplayAndResetKeepTheFirstPostResetVisit() throws Exception {
+    android.os.Bundle args = InstrumentationRegistry.getArguments();
+    assumeTrue("Requires local Firebase emulators", "true".equals(args.getString("firststepStudentHistorySdk")));
+    int authPort = Integer.parseInt(args.getString("firststepAuthPort", Integer.toString(AUTH_PORT)));
+    int storePort = Integer.parseInt(args.getString("firststepFirestorePort", Integer.toString(FIRESTORE_PORT)));
+    Context context = instrumentation.getTargetContext();
+    String run = UUID.randomUUID().toString();
+    String database = "software-replay-" + run + ".db";
+    try (Client client = new Client(context, run, authPort, storePort)) {
+      String uid = client.signIn(run);
+      StudentLearningHistory history = client.history(database);
+      confirm(history, uid);
+      awaitState(history, s -> s.softwareOfficeVisitStatus == VisitStatus.EMPTY);
+      var record = history.begin();
+      assertTrue(completeOffice(record));
+      long first = awaitState(history, s -> s.softwareOfficeVisitStatus == VisitStatus.SYNCED).softwareOfficeVisitedAtMillis;
+      var doc = client.db.collection("users").document(uid).collection("fieldVisits").document("software-office");
+      IdentityRuntime runtime = new LocalOfficeIdentity(client, history);
+      instrumentation.runOnMainSync(() -> H07VariantFactory.setTestFactory(() -> runtime));
+      try {
+        assertEquals(SoftwareFieldJourney.Stage.COMPLETE, SoftwareFieldJourney.stage(context));
+        var stampPage = SoftwareFieldJourney.resumeIntent(context);
+        var replayMap = SoftwareFieldJourney.replayIntent(context);
+        assertEquals(RouteMapActivity.class.getName(), replayMap.getComponent().getClassName());
+        assertFalse(SoftwareFieldJourney.bind(context, stampPage).isCurrent());
+        assertTrue(SoftwareFieldJourney.hasStamp(context));
+        assertEquals(SoftwareFieldJourney.Stage.WALKING, SoftwareFieldJourney.stage(context));
+        var replay = SoftwareFieldJourney.bind(context, replayMap);
+        replay.reached(SoftwareFieldJourney.Stage.ARRIVED);
+        assertEquals(com.example.firststep.game.ui.tours.SoftwareFieldDiscoveryActivity.class.getName(),
+            SoftwareFieldJourney.resumeIntent(context).getComponent().getClassName());
+        replay.reached(SoftwareFieldJourney.Stage.INTRODUCTION);
+        try (ActivityScenario<StudentTourActivity> intro = ActivityScenario.launch(SoftwareFieldJourney.resumeIntent(context))) {
+          awaitView(withText(R.string.software_office_mission_start));
+          onView(withText(R.string.software_office_mission_start)).perform(reveal(), click());
+          onView(withId(R.id.software_office_answer))
+              .perform(reveal(), replaceText("151-104"), closeSoftKeyboard());
+          onView(withId(R.id.software_office_submit)).perform(reveal(), click());
+          awaitView(withText(R.string.software_replay_finished));
+          intro.recreate();
+          awaitView(withText(R.string.software_replay_finished));
+        }
+        assertEquals(SoftwareFieldJourney.Stage.COMPLETE, SoftwareFieldJourney.stage(context));
+        assertEquals(first, (long) await(doc.get(Source.SERVER)).getLong("visitedAtMillis"));
+        var staleMap = SoftwareFieldJourney.replayIntent(context);
+        var stale = SoftwareFieldJourney.bind(context, staleMap);
+        stale.reached(SoftwareFieldJourney.Stage.ARRIVED);
+
+        await(client.db.disableNetwork());
+        long cutoff = System.currentTimeMillis();
+        com.example.firststep.game.tours.CampusJourneyRestoreEmulatorTest.resetEmulatedAccount(uid, cutoff, storePort);
+        await(client.db.enableNetwork());
+        instrumentation.runOnMainSync(history::refresh);
+        awaitState(history, s -> s.softwareOfficeVisitStatus == VisitStatus.EMPTY);
+        assertEquals(SoftwareFieldJourney.Stage.NONE, SoftwareFieldJourney.stage(context));
+        assertFalse(SoftwareFieldJourney.hasStamp(context));
+        assertFalse(stale.isCurrent());
+        assertFalse(SoftwareFieldJourney.bind(context, staleMap).isCurrent());
+        stale.reached(SoftwareFieldJourney.Stage.OFFICE);
+        assertEquals(SoftwareFieldJourney.Stage.NONE, SoftwareFieldJourney.stage(context));
+        assertFalse(await(doc.get(Source.SERVER)).exists());
+
+        // A different reset may have occurred before this new offline visit. Its original timestamp survives.
+        await(client.db.disableNetwork());
+        assertTrue(completeOffice(history.begin()));
+        long post = awaitState(history, s -> s.softwareOfficeVisitedAtMillis > cutoff + 1).softwareOfficeVisitedAtMillis;
+        com.example.firststep.game.tours.CampusJourneyRestoreEmulatorTest.resetEmulatedAccount(uid, cutoff + 1, storePort);
+        await(client.db.enableNetwork());
+        instrumentation.runOnMainSync(history::refresh);
+        assertEquals(post, awaitState(history, s -> s.softwareOfficeVisitStatus == VisitStatus.SYNCED).softwareOfficeVisitedAtMillis);
+        assertEquals(post, (long) await(doc.get(Source.SERVER)).getLong("visitedAtMillis"));
+      } finally {
+        instrumentation.runOnMainSync(() -> { H07VariantFactory.setTestFactory(null); history.confirm(null); });
+      }
+    } finally {
+      context.deleteDatabase(database);
+    }
+  }
+
   @Test public void signedInOfficeMissionShowsSavedVisitAndBrowseMapFromMyPage() throws Exception {
     assumeTrue("Requires dedicated history emulator configuration",
         "true".equals(InstrumentationRegistry.getArguments().getString("firststepStudentHistorySdk")));
@@ -353,6 +432,8 @@ public final class StudentLearningHistoryEmulatorTest {
     int storePort = Integer.parseInt(args.getString("firststepFirestorePort", Integer.toString(FIRESTORE_PORT)));
     try (Client client = new Client(context, run + "-office-ui", authPort, storePort)) {
       String uid = client.signIn(run + "-owner");
+      await(client.db.collection("users").document(uid).update("department", "소프트웨어학과",
+          "updatedAt", FieldValue.serverTimestamp()));
       StudentLearningHistory history = client.history(localDatabase);
       confirm(history, uid);
       assertEquals(0, awaitState(history, state -> state.softwareOfficeVisitStatus == VisitStatus.EMPTY)
@@ -405,6 +486,24 @@ public final class StudentLearningHistoryEmulatorTest {
 
         onView(withId(R.id.software_office_my_page)).perform(reveal(), click());
         assertVisitMapRoundTrip(context, saved.softwareOfficeVisitedAtMillis);
+        onView(withId(R.id.game_nav_tour)).perform(reveal(), click());
+        awaitView(withId(R.id.journey_software_history));
+        onView(withId(R.id.student_explore_destination)).check(matches(withText(R.string.journey_replay)));
+        onView(withId(R.id.journey_dept_detail)).check(matches(withText(R.string.journey_software_recap)));
+        onView(withId(R.id.journey_software_history)).perform(reveal(), click());
+        awaitView(withId(R.id.software_office_my_page));
+        pressBack();
+        awaitView(withId(R.id.student_explore_destination));
+        // Walking opens the location permission prompt on a fresh installation.
+        // Grant it in this isolated SDK fixture so the map remains the resumed activity.
+        instrumentation.getUiAutomation().grantRuntimePermission(context.getPackageName(),
+            android.Manifest.permission.ACCESS_COARSE_LOCATION);
+        instrumentation.getUiAutomation().grantRuntimePermission(context.getPackageName(),
+            android.Manifest.permission.ACCESS_FINE_LOCATION);
+        onView(withId(R.id.student_explore_destination)).perform(reveal(), click());
+        awaitView(withId(R.id.campus_map));
+        assertEquals(SoftwareFieldJourney.Stage.WALKING, SoftwareFieldJourney.stage(context));
+        assertTrue(SoftwareFieldJourney.hasStamp(context));
       } finally {
         instrumentation.runOnMainSync(() -> {
           var monitor = ActivityLifecycleMonitorRegistry.getInstance();

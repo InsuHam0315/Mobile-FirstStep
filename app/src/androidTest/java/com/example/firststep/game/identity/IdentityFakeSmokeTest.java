@@ -569,6 +569,19 @@ public final class IdentityFakeSmokeTest {
       main(() -> assertTrue(progress.completedAt(course) > 0));
       tap(mission, R.id.library_primary);
       awaitFocusedActivity(IdentityActivity.class, R.id.journey_library_start);
+      onView(withId(R.id.journey_library_start)).check(matches(withText(R.string.journey_replay)));
+      onView(withId(R.id.journey_library_detail)).check(matches(withText(R.string.journey_library_recap)));
+      long firstStamp = progress.completedAt(course);
+      tap(R.id.journey_library_history);
+      awaitFocusedActivity(type, R.id.library_seal);
+      androidx.test.espresso.Espresso.pressBack();
+      awaitFocusedActivity(IdentityActivity.class, R.id.journey_library_start);
+      tap(R.id.journey_library_start);
+      mission = awaitFocusedActivity(type, R.id.library_books);
+      displayed(mission, R.id.library_science);
+      androidx.test.espresso.Espresso.pressBack();
+      awaitFocusedActivity(IdentityActivity.class, R.id.journey_library_start);
+      assertEquals(firstStamp, progress.completedAt(course));
       my();
       onView(withId(R.id.my_library_stamp)).perform(reveal())
           .check(matches(withText(org.hamcrest.Matchers.containsString("중앙도서관 · 방문 도장"))));
@@ -621,6 +634,39 @@ public final class IdentityFakeSmokeTest {
       onView(withId(R.id.library_task_body)).check(matches(withText(R.string.library_floor_task)));
       tap(R.id.library_choose_three);
       onView(withId(R.id.library_task_body)).check(matches(withText(R.string.library_finished_detail)));
+    }
+  }
+
+  @Test public void replayWithAnotherBookPreservesFirstStoryAndStamp() {
+    fake.uid = "library-replay-" + java.util.UUID.randomUUID();
+    Context context = ApplicationProvider.getApplicationContext();
+    CampusJourneyStore progress = new CampusJourneyStore(context, fake.uid);
+    Intent original = CommonLibraryActivity.intent(context, fake.uid);
+    try (ActivityScenario<CommonLibraryActivity> first = ActivityScenario.launch(original)) {
+      tap(R.id.library_humanities);
+      tap(R.id.library_primary);
+      tap(R.id.library_primary);
+      tap(R.id.library_choose_three);
+      long firstVisit = progress.completedAt(CampusJourneyStore.LIBRARY);
+      assertTrue(firstVisit > 0);
+      tap(R.id.library_replay);
+      Activity replay = awaitFocusedActivity(CommonLibraryActivity.class, R.id.library_books);
+      tap(replay, R.id.library_science);
+      tap(replay, R.id.library_primary);
+      tap(replay, R.id.library_primary);
+      main(replay::recreate);
+      replay = awaitFocusedActivity(CommonLibraryActivity.class, R.id.library_choose_two);
+      onView(withText(R.string.library_floor_science)).check(matches(isDisplayed()));
+      tap(replay, R.id.library_choose_three);
+      displayed(replay, R.id.library_task_feedback);
+      tap(replay, R.id.library_choose_two);
+      onView(withText(R.string.library_replay_done)).perform(reveal()).check(matches(isDisplayed()));
+      tap(replay, R.id.library_primary);
+      assertEquals(3, progress.step(CampusJourneyStore.LIBRARY));
+      assertEquals(firstVisit, progress.completedAt(CampusJourneyStore.LIBRARY));
+    }
+    try (ActivityScenario<CommonLibraryActivity> recap = ActivityScenario.launch(original)) {
+      onView(withText(R.string.library_finished_detail)).perform(reveal()).check(matches(isDisplayed()));
     }
   }
 

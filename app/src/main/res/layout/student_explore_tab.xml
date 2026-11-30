@@ -22,6 +22,9 @@
             <TextView android:id="@+id/journey_department_progress" style="@style/JourneyProgress" />
             <Button android:id="@+id/student_explore_destination" style="@style/JourneyAction"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:visibility="gone"/>
+            <Button android:id="@+id/journey_software_history" style="@style/GameCampusGlassQuiet"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+                android:visibility="gone" android:text="@string/journey_software_record"/>
             <Button android:id="@+id/student_explore_choose" style="@style/JourneyAction"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/game_glass_choose" />
         </LinearLayout>
@@ -29,10 +32,13 @@
             android:paddingHorizontal="14dp" android:paddingVertical="10dp" android:orientation="vertical" android:background="@drawable/journey_card">
             <TextView style="@style/JourneyEyebrow" android:text="@string/journey_facility"/>
             <TextView style="@style/JourneyTitle" android:text="@string/journey_library_title"/>
-            <TextView style="@style/JourneyDetail" android:text="@string/journey_library_detail"/>
+            <TextView android:id="@+id/journey_library_detail" style="@style/JourneyDetail" android:text="@string/journey_library_detail"/>
             <TextView android:id="@+id/journey_library_progress" style="@style/JourneyProgress" />
             <Button android:id="@+id/journey_library_start" style="@style/JourneyAction" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/journey_library_start"/>
+            <Button android:id="@+id/journey_library_history" style="@style/GameCampusGlassQuiet"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+                android:visibility="gone" android:text="@string/journey_library_record"/>
         </LinearLayout>
         <Button android:id="@+id/journey_more" style="?android:attr/borderlessButtonStyle" android:textColor="#E6EAFF" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/journey_other"/>
