@@ -11,6 +11,7 @@ import java.util.Locale;
 public final class CampusBuildingDirectory {
     public static final String OFFICIAL_TOUR = "https://www.kunsan.ac.kr/vrtour/miryong/index.html";
 
+    public static final String DIGITAL_CLASSROOM_101 = "151-101";
     public static final String MOBILE_CLASSROOM = "151-102";
     public static final String MOBILE_COURSE = "AI기반모바일프로그래밍";
 
@@ -19,7 +20,8 @@ public final class CampusBuildingDirectory {
     public static final Building DIGITAL_INFORMATION_HALL = new Building(
             "digital-information-hall", SoftwareFieldEntrance.REGION.latitude, SoftwareFieldEntrance.REGION.longitude, "디지털정보관", "디지털정보관 1층에는 공강에 공부할 수 있는 튜링홀이 있습니다. 소프트웨어학과 사무실은 1층 151-104호입니다.",
             "https://www.kunsan.ac.kr/sw/index.kunsan?menuCd=DOM_000009602000000000",
-            "소프트웨어학과", "소프트웨어융합공학과", "151-104", MOBILE_CLASSROOM, MOBILE_COURSE, "디지털정보관 " + MOBILE_CLASSROOM,
+            "소프트웨어학과", "소프트웨어융합공학과", "151-104", DIGITAL_CLASSROOM_101, MOBILE_CLASSROOM, MOBILE_COURSE,
+            "101", "102", "디지털정보관 101", "디지털정보관 102", "디지털정보관 " + DIGITAL_CLASSROOM_101, "디지털정보관 " + MOBILE_CLASSROOM,
             "디지털정보관 151-104");
     public static final Building HUMANITIES_OFFICE = new Building(
             "humanities", 35.946387, 126.680191, "인문관", "인문관 1층에는 스터디카페가 있습니다. 국어국문학과 사무실을 찾는다면 3층 1326호로 가세요.",
@@ -84,7 +86,19 @@ public final class CampusBuildingDirectory {
 
     public static boolean matchesMobileClassroom(String query) {
         String term = normalize(query);
-        return !term.isEmpty() && (term.endsWith("151102") || normalize(MOBILE_COURSE).contains(term));
+        return !term.isEmpty() && (matchesDigitalRoom(term, "102") || normalize(MOBILE_COURSE).contains(term));
+    }
+
+    /** Only an identified classroom query opens its room card. General building searches stay general. */
+    public static String classroomForSearch(Building building, String query) {
+        if (building != DIGITAL_INFORMATION_HALL) return null;
+        if (matchesDigitalRoom(normalize(query), "101")) return DIGITAL_CLASSROOM_101;
+        return matchesMobileClassroom(query) ? MOBILE_CLASSROOM : null;
+    }
+
+    private static boolean matchesDigitalRoom(String term, String number) {
+        return term.equals(number) || term.equals("151" + number)
+                || term.equals("디지털정보관" + number) || term.equals("디지털정보관151" + number);
     }
 
     /** Resolve a single published classroom to a known building; preserve unmapped room labels in the timetable. */

@@ -4,10 +4,12 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
 import static androidx.test.espresso.action.ViewActions.replaceText;
+import static androidx.test.espresso.action.ViewActions.typeText;
 import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.hasFocus;
 import static androidx.test.espresso.matcher.ViewMatchers.withHint;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
@@ -78,6 +80,40 @@ public final class CampusBuildingMapTest {
             android.os.SystemClock.sleep(100);
         } while (android.os.SystemClock.uptimeMillis() < deadline);
         org.junit.Assert.fail("NAVER map did not finish rendering before capture");
+    }
+
+    private static androidx.test.espresso.ViewAction awaitKeyboard(boolean visible) {
+        return new androidx.test.espresso.ViewAction() {
+            public org.hamcrest.Matcher<android.view.View> getConstraints() { return hasFocus(); }
+            public String getDescription() { return "Wait for the search keyboard visibility: " + visible; }
+            public void perform(androidx.test.espresso.UiController ui, android.view.View field) {
+                long end = android.os.SystemClock.uptimeMillis() + 5000;
+                do {
+                    androidx.core.view.WindowInsetsCompat insets =
+                            androidx.core.view.ViewCompat.getRootWindowInsets(field);
+                    if (insets != null && insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == visible) return;
+                    ui.loopMainThreadForAtLeast(50);
+                } while (android.os.SystemClock.uptimeMillis() < end);
+                org.junit.Assert.fail("Soft keyboard visibility did not become " + visible);
+            }
+        };
+    }
+
+    @Test public void mapTabSearchFocusesInputAndOpensRoom151101() {
+        try (ActivityScenario<RouteMapActivity> screen =
+                     ActivityScenario.launch(RouteMapActivity.mainBrowseIntent(context))) {
+            onView(withId(R.id.map_building_lookup)).perform(click());
+            onView(withHint(R.string.map_building_query)).inRoot(isDialog())
+                    .check(matches(allOf(isDisplayed(), hasFocus())))
+                    .perform(awaitKeyboard(true), typeText("151-101"), closeSoftKeyboard(), awaitKeyboard(false));
+            androidx.test.espresso.Espresso.onData(org.hamcrest.Matchers.hasToString("디지털정보관"))
+                    .inRoot(isDialog()).perform(click());
+            onView(withId(R.id.map_place_card)).check(matches(isDisplayed()));
+            onView(withId(R.id.map_building_selection)).check(matches(allOf(
+                    withText(containsString("디지털정보관")), withText(containsString("151-101")))));
+            onView(withId(R.id.map_room_directions)).check(matches(allOf(
+                    isDisplayed(), withText(containsString("151-101")))));
+        }
     }
 
     @Test public void searchesPublishedRoomAndRetainsSelectionAcrossRecreation() {
@@ -189,6 +225,8 @@ public final class CampusBuildingMapTest {
             onView(withHint(R.string.map_building_query)).inRoot(isDialog()).check(matches(isDisplayed()));
             onView(withText("식당")).inRoot(isDialog()).perform(click());
             scenario.recreate();
+            onView(withHint(R.string.map_building_query)).inRoot(isDialog())
+                    .perform(awaitKeyboard(true), closeSoftKeyboard(), awaitKeyboard(false));
             onView(withText("제1학생회관")).inRoot(isDialog()).perform(click());
             onView(withId(R.id.map_building_selection)).perform(click());
             onView(allOf(withId(android.R.id.message), withText(containsString("학생식당"))))

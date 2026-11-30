@@ -119,7 +119,7 @@ public final class RouteMapActivity extends SessionActivity {
     private boolean following, followCenter, locationWanted, browseOnly;
     private static final String EXTRA_CLASS_LABEL = "firststep.campus_map.class_label";
     private static final String EXTRA_CLASS_ROOM = "firststep.campus_map.class_room";
-    private String classLabel;
+    private String classLabel, classRoom;
     private boolean mapFirst, mobileRoom;
     private String pendingDialog;
     private boolean fieldVisit, permissionAsked, resumed, cameraOpening;
@@ -159,6 +159,8 @@ public final class RouteMapActivity extends SessionActivity {
         mapFirst = browseOnly && !fieldVisit && (getIntent().getBooleanExtra(EXTRA_MAIN_NAV, false)
                 || getIntent().getBooleanExtra(EXTRA_MAP_FIRST, false));
         classLabel = (state == null) ? getIntent().getStringExtra(EXTRA_CLASS_LABEL) : state.getString(EXTRA_CLASS_LABEL);
+        classRoom = state != null && state.containsKey(EXTRA_CLASS_ROOM)
+                ? state.getString(EXTRA_CLASS_ROOM) : getIntent().getStringExtra(EXTRA_CLASS_ROOM);
         mobileRoom = state == null ? getIntent().getBooleanExtra(EXTRA_MOBILE_ROOM, false)
                 : state.getBoolean(STATE_MOBILE_ROOM);
         permissionAsked = state != null && state.getBoolean(STATE_PERMISSION_ASKED);
@@ -222,7 +224,7 @@ public final class RouteMapActivity extends SessionActivity {
             }
             public void panned(){followCenter=false;}
             public void selectedBuilding(Building selected) {
-                selectBuilding(selected, false);
+                selectBuilding(selected, null);
             }
             public void selected(Mission m){new androidx.appcompat.app.AlertDialog.Builder(RouteMapActivity.this).setTitle(m.place).setMessage(m.explanation+"\n\n도착 확인과 미션 시작은 코스 화면에서 진행해 주세요.").setPositiveButton("확인",null).show();}
         });
@@ -230,7 +232,7 @@ public final class RouteMapActivity extends SessionActivity {
         if (mapFirst) {
             findViewById(R.id.map_building_lookup).setOnClickListener(v -> showBuildingSearch());
             findViewById(R.id.map_more_actions).setOnClickListener(this::showMapOptions);
-            findViewById(R.id.map_place_dismiss).setOnClickListener(v -> selectBuilding(null, false));
+            findViewById(R.id.map_place_dismiss).setOnClickListener(v -> selectBuilding(null, null));
             findViewById(R.id.map_location).setOnClickListener(v -> locate());
             showBuildingContext();
             showFacilityContext();
@@ -312,10 +314,11 @@ public final class RouteMapActivity extends SessionActivity {
                 .show();
     }
 
-    private void selectBuilding(Building selected, boolean classroom) {
+    private void selectBuilding(Building selected, String room) {
         building = selected;
-        mobileRoom = classroom;
-        classLabel = null;
+        classRoom = room;
+        mobileRoom = CampusBuildingDirectory.MOBILE_CLASSROOM.equals(room);
+        classLabel = room == null || mobileRoom ? null : room + "호";
         facilityId = null;
         followCenter = false;
         showFacilityContext();
@@ -375,10 +378,9 @@ public final class RouteMapActivity extends SessionActivity {
             buildingInfo.setVisibility(classroom ? View.VISIBLE : View.GONE);
             String directions = building.detail;
             if (classroom) {
-                String room = getIntent().getStringExtra(EXTRA_CLASS_ROOM);
-                boolean is102 = digitalHall && (mobileRoom || "디지털정보관-102".equals(room));
+                boolean is102 = digitalHall && (mobileRoom || "디지털정보관-102".equals(classRoom));
                 directions = is102 ? getString(R.string.map_mobile_directions)
-                        : getString(R.string.map_room_generic_directions, building.name, room == null ? detail : room);
+                        : getString(R.string.map_room_generic_directions, building.name, classRoom == null ? detail : classRoom);
             }
             ((TextView) findViewById(R.id.map_room_directions)).setText(directions);
             return;
@@ -392,7 +394,7 @@ public final class RouteMapActivity extends SessionActivity {
         selected.setVisibility(building == null ? View.GONE : View.VISIBLE);
         if (building == null) return;
         selected.setText(fieldVisit ? getString(R.string.map_field_destination)
-                : getString(R.string.map_building_selection, building.name, mobileRoom ? getString(R.string.map_mobile_room) : building.detail));
+                : getString(R.string.map_building_selection, building.name, mobileRoom ? getString(R.string.map_mobile_room) : classLabel != null ? classLabel : building.detail));
         selected.setOnClickListener(v -> showBuildingDetails());
     }
 
@@ -400,6 +402,7 @@ public final class RouteMapActivity extends SessionActivity {
         EditText query = new EditText(this);
         query.setSingleLine(true);
         query.setInputType(InputType.TYPE_CLASS_TEXT);
+        query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         query.setHint(R.string.map_building_query);
         query.setText(buildingQuery);
         query.setSelection(query.length());
@@ -459,10 +462,22 @@ public final class RouteMapActivity extends SessionActivity {
         });
         results.setOnItemClickListener((parent, row, index, id) -> {
             Building selected = adapter.getItem(index);
-            selectBuilding(selected, selected == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL
-                    && CampusBuildingDirectory.matchesMobileClassroom(buildingQuery));
+            selectBuilding(selected, CampusBuildingDirectory.classroomForSearch(selected, buildingQuery));
             dismissBuildingDialog();
             if (!mapFirst) showBuildingDetails();
+        });
+        query.requestFocus();
+        query.getViewTreeObserver().addOnWindowFocusChangeListener(new android.view.ViewTreeObserver.OnWindowFocusChangeListener() {
+            @Override public void onWindowFocusChanged(boolean focused) {
+                if (!focused) return;
+                query.getViewTreeObserver().removeOnWindowFocusChangeListener(this);
+                query.post(() -> {
+                    if (query.hasWindowFocus() && query.isFocused()) {
+                        getSystemService(android.view.inputmethod.InputMethodManager.class)
+                                .showSoftInput(query, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                    }
+                });
+            }
         });
         displayBuildingDialog("search", new AlertDialog.Builder(this)
                 .setTitle(R.string.map_building_lookup)
@@ -470,7 +485,6 @@ public final class RouteMapActivity extends SessionActivity {
                 .setNeutralButton(R.string.map_official_tour, (dialog, which) ->
                         openLink(CampusBuildingDirectory.OFFICIAL_TOUR))
                 .setNegativeButton(R.string.map_dialog_close, null));
-        buildingDialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
     }
 
     private void updateBuildingResults(ArrayAdapter<Building> adapter) {
@@ -490,7 +504,7 @@ public final class RouteMapActivity extends SessionActivity {
                 .setMessage(classLabel != null ? classLabel : fieldVisit ? getString(description) : (mobileRoom ? getString(R.string.map_mobile_directions) : getString(description, selected.detail)))
                 .setNegativeButton(R.string.map_dialog_close, null);
         if (selected == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL
-                && !mobileRoom && !getIntent().hasExtra(EXTRA_BUILDING_ID)) {
+                && !mobileRoom && classLabel == null && !getIntent().hasExtra(EXTRA_BUILDING_ID)) {
             details.setPositiveButton(R.string.map_building_office, (dialog, which) ->
                     startActivity(SoftwareOfficeActivity.createIntent(this)));
         }
@@ -517,6 +531,10 @@ public final class RouteMapActivity extends SessionActivity {
                 buildingDialogMode = null;
             }
         });
+        if ("search".equals(mode)) {
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
         dialog.show();
     }
 
@@ -599,6 +617,7 @@ public final class RouteMapActivity extends SessionActivity {
         super.onSaveInstanceState(state);
         state.putBoolean(STATE_MOBILE_ROOM, mobileRoom);
         state.putString(EXTRA_CLASS_LABEL, classLabel);
+        state.putString(EXTRA_CLASS_ROOM, classRoom);
         state.putBoolean(STATE_PERMISSION_ASKED, permissionAsked);
         if (map != null) state.putBundle(STATE_MAP_VIEWPORT, map.saveViewport());
         if (browseOnly) {
