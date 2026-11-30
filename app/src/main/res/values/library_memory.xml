@@ -10,11 +10,11 @@
     <string name="memory_access_matched">%1$s, 맞춘 짝</string>
     <string name="memory_progress">맞춘 짝 %1$d/2 · 시도 %2$d회</string>
     <string name="memory_miss">다른 짝이에요. 카드를 하나 눌러 다시 찾아보세요.</string>
-    <string name="memory_desk_hint">책을 빌리거나 반납할 때는 1층 창구로 가세요.</string>
-    <string name="memory_room_hint">인문과학 자료를 찾을 때는 3층 자료실로 가세요.</string>
+    <string name="memory_desk_hint">1층에는 황룡라운지가 있어요.</string>
+    <string name="memory_room_hint">2층에는 그룹스터디룸이 있어요.</string>
     <string-array name="memory_faces">
-        <item>1층</item><item>대출·반납 창구</item>
-        <item>3층</item><item>인문과학 자료실</item>
+        <item>1층</item><item>황룡라운지</item>
+        <item>2층</item><item>그룹스터디룸</item>
     </string-array>
     <style name="LibraryMemoryCard" parent="GameCampusGlassPrimary">
         <item name="android:layout_width">0dp</item><item name="android:layout_height">wrap_content</item>

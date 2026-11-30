@@ -264,7 +264,11 @@ public final class IdentityActivity extends SessionActivity {
     render(model.controller.state());
     findViewById(R.id.my_library_map).setOnClickListener(v -> {
       if (libraryJourney != null && libraryJourney.completedAt(CampusJourneyStore.LIBRARY) > 0)
-        startActivity(RouteMapActivity.buildingIntent(this, "central-library"));
+        openChild(RouteMapActivity.buildingIntent(this, "hwangryong-library"));
+    });
+    findViewById(R.id.my_central_library_map).setOnClickListener(v -> {
+      if (libraryJourney != null && libraryJourney.completedAt(CampusJourneyStore.LEGACY_CENTRAL) > 0)
+        openChild(RouteMapActivity.buildingIntent(this, "central-library"));
     });
     findViewById(R.id.student_visit_map).setOnClickListener(
         v -> openChild(RouteMapActivity.digitalInformationHallIntent(this)));
@@ -325,9 +329,12 @@ public final class IdentityActivity extends SessionActivity {
     libraryJourney = uid == null ? null : new CampusJourneyStore(this, uid);
     if (libraryJourney != null) {
       CampusJourneyStore active = libraryJourney;
-      stopJourney = active.watch(() -> {
+      Runnable renderCurrent = () -> {
         if (active == libraryJourney && resumed) renderLibraryJourney();
-      });
+      };
+      Runnable stopCurrent = active.watch(renderCurrent);
+      Runnable stopArchive = active.watch(CampusJourneyStore.LEGACY_CENTRAL, renderCurrent);
+      stopJourney = () -> { stopCurrent.run(); stopArchive.run(); };
     }
     renderLibraryJourney();
   }
@@ -351,19 +358,26 @@ public final class IdentityActivity extends SessionActivity {
 
   private void renderMyLibraryStamp() {
     long completed = libraryJourney == null ? 0 : libraryJourney.completedAt(CampusJourneyStore.LIBRARY);
+    long archived = libraryJourney == null ? 0 : libraryJourney.completedAt(CampusJourneyStore.LEGACY_CENTRAL);
     renderAlbum(officeStampEarned, completed > 0);
-    TextView stamp = findViewById(R.id.my_library_stamp);
-    if (completed > 0) {
-      String date = android.text.format.DateFormat.getDateFormat(this).format(new java.util.Date(completed));
-      stamp.setText(getString(R.string.library_visit_row, date));
-    } else stamp.setText("");
-    visible(R.id.my_library_stamp, completed > 0);
-    visible(R.id.my_library_map, completed > 0);
+    renderLibraryRecord(R.id.my_library_stamp, R.id.my_library_map, R.string.hwangryong_visit_row, completed);
+    renderLibraryRecord(R.id.my_central_library_stamp, R.id.my_central_library_map,
+        R.string.central_library_previous_visit, archived);
     if (softwareHistoryEmpty) {
-      ((TextView) findViewById(R.id.student_visit_history)).setText(completed > 0
+      ((TextView) findViewById(R.id.student_visit_history)).setText(completed > 0 || archived > 0
           ? R.string.library_only_office_empty : R.string.student_visit_empty);
       visible(R.id.my_visit_start, completed == 0);
     }
+  }
+
+  private void renderLibraryRecord(int row, int map, int label, long timestamp) {
+    TextView stamp = findViewById(row);
+    if (timestamp > 0) {
+      String date = android.text.format.DateFormat.getDateFormat(this).format(new java.util.Date(timestamp));
+      stamp.setText(getString(label, date));
+    } else stamp.setText("");
+    visible(row, timestamp > 0);
+    visible(map, timestamp > 0);
   }
 
   private void renderLibraryJourney() {

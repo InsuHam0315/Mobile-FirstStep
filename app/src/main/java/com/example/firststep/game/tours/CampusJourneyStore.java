@@ -20,7 +20,8 @@ import java.util.Map;
 
 /** Account-local checkpoints survive offline use. Watches reconcile against the same owner's cloud document. */
 public final class CampusJourneyStore {
-    public static final String LIBRARY = "central-library-v1";
+    public static final String LIBRARY = "hwangryong-library-v1";
+    public static final String LEGACY_CENTRAL = "central-library-v1";
     private static final Object LOCK = new Object();
     private static final String RESET = "libraryResetMillis";
     private final SharedPreferences prefs;
@@ -57,9 +58,14 @@ public final class CampusJourneyStore {
     public boolean ownsAccount() { return uid.equals(auth.currentUid()); }
     public int step(String courseId) { return ownsAccount() ? read(courseId).step : 0; }
     public long completedAt(String courseId) { return ownsAccount() ? read(courseId).completedAt : 0; }
+    public long resetAt() { return prefs.getLong(resetKey(LIBRARY), 0); }
+
+    private static String resetKey(String course) {
+        return LEGACY_CENTRAL.equals(course) ? RESET : course + ".reset";
+    }
 
     public void advance(String courseId, int expectedStep) {
-        if (!ownsAccount()) return;
+        if (!ownsAccount() || !LIBRARY.equals(courseId)) return;
         synchronized (LOCK) {
             JourneyProgress current = read(courseId);
             JourneyProgress next = current.advance(expectedStep, System.currentTimeMillis());
@@ -71,7 +77,7 @@ public final class CampusJourneyStore {
     }
 
     private JourneyProgress read(String courseId) {
-        if (!LIBRARY.equals(courseId)) throw new IllegalArgumentException("Unknown campus journey");
+        if (!LIBRARY.equals(courseId) && !LEGACY_CENTRAL.equals(courseId)) throw new IllegalArgumentException("Unknown campus journey");
         synchronized (LOCK) {
             return new JourneyProgress(prefs.getInt(courseId + ".step", 0), prefs.getLong(courseId + ".date", 0));
         }
@@ -90,11 +96,11 @@ public final class CampusJourneyStore {
 
     private void applyReset(String course, long time) {
         synchronized (LOCK) {
-            if (time <= prefs.getLong(RESET, 0)) return;
-            SharedPreferences.Editor edit = prefs.edit().putLong(RESET, time);
+            if (time <= prefs.getLong(resetKey(course), 0)) return;
+            SharedPreferences.Editor edit = prefs.edit().putLong(resetKey(course), time);
             if (prefs.getLong(course + ".started", 0) <= time && prefs.getLong(course + ".date", 0) <= time) {
                 edit.remove(course + ".step").remove(course + ".date").remove(course + ".started");
-                bookRequests.edit().remove("science").apply();
+                if (LEGACY_CENTRAL.equals(course)) bookRequests.edit().remove("science").apply();
             }
             edit.apply();
         }
@@ -169,7 +175,7 @@ public final class CampusJourneyStore {
                 if (err != null) { retry(); return; }
                 if (doc == null || doc.getMetadata().isFromCache() || doc.getMetadata().hasPendingWrites()) return;
                 long value = cutoff(doc);
-                if (value < prefs.getLong(RESET, 0) || value == epoch) return;
+                if (value < prefs.getLong(resetKey(course), 0) || value == epoch) return;
                 epoch = value;
                 applyReset(course, value);
                 changed.run();
@@ -189,7 +195,7 @@ public final class CampusJourneyStore {
             if (remote != null) remote.remove();
             serverSeen = false;
             remote = ref.addSnapshotListener(MetadataChanges.INCLUDE, (doc, err) -> {
-                if (!authorized() || token != generation || value != epoch || value != prefs.getLong(RESET, 0)) return;
+                if (!authorized() || token != generation || value != epoch || value != prefs.getLong(resetKey(course), 0)) return;
                 if (err != null) { retry(); return; }
                 if (doc == null || doc.getMetadata().isFromCache() || doc.getMetadata().hasPendingWrites()) return;
                 confirmed = decode(doc);
@@ -210,7 +216,7 @@ public final class CampusJourneyStore {
         }
 
         void pump() {
-            if (!serverSeen || busy || !authorized() || epoch != prefs.getLong(RESET, 0)) return;
+            if (!serverSeen || busy || !authorized() || epoch != prefs.getLong(resetKey(course), 0)) return;
             long expectedEpoch = epoch;
             int token = generation;
             JourneyProgress desired = read(course);
@@ -232,7 +238,7 @@ public final class CampusJourneyStore {
                 busy = false;
                 if (!authorized()) return;
                 if (!result.isSuccessful()) { retry(); return; }
-                if (token != generation || epoch != expectedEpoch || expectedEpoch != prefs.getLong(RESET, 0)
+                if (token != generation || epoch != expectedEpoch || expectedEpoch != prefs.getLong(resetKey(course), 0)
                         || result.getResult() == null) { retry(); return; }
                 delay = 2000;
                 confirmed = result.getResult();

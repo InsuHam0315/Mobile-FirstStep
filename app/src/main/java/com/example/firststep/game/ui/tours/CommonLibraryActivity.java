@@ -2,12 +2,12 @@ package com.example.firststep.game.ui.tours;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ProgressBar;
-import android.widget.RadioGroup;
 import android.widget.TextView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.example.firststep.CampusWebActivity;
@@ -16,22 +16,27 @@ import com.example.firststep.RouteMapActivity;
 import com.example.firststep.game.composition.identity.SessionActivity;
 import com.example.firststep.game.tours.CampusJourneyStore;
 
-/** A student-reported visit and a floor-directory challenge inside the Central Library. */
+/** Verify arrival and discover Kangrin before accepting any library challenge answers. */
 public final class CommonLibraryActivity extends SessionActivity {
     private static final String OWNER = "library.journey.owner";
     private static final String COURSE = CampusJourneyStore.LIBRARY;
     private CampusJourneyStore store;
     private LibraryMemoryGame memory;
-    private SharedPreferences requests;
-    private static final String SCIENCE = "science";
     private Runnable stopWatch;
-    private int displayed = -1;
+    private static final int NOT_RENDERED = -3, ARRIVAL = -2, DISCOVERY = -1, FIELD_READY = 0;
+    private int displayed = NOT_RENDERED;
+    private int fieldStage = ARRIVAL;
+    private long attemptStarted;
+    private final ActivityResultLauncher<Intent> checkArrival = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result ->
+                    acceptFieldResult(result.getResultCode(), ARRIVAL, DISCOVERY));
+    private final ActivityResultLauncher<Intent> findKangrin = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result ->
+                    acceptFieldResult(result.getResultCode(), DISCOVERY, FIELD_READY));
     private static final String REPLAY = "library.replay";
     private static final String REPLAY_STEP = "library.replay.step";
-    private static final String REPLAY_BOOK = "library.replay.book";
     private boolean replay;
     private int replayStep;
-    private Boolean replayScience;
 
     public static Intent intent(Context context, String uid) {
         return new Intent(context, CommonLibraryActivity.class).putExtra(OWNER, uid);
@@ -49,12 +54,14 @@ public final class CommonLibraryActivity extends SessionActivity {
         }
         store = new CampusJourneyStore(this, uid);
         if (!store.ownsAccount()) { finish(); return; }
+        if (saved != null && uid.equals(saved.getString(OWNER))) {
+            fieldStage = saved.getInt("library.field.stage", ARRIVAL);
+            attemptStarted = saved.getLong("library.field.started");
+        }
         replay = getIntent().getBooleanExtra(REPLAY, false) && store.completedAt(COURSE) > 0;
         if (replay && saved != null) {
             replayStep = saved.getInt(REPLAY_STEP);
-            if (saved.containsKey(REPLAY_BOOK)) replayScience = saved.getBoolean(REPLAY_BOOK);
         }
-        requests = getSharedPreferences("library_book_request_" + uid, MODE_PRIVATE);
         setContentView(R.layout.activity_common_library);
         memory = new LibraryMemoryGame(findViewById(R.id.library_memory_game), saved);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.library_scroll), (v, insets) -> {
@@ -63,21 +70,14 @@ public final class CommonLibraryActivity extends SessionActivity {
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
-        RadioGroup books = findViewById(R.id.library_books);
-        if (hasBook()) {
-            books.check(science() ? R.id.library_science : R.id.library_humanities);
-        }
-        books.setOnCheckedChangeListener((group, id) -> {
-            if (id == View.NO_ID || !current() || step() >= 3) return;
-            boolean chosenScience = id == R.id.library_science;
-            if (replay) replayScience = chosenScience;
-            else requests.edit().putBoolean(SCIENCE, chosenScience).apply();
-            displayed = -1;
-            render();
-        });
         findViewById(R.id.library_primary).setOnClickListener(v -> {
             if (!current()) return;
-            if (displayed == 3) finish();
+            if (displayed == ARRIVAL) {
+                attemptStarted = System.currentTimeMillis();
+                checkArrival.launch(RouteMapActivity.libraryArrivalIntent(this));
+            } else if (displayed == DISCOVERY) {
+                findKangrin.launch(SoftwareFieldDiscoveryActivity.libraryIntent(this, uid));
+            } else if (displayed == 3) finish();
             else if (displayed == 0 || displayed == 1) advance(displayed);
         });
         findViewById(R.id.library_choose_two).setOnClickListener(v -> answer(2));
@@ -89,10 +89,10 @@ public final class CommonLibraryActivity extends SessionActivity {
             finish();
         });
         findViewById(R.id.library_open_map).setOnClickListener(v -> {
-            if (current()) startActivity(RouteMapActivity.tourDestinationIntent(this, "central-library"));
+            if (current()) startActivity(RouteMapActivity.tourDestinationIntent(this, "hwangryong-library"));
         });
         findViewById(R.id.library_open_guide).setOnClickListener(v -> {
-            if (current()) startActivity(CampusWebActivity.intent(this, "https://library.kunsan.ac.kr/main/sub.php?mno=39"));
+            if (current()) startActivity(CampusWebActivity.intent(this, "https://library.kunsan.ac.kr/main/sub.php?mno=39&no=1"));
         });
     }
 
@@ -103,10 +103,12 @@ public final class CommonLibraryActivity extends SessionActivity {
 
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        out.putString(OWNER, getIntent().getStringExtra(OWNER));
+        out.putInt("library.field.stage", fieldStage);
+        out.putLong("library.field.started", attemptStarted);
         if (memory != null) memory.save(out);
         if (replay) {
             out.putInt(REPLAY_STEP, replayStep);
-            if (replayScience != null) out.putBoolean(REPLAY_BOOK, replayScience);
         }
     }
 
@@ -121,6 +123,10 @@ public final class CommonLibraryActivity extends SessionActivity {
     }
 
     private void advance(int expected) {
+        if (!current() || fieldStage != FIELD_READY || attemptStarted <= store.resetAt()) {
+            render();
+            return;
+        }
         if (replay) {
             if (replayStep != expected) return;
             replayStep++;
@@ -131,18 +137,23 @@ public final class CommonLibraryActivity extends SessionActivity {
     }
 
     private int step() { return replay ? replayStep : store.step(COURSE); }
-    private boolean hasBook() { return replay ? replayScience != null : requests.contains(SCIENCE); }
-    private boolean science() { return replay ? Boolean.TRUE.equals(replayScience) : requests.getBoolean(SCIENCE, false); }
-
-    private void answer(int floor) {
-        if (!current() || displayed != 2 || !hasBook()) return;
-        if (floor == (science() ? 2 : 3)) {
+    private void answer(int choice) {
+        if (!current() || fieldStage != FIELD_READY || displayed != 2) return;
+        if (choice == 2) {
             advance(2);
             return;
         }
         TextView feedback = findViewById(R.id.library_task_feedback);
-        feedback.setText(science() ? R.string.library_wrong_science : R.string.library_wrong);
+        feedback.setText(R.string.library_wrong);
         feedback.setVisibility(View.VISIBLE);
+    }
+
+    private void acceptFieldResult(int resultCode, int expected, int next) {
+        if (store == null || !current()) return;
+        if (resultCode == RESULT_OK && fieldStage == expected && attemptStarted > store.resetAt()) {
+            fieldStage = next;
+        }
+        render();
     }
 
     private void render() {
@@ -150,11 +161,14 @@ public final class CommonLibraryActivity extends SessionActivity {
         if (replay && store.completedAt(COURSE) == 0) {
             replay = false;
             getIntent().removeExtra(REPLAY);
-            displayed = -1;
+            fieldStage = ARRIVAL;
+            displayed = NOT_RENDERED;
         }
         int step = step();
+        if (attemptStarted <= store.resetAt()) fieldStage = ARRIVAL;
+        if (step < 3 && fieldStage != FIELD_READY) step = fieldStage;
         if (displayed == step) return;
-        if (displayed >= 0) findViewById(R.id.library_scroll).scrollTo(0, 0);
+        if (displayed != NOT_RENDERED) findViewById(R.id.library_scroll).scrollTo(0, 0);
         displayed = step;
         memory.setCompleted(step >= 3);
         int completed = Math.max(0, step - 1);
@@ -164,25 +178,20 @@ public final class CommonLibraryActivity extends SessionActivity {
         findViewById(R.id.library_open_guide).setVisibility(step == 2 ? View.VISIBLE : View.GONE);
         int title, body, action;
         switch (step) {
+            case ARRIVAL: title = R.string.library_arrival_title; body = R.string.library_arrival_body; action = R.string.library_arrival_action; break;
+            case DISCOVERY: title = R.string.library_discovery_title; body = R.string.library_discovery_body; action = R.string.library_discovery_action; break;
             case 1: title = R.string.library_desk; body = R.string.library_desk_task; action = R.string.library_desk_found; break;
-            case 2: title = R.string.library_floor; body = science() ? R.string.library_floor_science : R.string.library_floor_task; action = R.string.library_done; break;
-            case 3: title = R.string.library_finished; body = science() ? R.string.library_finished_science : R.string.library_finished_detail; action = R.string.library_done; break;
+            case 2: title = R.string.library_floor; body = R.string.library_floor_task; action = R.string.library_done; break;
+            case 3: title = R.string.library_finished; body = R.string.library_finished_detail; action = R.string.library_done; break;
             default: title = R.string.library_intro_title; body = R.string.library_intro; action = R.string.library_start;
         }
-        boolean requestMissing = !hasBook();
-        if (requestMissing) ((RadioGroup) findViewById(R.id.library_books)).clearCheck();
-        if (requestMissing && (step == 1 || step == 2)) body = R.string.library_resume_book;
-        if (requestMissing && step == 3) body = R.string.library_finished_restored;
         if (replay && step == 0) title = R.string.library_replay;
         if (replay && step == 3) title = R.string.library_replay_done;
         ((TextView) findViewById(R.id.library_task_title)).setText(title);
         ((TextView) findViewById(R.id.library_task_body)).setText(body);
         ((TextView) findViewById(R.id.library_primary)).setText(action);
         findViewById(R.id.library_task_feedback).setVisibility(View.GONE);
-        findViewById(R.id.library_books).setVisibility(step == 0 || (requestMissing && step < 3) ? View.VISIBLE : View.GONE);
-        findViewById(R.id.library_clue_card).setVisibility(step == 3 ? View.VISIBLE : View.GONE);
-        findViewById(R.id.library_primary).setEnabled(!requestMissing || step == 3);
-        findViewById(R.id.library_answers).setVisibility(step == 2 && !requestMissing ? View.VISIBLE : View.GONE);
+        findViewById(R.id.library_answers).setVisibility(step == 2 ? View.VISIBLE : View.GONE);
         findViewById(R.id.library_primary).setVisibility(step == 2 ? View.GONE : View.VISIBLE);
         findViewById(R.id.library_replay).setVisibility(step == 3 ? View.VISIBLE : View.GONE);
         findViewById(R.id.library_seal).setVisibility(step == 3 ? View.VISIBLE : View.GONE);

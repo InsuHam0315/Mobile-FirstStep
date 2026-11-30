@@ -2,10 +2,14 @@
     <string name="stamp_album_title">방문 도장 도감</string>
     <string name="stamp_album_count">%1$d / 2 수집</string>
     <string name="stamp_album_office">디지털정보관</string>
-    <string name="stamp_album_library">중앙도서관</string>
+    <string name="stamp_album_library">황룡도서관</string>
     <string name="stamp_album_slot">%1$s\n%2$s</string>
     <string name="stamp_album_locked">미수집</string>
     <string name="stamp_album_earned">획득</string>
+    <string name="hwangryong_visit_row">황룡도서관 · 방문 도장\n%1$s</string>
+    <string name="hwangryong_map_revisit">황룡도서관 지도에서 다시 보기</string>
+    <string name="central_library_previous_visit">중앙도서관 · 이전 탐방 기록\n%1$s</string>
+    <string name="central_library_previous_map">중앙도서관 지도에서 다시 보기</string>
     <style name="VisitStampSlot" parent="@android:style/Widget.TextView">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
