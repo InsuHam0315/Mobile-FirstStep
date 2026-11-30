@@ -425,14 +425,14 @@ public final class IdentityFakeSmokeTest {
       assertEquals(2, stored.registeredIds().size());
       screen.recreate();
       awaitView(withId(R.id.student_next_class));
-      Matcher<View> tuesday = withContentDescription("AI기반모바일프로그래밍 01분반, 화요일 3–4교시, 디지털정보관-102");
+      Matcher<View> tuesday = withContentDescription("AI기반모바일프로그래밍 01분반, 화요일 3–4교시, 디지털정보관 151-102");
       for (String day : new String[]{"월", "수"}) {
-        onView(withContentDescription("AI기반빅데이터프로젝트 01분반, " + day + "요일 3–4교시, 디지털정보관-101"))
+        onView(withContentDescription("AI기반빅데이터프로젝트 01분반, " + day + "요일 3–4교시, 디지털정보관 151-101"))
             .check(matches(isClickable()));
       }
       onView(tuesday).perform(reveal()).check(matches(isClickable()));
       evidence("weekly-enrolled");
-      onView(withContentDescription("AI기반모바일프로그래밍 01분반, 목요일 3–4교시, 디지털정보관-102"))
+      onView(withContentDescription("AI기반모바일프로그래밍 01분반, 목요일 3–4교시, 디지털정보관 151-102"))
           .check(matches(isClickable()));
       tap(R.id.game_nav_tour);
       tap(R.id.course_class_open);

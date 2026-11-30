@@ -77,14 +77,6 @@ public final class StudentWeekView extends LinearLayout {
         return view;
     }
 
-    private String roomLabel(String room) {
-        int separator = room.lastIndexOf('-');
-        if (separator < 0) return room;
-        String number = room.substring(separator + 1).trim();
-        if (number.matches("[0-9]+")) return number + "호";
-        return number.isEmpty() ? room : number;
-    }
-
     private static final class Block {
         final CourseSection section;
         final CourseMeeting meeting;
@@ -108,8 +100,8 @@ public final class StudentWeekView extends LinearLayout {
         Grid(List<Block> blocks, Consumer<CourseSection> open) {
             super(StudentWeekView.this.getContext());
             this.blocks = blocks;
-            cell = Math.max(dp(48), Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
-                    42, getResources().getDisplayMetrics())));
+            cell = Math.max(dp(84), Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+                    82, getResources().getDisplayMetrics())));
             blocks.sort(Comparator.comparingInt((Block b) -> b.meeting.weekday).thenComparingInt(b -> b.meeting.periodStart));
             List<Integer> ends = new ArrayList<>();
             int previousDay = 0;
@@ -148,9 +140,9 @@ public final class StudentWeekView extends LinearLayout {
                 courseName.setEllipsize(TextUtils.TruncateAt.END);
                 courseName.setMaxLines(Math.max(1, 3 * (m.periodEnd - m.periodStart + 1) - 1));
                 event.addView(courseName, new LinearLayout.LayoutParams(-1, 0, 1));
-                TextView location = label(roomLabel(room), 11, false);
+                TextView location = label(TimetableRoomLabel.format(room, "\n"), 11, false);
                 location.setTextColor(0xffe3e9fd);
-                location.setSingleLine(true);
+                location.setMaxLines(3);
                 location.setEllipsize(TextUtils.TruncateAt.END);
                 event.addView(location, new LinearLayout.LayoutParams(-1, -2));
                 courseName.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -160,7 +152,7 @@ public final class StudentWeekView extends LinearLayout {
                 shape.setCornerRadius(dp(5));
                 event.setBackground(shape);
                 event.setContentDescription(b.section.title + " " + b.section.section + "분반, " +
-                        DAYS[m.weekday - 1] + "요일 " + m.periodStart + "–" + m.periodEnd + "교시, " + room);
+                        DAYS[m.weekday - 1] + "요일 " + m.periodStart + "–" + m.periodEnd + "교시, " + TimetableRoomLabel.format(room, " "));
                 event.setOnClickListener(v -> open.accept(b.section));
                 addView(event);
             }
@@ -171,7 +163,8 @@ public final class StudentWeekView extends LinearLayout {
         private int x(int unit) { return axis + Math.round(availableWidth * ((float) unit / units)); }
 
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
-            int width = resolveSize(axis + units * dp(50), widthSpec);
+            int width = resolveSize(axis + units * Math.max(dp(72), Math.round(TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP, 72, getResources().getDisplayMetrics()))), widthSpec);
             availableWidth = width - axis;
             setMeasuredDimension(width, header + periods * cell);
             placeChildren(false);

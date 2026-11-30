@@ -15,3 +15,4 @@
 ## Weekly timetable
 
 The home dashboard shows each registered section once per published meeting in a weekly grid. A block opens the section details. Weekend and evening meetings expand the axes. Concurrent meetings share a day column. Sections without a confirmed time appear below the grid. The course picker searches the same local catalogue and marks enrolled sections.
+Weekly blocks and course details show the building name, verified campus building number and the catalogue room code. Numbers follow the [official campus tour](https://www.kunsan.ac.kr/vrtour/miryong/index.html). For unmapped buildings the source location is retained.

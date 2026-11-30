@@ -135,7 +135,7 @@ final class StudentCoursePanel {
             label(R.id.timetable_next_title, title(next.course));
             String room = cleanRoom(next.meeting.roomRaw);
             Intent location = mapIntent(next.course, room);
-            label(R.id.timetable_next_room, join(" · ", roomName(room), location == null && isVisitRoom(room) ? text(R.string.timetable_no_pin) : ""));
+            label(R.id.timetable_next_room, join(" · ", TimetableRoomLabel.format(roomName(room), " "), location == null && isVisitRoom(room) ? text(R.string.timetable_no_pin) : ""));
             map.setVisibility(location == null ? View.GONE : View.VISIBLE);
             map.setOnClickListener(v -> navigate.accept(location));
         }
@@ -240,7 +240,7 @@ final class StudentCoursePanel {
             String day = "월화수목금토일".substring(meeting.weekday - 1, meeting.weekday);
             String periods = meeting.periodStart == meeting.periodEnd ? String.valueOf(meeting.periodStart)
                     : meeting.periodStart + "–" + meeting.periodEnd;
-            meetings.add(join("   ·   ", day + " " + periods + "교시", cleanRoom(meeting.roomRaw)));
+            meetings.add(join("   ·   ", day + " " + periods + "교시", TimetableRoomLabel.format(cleanRoom(meeting.roomRaw), " ")));
         }
         if (!meetings.isEmpty()) return TextUtils.join("\n", meetings);
         return join(" · ", text(R.string.timetable_unpublished_time), cleanRoom(course.roomRaw));
