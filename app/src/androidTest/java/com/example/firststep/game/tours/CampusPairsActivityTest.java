@@ -37,6 +37,7 @@ public final class CampusPairsActivityTest {
                 int pair = Arrays.asList(buildings).indexOf(name[0]);
                 onView(withId(id)).perform(scrollTo(), click());
                 if (i == 0) {
+                    onView(withId(id)).check(matches(isSelected()));
                     game.recreate();
                     onView(withId(id)).check(matches(isSelected()));
                 }
