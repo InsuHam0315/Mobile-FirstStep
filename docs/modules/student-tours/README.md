@@ -1,6 +1,6 @@
 # Student tours
 
-The Java/XML tour overview offers a destination, department resources and an online quiz. The seven-course chooser is available from Explore. Course sources and questions live in app/src/main/assets/campus_content/student_tours_v1.json. Each course includes a Kangrin introduction, a motion-or-tap discovery, three study sections, three quiz questions and feedback. The accelerometer only listens while the learning discovery screen is visible and the character is hidden. The core activities work offline. Existing software and Korean guides are accessible through learning options.
+Explore offers a department course and a shared Central Library course. The former opens the verified Software field route or a department preview. The library course is open before department selection and uses the student’s own confirmation of their visit. The seven-course chooser is available from Explore. Course sources and questions live in app/src/main/assets/campus_content/student_tours_v1.json. Each course includes a Kangrin introduction, a motion-or-tap discovery, three study sections, three quiz questions and feedback. The accelerometer only listens while the learning discovery screen is visible and the character is hidden. The core activities work offline. Existing software and Korean guides are accessible through learning options.
 
 ## Entry and data contract
 
