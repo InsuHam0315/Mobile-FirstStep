@@ -11,7 +11,11 @@
                 <com.google.android.material.button.MaterialButton android:id="@+id/map_building_lookup" style="@style/GameCampusMapLocation"
                     android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                     app:icon="@drawable/map_search_lens" app:iconTint="@android:color/white" android:gravity="start|center_vertical"
-                    app:iconPadding="12dp" android:text="@string/map_first_search" />
+                    app:iconPadding="8dp" android:contentDescription="@string/map_building_query" android:text="@string/map_first_search" />
+                <Button android:id="@+id/map_official_tour" style="@style/GameCampusMapControl"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
+                    android:text="@string/map_toolbar_roadmap" android:textColor="@color/game_glass_text"
+                    android:backgroundTint="@color/game_campus_map_background" />
                 <Button android:id="@+id/map_more_actions" style="@style/GameCampusMapControl"
                     android:layout_width="52dp" android:layout_height="wrap_content" android:layout_marginStart="6dp"
                     android:contentDescription="@string/map_first_more" android:text="@string/map_first_ellipsis"
@@ -30,32 +34,9 @@
             android:layout_height="wrap_content" android:layout_gravity="bottom|end"
             android:layout_marginEnd="10dp" android:layout_marginBottom="34dp" android:text="@string/game_campus_map_location" />
     </FrameLayout>
-    <ScrollView android:id="@+id/map_place_card" android:layout_width="match_parent"
-        android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:visibility="gone">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:padding="8dp" android:gravity="center_vertical">
-                <Button android:id="@+id/map_building_selection" style="@style/GameCampusMapControl"
-                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="start|center_vertical"
-                    android:maxLines="4" android:singleLine="false" />
-                <Button android:id="@+id/map_place_dismiss" style="@style/GameCampusMapControl" android:layout_width="48dp" android:layout_height="wrap_content"
-                    android:text="@string/map_first_cross" android:contentDescription="@string/map_place_dismiss" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/map_room_guide" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp"
-                android:paddingBottom="16dp">
-                <TextView android:id="@+id/map_room_directions" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/game_glass_text"
-                    android:lineSpacingExtra="3dp" android:layout_marginBottom="10dp" />
-                <ImageView android:id="@+id/map_room_entrance" android:layout_width="match_parent"
-                    android:layout_height="160dp" android:src="@drawable/digital_information_entrance"
-                    android:scaleType="centerCrop" android:contentDescription="@string/map_digital_photo" />
-                <TextView android:id="@+id/map_class_building_info" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                    android:textColor="@color/game_glass_text" android:textSize="15sp"
-                    android:lineSpacingExtra="3dp" android:visibility="gone" />
-            </LinearLayout>
-        </LinearLayout>
-    </ScrollView>
+    <include layout="@layout/map_place_sheet"
+        android:id="@+id/map_place_card"
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:visibility="gone" />
     <include layout="@layout/game_main_navigation" android:visibility="gone" />
 </LinearLayout>

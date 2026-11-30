@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+    android:gravity="center_vertical" android:paddingEnd="8dp">
+    <TextView android:id="@android:id/text1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+    android:minHeight="52dp" android:gravity="center_vertical" android:paddingVertical="10dp"
+    android:paddingHorizontal="4dp" android:drawableStart="@drawable/student_nav_map"
+    android:drawableTint="#AABCF7" android:drawablePadding="14dp"
+    android:textColor="#F3F5FF" android:textSize="17sp" />
+    <TextView android:id="@android:id/text2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="8dp" android:textSize="14sp" android:textColor="#BDCCF0" />
+</LinearLayout>

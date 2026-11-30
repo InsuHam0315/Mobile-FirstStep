@@ -41,4 +41,6 @@
         <item name="android:paddingTop">4dp</item>
         <item name="android:paddingBottom">4dp</item>
     </style>
+    <string name="map_toolbar_roadmap">캠퍼스 로드맵</string>
+    <string name="map_mission_action_hint">%1$s\n\n도착 확인과 미션 시작은 코스 화면에서 진행해 주세요.</string>
 </resources>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="map_first_search">건물·시설·강의실 검색</string>
+    <string name="map_first_search">교내 검색</string>
     <string name="map_first_more">지도 옵션</string>
     <string name="map_first_ellipsis">⋯</string>
     <string name="map_first_cross">×</string>

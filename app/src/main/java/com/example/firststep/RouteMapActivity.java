@@ -12,7 +12,6 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.AttributeSet;
 import android.view.View;
@@ -20,7 +19,6 @@ import android.widget.RadioButton;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -126,6 +124,7 @@ public final class RouteMapActivity extends SessionActivity {
     private int fieldLocationRequest;
     private String facilityId;
     private Building building;
+    private android.app.Dialog placeDialog;
     private AlertDialog buildingDialog;
     private String buildingDialogMode;
     private String buildingQuery = "";
@@ -226,13 +225,18 @@ public final class RouteMapActivity extends SessionActivity {
             public void selectedBuilding(Building selected) {
                 selectBuilding(selected, null);
             }
-            public void selected(Mission m){new androidx.appcompat.app.AlertDialog.Builder(RouteMapActivity.this).setTitle(m.place).setMessage(m.explanation+"\n\n도착 확인과 미션 시작은 코스 화면에서 진행해 주세요.").setPositiveButton("확인",null).show();}
+            public void selected(Mission m) {
+                MapActionSheet sheet = new MapActionSheet(RouteMapActivity.this, m.place);
+                sheet.message(getString(R.string.map_mission_action_hint, m.explanation));
+                sheet.closeAction();
+                sheet.show();
+            }
         });
         if (resumed) map.active(true);
         if (mapFirst) {
             findViewById(R.id.map_building_lookup).setOnClickListener(v -> showBuildingSearch());
-            findViewById(R.id.map_more_actions).setOnClickListener(this::showMapOptions);
-            findViewById(R.id.map_place_dismiss).setOnClickListener(v -> selectBuilding(null, null));
+            findViewById(R.id.map_more_actions).setOnClickListener(v -> showMapOptions());
+            findViewById(R.id.map_official_tour).setOnClickListener(v -> openLink(CampusBuildingDirectory.OFFICIAL_TOUR));
             findViewById(R.id.map_location).setOnClickListener(v -> locate());
             showBuildingContext();
             showFacilityContext();
@@ -279,39 +283,28 @@ public final class RouteMapActivity extends SessionActivity {
         else routeButton.setOnClickListener(v->{locationWanted=false;stopLocation();map.close();map=null;route();});
         findViewById(R.id.map_back).setOnClickListener(v->finish());
     }
-    private void showMapOptions(View anchor) {
-        androidx.appcompat.widget.PopupMenu menu = new androidx.appcompat.widget.PopupMenu(this, anchor);
-        menu.getMenu().add(R.string.game_campus_map_zoom_in).setOnMenuItemClickListener(i -> { map.zoom(1); return true; });
-        menu.getMenu().add(R.string.game_campus_map_zoom_out).setOnMenuItemClickListener(i -> { map.zoom(-1); return true; });
-        menu.getMenu().add(R.string.game_campus_map_campus).setOnMenuItemClickListener(i -> {
+    private void showMapOptions() {
+        MapActionSheet sheet = new MapActionSheet(this, getString(R.string.map_first_more));
+        sheet.action(R.string.game_campus_map_zoom_in, () -> map.zoom(1));
+        sheet.action(R.string.game_campus_map_zoom_out, () -> map.zoom(-1));
+        sheet.action(R.string.game_campus_map_campus, () -> {
             followCenter = false;
             map.frameBuildings();
-            return true;
         });
-        menu.getMenu().add(R.string.map_facility_lookup).setOnMenuItemClickListener(i -> {
-            lookupFacility.launch(FacilityDirectoryActivity.mapLookupIntent(this));
-            return true;
-        });
-        menu.getMenu().add(R.string.map_official_tour).setOnMenuItemClickListener(i -> {
-            openLink(CampusBuildingDirectory.OFFICIAL_TOUR);
-            return true;
-        });
-        menu.getMenu().add(R.string.game_campus_map_retry).setOnMenuItemClickListener(i -> { map.retry(); return true; });
-        menu.getMenu().add(R.string.map_information).setOnMenuItemClickListener(i -> {
-            showMapInformation();
-            return true;
-        });
-        menu.show();
+        sheet.action(R.string.map_facility_lookup,
+                () -> lookupFacility.launch(FacilityDirectoryActivity.mapLookupIntent(this)));
+        sheet.action(R.string.game_campus_map_retry, () -> map.retry());
+        sheet.action(R.string.map_information, this::showMapInformation);
+        sheet.show();
     }
 
     private void showMapInformation() {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.map_information)
-                .setMessage(R.string.map_information_details)
-                .setNeutralButton(R.string.map_information_copyright,
-                        (dialog, which) -> openLink("https://www.openstreetmap.org/copyright"))
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+        MapActionSheet sheet = new MapActionSheet(this, getString(R.string.map_information));
+        sheet.message(getString(R.string.map_information_details));
+        sheet.action(R.string.map_information_copyright,
+                () -> openLink("https://www.openstreetmap.org/copyright"));
+        sheet.closeAction();
+        sheet.show();
     }
 
     private void selectBuilding(Building selected, String room) {
@@ -350,41 +343,18 @@ public final class RouteMapActivity extends SessionActivity {
     }
 
     private void showBuildingContext() {
-        Button selected = findViewById(R.id.map_building_selection);
         boolean digitalHall = building == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL;
         if (mapFirst) {
             map.showBuildingPins(building);
             map.setContentDescription(getString(R.string.map_first_description));
-            findViewById(R.id.map_place_card).setVisibility(building == null ? View.GONE : View.VISIBLE);
-            if (building == null) return;
-            String detail = digitalHall ? getString(mobileRoom ? R.string.map_mobile_room
-                    : R.string.map_digital_both_rooms) : building.detail;
-            boolean classroom = mobileRoom || classLabel != null;
-            selected.setText(classroom ? getString(R.string.map_building_selection, building.name,
-                    classLabel == null ? detail : classLabel) : building.name);
-            selected.setOnClickListener(v -> showBuildingDetails());
-            ((android.widget.ScrollView) findViewById(R.id.map_place_card)).scrollTo(0, 0);
-            android.widget.ImageView guidePhoto = findViewById(R.id.map_room_entrance);
-            boolean entrance = digitalHall && classroom;
-            int image = entrance ? R.drawable.digital_information_entrance : exteriorPhoto(building.id);
-            guidePhoto.setImageResource(image);
-            guidePhoto.setContentDescription(entrance ? getString(R.string.map_digital_photo)
-                    : getString(R.string.map_building_photo, building.name));
-            guidePhoto.setVisibility(image == 0 ? View.GONE : View.VISIBLE);
-            guidePhoto.setOnClickListener(classroom ? null : v -> showBuildingDetails());
-            guidePhoto.setClickable(!classroom);
-            TextView buildingInfo = findViewById(R.id.map_class_building_info);
-            buildingInfo.setText(building.detail);
-            buildingInfo.setVisibility(classroom ? View.VISIBLE : View.GONE);
-            String directions = building.detail;
-            if (classroom) {
-                boolean is102 = digitalHall && (mobileRoom || "디지털정보관-102".equals(classRoom));
-                directions = is102 ? getString(R.string.map_mobile_directions)
-                        : getString(R.string.map_room_generic_directions, building.name, classRoom == null ? detail : classRoom);
+            android.widget.ScrollView sheet = findViewById(R.id.map_place_card);
+            sheet.setVisibility(building == null ? View.GONE : View.VISIBLE);
+            if (building != null) {
+                bindPlaceSheet(sheet, () -> selectBuilding(null, null));
             }
-            ((TextView) findViewById(R.id.map_room_directions)).setText(directions);
             return;
         }
+        Button selected = findViewById(R.id.map_building_selection);
         map.markVisitEntrance(digitalHall ? SoftwareFieldEntrance.REGION : null);
         if (digitalHall && !fieldVisit) {
             map.setContentDescription(getString(R.string.map_office_revisit_description));
@@ -399,64 +369,68 @@ public final class RouteMapActivity extends SessionActivity {
     }
 
     private void showBuildingSearch() {
-        EditText query = new EditText(this);
-        query.setSingleLine(true);
-        query.setInputType(InputType.TYPE_CLASS_TEXT);
-        query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-        query.setHint(R.string.map_building_query);
+        View body = getLayoutInflater().inflate(R.layout.campus_building_search, null);
+        EditText query = body.findViewById(R.id.building_search_query);
         query.setText(buildingQuery);
         query.setSelection(query.length());
-
-        RadioGroup filter = new RadioGroup(this);
-        filter.setId(R.id.map_building_category);
-        filter.setOrientation(LinearLayout.HORIZONTAL);
-        filter.setContentDescription(getString(R.string.map_building_category_label));
+        RadioGroup filter = body.findViewById(R.id.map_building_category);
         String[] categoryNames = getResources().getStringArray(R.array.map_building_categories);
         for (Category category : Category.values()) {
-            RadioButton choice = new RadioButton(this);
-            choice.setId(View.generateViewId());
-            choice.setText(categoryNames[category.ordinal()]);
-            choice.setTag(category);
-            choice.setMinHeight(Math.round(48 * getResources().getDisplayMetrics().density));
-            filter.addView(choice);
-            if (category == buildingCategory) filter.check(choice.getId());
+            RadioButton chip = (RadioButton) filter.getChildAt(category.ordinal());
+            chip.setText(categoryNames[category.ordinal()]);
+            chip.setTag(category);
+            if (category == buildingCategory) filter.check(chip.getId());
         }
-
-        ArrayAdapter<Building> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
-        ListView results = new ListView(this);
+        ArrayAdapter<Building> adapter = new ArrayAdapter<Building>(this, R.layout.campus_search_result, android.R.id.text1) {
+            @Override public View getView(int position, View recycled, android.view.ViewGroup parent) {
+                View row = super.getView(position, recycled, parent);
+                TextView number = row.findViewById(android.R.id.text2);
+                Building entry = getItem(position);
+                boolean numbered = entry != null && !entry.number.isEmpty();
+                number.setVisibility(numbered ? View.VISIBLE : View.GONE);
+                if (numbered) number.setText(getString(R.string.map_building_number, entry.number));
+                return row;
+            }
+        };
+        ListView results = body.findViewById(R.id.building_search_results);
+        results.setEmptyView(body.findViewById(R.id.building_search_empty));
         results.setAdapter(adapter);
-        TextView empty = new TextView(this);
-        empty.setText(R.string.map_building_empty);
-        empty.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-
-        LinearLayout body = new LinearLayout(this);
-        int inset = Math.round(24 * getResources().getDisplayMetrics().density);
-        int resultsHeight = Math.round(216 * getResources().getDisplayMetrics().density);
-        body.setPadding(inset, 0, inset, 0);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.addView(query);
-        body.addView(filter);
-        body.addView(empty);
-        body.addView(results, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, resultsHeight));
-        results.setEmptyView(empty);
-        // Shrink the results area to keep dialog actions accessible in landscape.
-        int height = getResources().getDisplayMetrics().heightPixels;
-        results.getLayoutParams().height = Math.min(resultsHeight, height / 3);
-
-        updateBuildingResults(adapter);
+        TextView count = body.findViewById(R.id.building_search_count);
+        Runnable refresh = () -> {
+            List<Building> matches = CampusBuildingDirectory.search(buildingQuery, buildingCategory);
+            adapter.setNotifyOnChange(false);
+            adapter.clear();
+            adapter.addAll(matches);
+            adapter.notifyDataSetChanged();
+            results.setSelection(0);
+            count.setText(getString(buildingQuery.trim().isEmpty() && buildingCategory == Category.ALL
+                    ? R.string.map_search_locations : R.string.map_search_count, matches.size()));
+        };
+        refresh.run();
+        body.findViewById(R.id.building_search_close).setOnClickListener(v -> dismissBuildingDialog());
+        body.findViewById(R.id.building_search_reset).setOnClickListener(v -> {
+            filter.check(R.id.filter_all_buildings);
+            query.setText("");
+            query.requestFocus();
+        });
+        query.setOnEditorActionListener((v, action, event) -> {
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) return false;
+            getSystemService(android.view.inputmethod.InputMethodManager.class)
+                    .hideSoftInputFromWindow(query.getWindowToken(), 0);
+            return true;
+        });
         filter.setOnCheckedChangeListener((group, checkedId) -> {
             RadioButton selected = group.findViewById(checkedId);
             if (selected != null) {
                 buildingCategory = (Category) selected.getTag();
-                updateBuildingResults(adapter);
+                refresh.run();
             }
         });
         query.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
                 buildingQuery = text.toString();
-                updateBuildingResults(adapter);
+                refresh.run();
             }
             @Override public void afterTextChanged(Editable editable) {}
         });
@@ -479,45 +453,85 @@ public final class RouteMapActivity extends SessionActivity {
                 });
             }
         });
-        displayBuildingDialog("search", new AlertDialog.Builder(this)
-                .setTitle(R.string.map_building_lookup)
-                .setView(body)
-                .setNeutralButton(R.string.map_official_tour, (dialog, which) ->
-                        openLink(CampusBuildingDirectory.OFFICIAL_TOUR))
-                .setNegativeButton(R.string.map_dialog_close, null));
-    }
-
-    private void updateBuildingResults(ArrayAdapter<Building> adapter) {
-        adapter.clear();
-        adapter.addAll(CampusBuildingDirectory.search(buildingQuery, buildingCategory));
+        displayBuildingDialog("search", new AlertDialog.Builder(this).setView(body));
     }
 
     private void showBuildingDetails() {
+        if (building == null || mapFirst) return;
+        dismissBuildingDialog();
+        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+        android.widget.ScrollView sheet = (android.widget.ScrollView) getLayoutInflater()
+                .inflate(R.layout.map_place_sheet, null);
+        bindPlaceSheet(sheet, dialog::dismiss);
+        dialog.setContentView(sheet);
+        dialog.setOnDismissListener(ignored -> {
+            if (placeDialog == dialog) {
+                placeDialog = null;
+                buildingDialogMode = null;
+            }
+        });
+        placeDialog = dialog;
+        buildingDialogMode = "details";
+        dialog.show();
+        View container = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (container != null) container.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        dialog.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+    }
+
+    /** Search results, map pins and classroom shortcuts display the same place information. */
+    private void bindPlaceSheet(android.widget.ScrollView sheet, Runnable dismiss) {
         Building selected = building;
-        int description = R.string.map_building_details;
-        if (fieldVisit) description = R.string.map_field_details;
-        else if (selected == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL) {
-            description = R.string.map_software_destination_details;
+        boolean digitalHall = selected == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL;
+        boolean classroom = mobileRoom || classLabel != null;
+        boolean entrance = digitalHall && (classroom || fieldVisit);
+        int photo = entrance ? R.drawable.digital_information_entrance : exteriorPhoto(selected.id);
+        android.widget.ImageView image = sheet.findViewById(R.id.map_room_entrance);
+        image.setImageResource(photo);
+        image.setContentDescription(entrance ? getString(R.string.map_digital_photo)
+                : getString(R.string.map_building_photo, selected.name));
+        image.setVisibility(photo == 0 ? View.GONE : View.VISIBLE);
+        sheet.findViewById(R.id.map_place_scrim).setVisibility(photo == 0 ? View.GONE : View.VISIBLE);
+        sheet.findViewById(R.id.map_place_dismiss).setOnClickListener(v -> dismiss.run());
+
+        TextView title = sheet.findViewById(R.id.map_building_selection);
+        android.text.SpannableStringBuilder label = new android.text.SpannableStringBuilder(selected.name);
+        if (!selected.number.isEmpty()) {
+            int start = label.length();
+            label.append("  ").append(selected.number);
+            label.setSpan(new android.text.style.RelativeSizeSpan(0.72f), start,
+                    label.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            label.setSpan(new android.text.style.ForegroundColorSpan(getColor(R.color.game_ksnu_orange)),
+                    start, label.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
-        AlertDialog.Builder details = new AlertDialog.Builder(this)
-                .setTitle(selected.name)
-                .setMessage(classLabel != null ? classLabel : fieldVisit ? getString(description) : (mobileRoom ? getString(R.string.map_mobile_directions) : getString(description, selected.detail)))
-                .setNegativeButton(R.string.map_dialog_close, null);
-        if (selected == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL
-                && !mobileRoom && classLabel == null && !getIntent().hasExtra(EXTRA_BUILDING_ID)) {
-            details.setPositiveButton(R.string.map_building_office, (dialog, which) ->
-                    startActivity(SoftwareOfficeActivity.createIntent(this)));
+        if (classroom) {
+            int start = label.length();
+            label.append("\n").append(mobileRoom ? getString(R.string.map_mobile_room) : classLabel);
+            label.setSpan(new android.text.style.RelativeSizeSpan(0.72f), start,
+                    label.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
-        int exterior = exteriorPhoto(selected.id);
-        if (mapFirst && exterior != 0 && !mobileRoom && classLabel == null) {
-            android.widget.ImageView image = new android.widget.ImageView(this);
-            image.setImageResource(exterior);
-            image.setAdjustViewBounds(true);
-            image.setMaxHeight(getResources().getDisplayMetrics().heightPixels / 3);
-            image.setContentDescription(getString(R.string.map_building_photo, selected.name));
-            details.setView(image);
+        title.setText(label);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
+        String directions = selected.detail;
+        if (classroom) {
+            boolean room102 = digitalHall && (mobileRoom || "디지털정보관-102".equals(classRoom));
+            directions = room102 ? getString(R.string.map_mobile_directions)
+                    : getString(R.string.map_room_generic_directions, selected.name, classRoom);
+        } else if (fieldVisit) {
+            directions = getString(R.string.map_field_details);
+        } else if (!mapFirst && digitalHall) {
+            directions = getString(R.string.map_software_destination_details, selected.detail);
         }
-        displayBuildingDialog("details", details);
+        ((TextView) sheet.findViewById(R.id.map_room_directions)).setText(directions);
+        TextView buildingInfo = sheet.findViewById(R.id.map_class_building_info);
+        buildingInfo.setText(selected.detail);
+        buildingInfo.setVisibility(classroom ? View.VISIBLE : View.GONE);
+        View office = sheet.findViewById(R.id.map_place_office);
+        boolean hasOfficeAction = digitalHall && !fieldVisit && !classroom
+                && (mapFirst || !getIntent().hasExtra(EXTRA_BUILDING_ID));
+        office.setVisibility(hasOfficeAction ? View.VISIBLE : View.GONE);
+        office.setOnClickListener(v -> startActivity(SoftwareOfficeActivity.createIntent(this)));
+        sheet.scrollTo(0, 0);
     }
 
     private void displayBuildingDialog(String mode, AlertDialog.Builder builder) {
@@ -536,9 +550,20 @@ public final class RouteMapActivity extends SessionActivity {
                     | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
         }
         dialog.show();
+        if ("search".equals(mode)) {
+            android.view.Window window = dialog.getWindow();
+            window.setBackgroundDrawableResource(R.color.timetable_surface);
+            window.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+        }
     }
 
     private void dismissBuildingDialog() {
+        if (placeDialog != null) {
+            placeDialog.dismiss();
+            placeDialog = null;
+            buildingDialogMode = null;
+        }
         if (buildingDialog == null) return;
         buildingDialog.dismiss();
         buildingDialog = null;

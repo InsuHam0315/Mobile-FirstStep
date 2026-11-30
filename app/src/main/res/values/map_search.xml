@@ -1,0 +1,21 @@
+<resources>
+    <string name="map_search_count">검색 결과 %1$d곳</string>
+    <string name="map_search_locations">캠퍼스 건물 · %1$d곳</string>
+    <string name="map_search_retry">검색 조건 초기화</string>
+    <string name="map_building_number">%1$s동</string>
+    <style name="CampusSearchChip" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">60dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:layout_marginEnd">6dp</item>
+        <item name="android:button">@null</item>
+        <item name="buttonCompat">@null</item>
+        <item name="android:background">@drawable/map_search_filter</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+</resources>

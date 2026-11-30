@@ -1,7 +1,7 @@
 <resources>
     <string name="map_building_lookup">건물·호실 찾기</string>
     <string name="map_building_query">건물·시설 이름, 번호, 호실</string>
-    <string name="map_building_empty">검색 결과가 없어요. 공식 캠퍼스 지도에서 더 많은 건물을 볼 수 있어요.</string>
+    <string name="map_building_empty">조건에 맞는 건물이 없어요.</string>
     <string name="map_building_selection">%1$s\n%2$s</string>
     <string name="map_building_details">%1$s</string>
     <string name="map_software_destination_details">%1$s\n\n학교 배치도에서 디지털정보관은 체육관·테니스장과 황룡도서관 사이에 표시돼요. 주황색 핀이 유리문 출입구예요. 건물 안에서는 1층 안내판을 확인하세요.</string>
