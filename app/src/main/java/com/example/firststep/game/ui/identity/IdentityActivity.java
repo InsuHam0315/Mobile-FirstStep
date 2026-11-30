@@ -119,6 +119,10 @@ public final class IdentityActivity extends SessionActivity {
         ? getIntent().getIntExtra(SlidingTabRow.FROM_TAB, 0) == R.id.game_nav_map
         : state.getBoolean("returning_from_map");
     findViewById(R.id.journey_banner).setClipToOutline(true);
+    findViewById(R.id.arcade_open).setOnClickListener(v -> {
+      String uid = model.controller.state().getUid();
+      if (uid != null) openChild(com.example.firststep.game.ui.tours.CampusArcadeActivity.intent(this, uid));
+    });
     exploreExpanded = state != null && state.getBoolean("explore_expanded");
     updateExploreDisclosure();
     findViewById(R.id.journey_more).setOnClickListener(v -> {

@@ -1,0 +1,18 @@
+<resources>
+    <string name="arcade_kicker">공강에 한 판</string>
+    <string name="arcade_title">강린의 캠퍼스 게임방</string>
+    <string name="arcade_teaser">사진 복원부터 빛길 퍼즐까지, 게임을 골라 캠퍼스 엽서를 모아요.</string>
+    <string name="arcade_open">미니게임 6종 열기</string>
+    <string-array name="arcade_titles"><item>뒤섞인 캠퍼스 엽서</item><item>강린의 분실물 추리</item><item>건물번호 스피드런</item><item>빛길 잇기</item><item>가방 저울</item></string-array>
+    <string-array name="arcade_actions"><item>사진 조각을 바꿔 건물 외관을 복원하세요.</item><item>쪽지 속 단서로 물건을 돌려줄 건물을 찾으세요.</item><item>작은 건물번호부터 차례대로 눌러 보세요.</item><item>길 조각을 돌려 입구에서 출구까지 연결하세요.</item><item>여러 짐을 골라 강린의 배낭 무게를 맞추세요.</item></string-array>
+    <string-array name="arcade_cases">
+        <item>digital-information-hall|쪽지에 ‘소프트웨어학과 사무실에 맡겨 주세요’라고 적혀 있어요.|문에 적힌 번호는 151-104예요.</item>
+        <item>central-library|책에 꽂힌 대출 영수증이 떨어졌어요. 어느 건물로 가져갈까요?|1층에 책을 빌리고 반납하는 창구가 있어요.</item>
+        <item>hwangryong-library|발표 대본 첫 장에 ‘2층 그룹스터디룸에서 만나!’라고 쓰여 있어요.|팀원이 알려준 건물번호는 112예요.</item>
+        <item>first-student-center|식판을 반납하고 나온 학생이 지갑을 떨어뜨렸어요.|1층에 학생식당이 있는 121번 건물이에요.</item>
+        <item>second-student-center|면접 연습 노트에 ‘대학일자리플러스센터 상담’이 적혀 있어요.|약속 장소는 122번 건물 2층이에요.</item>
+        <item>academy-hall|입학식 무대에서 쓸 마이크를 전해 달래요.|행사가 열리는 건물번호는 141이에요.</item>
+        <item>university-headquarters|복학생이 교무과에 가져갈 서류를 놓고 갔어요.|101번 건물 2층을 찾고 있어요.</item>
+        <item>humanities|국어국문학과 사무실로 보낼 원고예요.|건물번호는 201, 사무실은 3층이에요.</item>
+    </string-array>
+</resources>

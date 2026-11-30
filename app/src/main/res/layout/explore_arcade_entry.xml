@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="10dp" android:background="@drawable/arcade_cover"
+    android:padding="14dp" android:orientation="vertical">
+    <TextView style="@style/JourneyEyebrow" android:text="@string/arcade_kicker"/>
+    <TextView style="@style/JourneyTitle" android:text="@string/arcade_title"/>
+    <TextView style="@style/JourneyDetail" android:layout_marginTop="2dp" android:text="@string/arcade_teaser"/>
+    <Button android:id="@+id/arcade_open" style="@style/JourneyAction" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/arcade_open"/>
+</LinearLayout>
