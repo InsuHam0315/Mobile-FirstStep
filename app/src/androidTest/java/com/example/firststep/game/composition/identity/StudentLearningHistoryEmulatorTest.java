@@ -26,6 +26,8 @@ import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.os.SystemClock;
 import android.util.Base64;
 import android.view.View;
@@ -56,8 +58,10 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreSettings;
 import com.google.firebase.firestore.MemoryCacheSettings;
 import com.google.firebase.firestore.Source;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -240,6 +244,62 @@ public final class StudentLearningHistoryEmulatorTest {
     }
   }
 
+  @Test public void profilePhotoReplicatesReplacementAndDeletionBetweenSameOwnerClients() throws Exception {
+    assumeTrue("Requires dedicated local Auth and Firestore",
+        "true".equals(InstrumentationRegistry.getArguments().getString("firststepStudentHistorySdk")));
+    assertTrue(BuildConfig.DEBUG);
+    Context context = instrumentation.getTargetContext();
+    String run = UUID.randomUUID().toString();
+    try (Client first = new Client(context, run + "-photo-a");
+         Client second = new Client(context, run + "-photo-b")) {
+      String uid = first.signIn(run);
+      assertEquals(uid, second.signIn(run));
+      ProfilePhotoStore firstStore = new ProfilePhotoStore(first.db, first.auth, uid::equals);
+      ProfilePhotoStore secondStore = new ProfilePhotoStore(second.db, second.auth, uid::equals);
+      var remotePhoto = second.db.collection("users").document(uid)
+          .collection("privateProfile").document("avatar");
+      assertFalse(await(remotePhoto.get(Source.SERVER)).exists());
+      byte[] blue = makeThumbnail(Color.BLUE);
+      byte[] yellow = makeThumbnail(Color.YELLOW);
+      assertFalse(Arrays.equals(blue, yellow));
+
+      await(firstStore.save(uid, blue));
+      expectPhoto(secondStore, uid, blue);
+      await(secondStore.save(uid, yellow));
+      expectPhoto(firstStore, uid, yellow);
+      // Seed B's listener with the replacement before deletion so a cache miss cannot pass.
+      expectPhoto(secondStore, uid, yellow);
+      await(firstStore.save(uid, null));
+      expectPhoto(secondStore, uid, null);
+      assertFalse(await(remotePhoto.get(Source.SERVER)).exists());
+    }
+  }
+
+  private static byte[] makeThumbnail(int color) {
+    Bitmap bitmap = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888);
+    try {
+      bitmap.eraseColor(color);
+      ByteArrayOutputStream output = new ByteArrayOutputStream();
+      assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 84, output));
+      assertTrue(output.size() > 0 && output.size() <= ProfilePhotoStore.MAX_BYTES);
+      return output.toByteArray();
+    } finally {
+      bitmap.recycle();
+    }
+  }
+
+  private static void expectPhoto(ProfilePhotoStore store, String uid, byte[] expected)
+      throws Exception {
+    CompletableFuture<Void> observed = new CompletableFuture<>();
+    Runnable unsubscribe = store.observe(uid, bytes -> {
+      if (Arrays.equals(expected, bytes)) observed.complete(null);
+    }, () -> observed.completeExceptionally(new AssertionError("Profile photo listener failed")));
+    try {
+      observed.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    } finally {
+      unsubscribe.run();
+    }
+  }
   @Test public void archivedVersionTwoVisitReplacesLaterServerTimestamp() throws Exception {
     assumeTrue("Requires dedicated history emulator configuration",
         "true".equals(InstrumentationRegistry.getArguments().getString("firststepStudentHistorySdk")));
