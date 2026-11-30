@@ -156,7 +156,7 @@ public final class CampusBuildingMapTest {
             onView(withId(R.id.map_location)).check(matches(isDisplayed()));
             onView(withId(R.id.map_official_tour)).check(matches(isDisplayed()));
             onView(withId(R.id.map_building_selection))
-                    .check(matches(withText(containsString("1층 151-104호"))))
+                    .check(matches(withText(containsString("학과사무실 151-104호"))))
                     .perform(click());
             assertPublishedDetails();
             onView(withId(R.id.map_place_office)).check(matches(org.hamcrest.Matchers.not(isDisplayed())));
@@ -216,7 +216,7 @@ public final class CampusBuildingMapTest {
     }
 
     private static void assertPublishedDetails() {
-        onView(allOf(withId(R.id.map_room_directions), withText(containsString("1층 151-104호")))).inRoot(isDialog())
+        onView(allOf(withId(R.id.map_room_directions), withText(containsString("학과사무실 151-104호")))).inRoot(isDialog())
                 .check(matches(isDisplayed()));
         onView(withText("학교 출처 보기")).check(doesNotExist());
     }

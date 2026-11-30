@@ -42,6 +42,7 @@ public final class CampusMapNavigationTest {
             onView(withId(R.id.building_search_query)).perform(replaceText("디지털정보"), closeSoftKeyboard());
             onView(withText("디지털정보관")).perform(click());
             onView(withId(R.id.map_room_directions)).check(matches(isDisplayed()));
+            onView(withId(R.id.map_room_directions)).check(matches(withText(org.hamcrest.Matchers.containsString("3층　컴퓨터정보공학과\n4층　간호학과"))));
             capture(context, "map-place.png");
             onView(withId(R.id.map_place_office)).perform(androidx.test.espresso.action.ViewActions.scrollTo()).check(matches(isDisplayed()));
         }
