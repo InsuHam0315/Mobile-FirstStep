@@ -384,6 +384,39 @@ public final class IdentityFakeSmokeTest {
       screen.onActivity(a -> { assertEquals("fake-B", a.stateForTest().getUid()); assertEquals("B", a.stateForTest().getDraft().getName()); });
     }
   }
+  @Test public void timetableRegistrationRoomCheckAndRemovalAreOwnerScoped() {
+    Context context = ApplicationProvider.getApplicationContext();
+    fake.uid = "timetable-ui-owner";
+    com.example.firststep.game.timetable.StudentTimetable stored =
+        new com.example.firststep.game.timetable.StudentTimetable(context, fake.uid);
+    stored.setRegistered(false);
+    stored.setChecked("151-102", false);
+    try (ActivityScenario<IdentityActivity> screen = launch()) {
+      main(() -> fake.serverLatest(profile("Student")));
+      tap(R.id.timetable_manage);
+      onView(withId(R.id.timetable_query)).perform(replaceText("xyz"), closeSoftKeyboard());
+      onView(withText(R.string.timetable_add)).check(matches(notEnabled()));
+      onView(withId(R.id.timetable_query)).perform(replaceText("151-102"), closeSoftKeyboard());
+      onView(withText(R.string.timetable_add)).perform(click());
+      screen.recreate();
+      onView(withId(R.id.student_next_class)).check(matches(isDisplayed()));
+      tap(R.id.game_nav_tour);
+      tap(R.id.course_class_open);
+      onView(withText(R.string.timetable_check_here)).perform(click());
+      onView(withId(R.id.course_class_progress)).check(matches(withText(
+          org.hamcrest.Matchers.containsString("1 / 1"))));
+      tap(R.id.game_nav_home);
+      tap(R.id.timetable_manage);
+      onView(withText(R.string.timetable_remove)).perform(click());
+      onView(withId(R.id.student_next_class)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+      assertTrue(stored.checked("151-102"));
+      assertFalse(new com.example.firststep.game.timetable.StudentTimetable(context, "timetable-ui-other")
+          .checked("151-102"));
+    } finally {
+      stored.setRegistered(false);
+      stored.setChecked("151-102", false);
+    }
+  }
   @Test public void campusLifeLinksOpenTheMatchingUniversityService() {
     fake.uid = "campus-life-reader";
     Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
@@ -436,11 +469,11 @@ public final class IdentityFakeSmokeTest {
       choose(R.id.game_identity_department, CampusChoice.SOFTWARE_DEPARTMENT);
       tap(R.id.game_identity_save); waitLocalSaved(screen);
       main(() -> { int last = fake.saves.size() - 1; fake.saves.get(last).onResult(null); fake.serverLatest(fake.savedProfiles.get(last)); });
-      screen.recreate(); tap(R.id.game_nav_home); waitEnabled(screen, R.id.student_tour_open);
+      screen.recreate(); tap(R.id.game_nav_tour); waitEnabled(screen, R.id.student_explore_selected);
       Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
       Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(StudentTourActivity.class.getName(), null, false);
       try {
-        tap(R.id.student_tour_open);
+        tap(R.id.student_explore_selected);
         Activity tour = instrumentation.waitForMonitorWithTimeout(monitor, 5000);
         assertNotNull(tour);
         try {
@@ -449,8 +482,8 @@ public final class IdentityFakeSmokeTest {
               .check(matches(withText(CampusChoice.SOFTWARE_DEPARTMENT)));
         } finally { main(tour::finish); instrumentation.waitForIdleSync(); }
       } finally { instrumentation.removeMonitor(monitor); }
-      IdentityActivity home = awaitFocusedActivity(IdentityActivity.class, R.id.game_main_dashboard);
-      displayed(home, R.id.game_main_dashboard);
+      IdentityActivity home = awaitFocusedActivity(IdentityActivity.class, R.id.student_explore_tab);
+      displayed(home, R.id.student_explore_tab);
       tap(home, R.id.game_nav_map);
       com.example.firststep.RouteMapActivity map = awaitFocusedActivity(
           com.example.firststep.RouteMapActivity.class, R.id.campus_map);

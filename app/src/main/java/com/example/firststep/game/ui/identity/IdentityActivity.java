@@ -55,6 +55,7 @@ public final class IdentityActivity extends SessionActivity {
   private static final int HOME = 0, MY = 1, EXPLORE = 2, EDIT = 3;
   private IdentityViewModel model;
   private ProfilePhotoPicker photos;
+  private StudentCoursePanel courses;
   private EditText name, student;
   private MaterialAutoCompleteTextView college, department;
   private List<String> collegeOptions = Collections.emptyList(), departmentOptions = Collections.emptyList();
@@ -106,6 +107,7 @@ public final class IdentityActivity extends SessionActivity {
     super.onCreate(state);
     EdgeToEdge.enable(this);
     setContentView(R.layout.game_identity_activity);
+    courses = new StudentCoursePanel(this, this::openChild);
     entered = state != null && state.getBoolean("main_entered");
     tab = state == null ? HOME : state.getInt("main_tab", HOME);
     signInRequested = state != null && state.getBoolean("main_login_requested");
@@ -162,11 +164,7 @@ public final class IdentityActivity extends SessionActivity {
     findViewById(R.id.game_identity_welcome_cancel).setOnClickListener(v -> model.controller.logout());
     findViewById(R.id.game_identity_retry).setOnClickListener(v -> model.controller.retry());
     findViewById(R.id.my_profile_edit_link).setOnClickListener(v -> openEditor());
-    findViewById(R.id.my_visit_start).setOnClickListener(v -> {
-      String department = model.choice.canonical().getDepartment();
-      if (StudentTourActivity.supports(department)) openChild(StudentTourActivity.destinationIntent(this, department));
-      else switchTab(EXPLORE);
-    });
+    findViewById(R.id.my_visit_start).setOnClickListener(v -> switchTab(EXPLORE));
     findViewById(R.id.game_identity_begin_edit).setOnClickListener(v -> openEditor());
     findViewById(R.id.game_identity_save).setOnClickListener(v -> save());
     findViewById(R.id.game_academic_retry).setOnClickListener(v -> model.loadCatalog());
@@ -178,7 +176,6 @@ public final class IdentityActivity extends SessionActivity {
     findViewById(R.id.student_home_calendar).setOnClickListener(v -> openSchoolLink(CALENDAR_URL));
     findViewById(R.id.student_home_saved).setOnClickListener(
         v -> openChild(FacilityDirectoryActivity.favoritesIntent(this)));
-    findViewById(R.id.game_main_choose).setOnClickListener(v -> openEditor());
     findViewById(R.id.student_explore_choose).setOnClickListener(v -> openEditor());
     findViewById(R.id.game_nav_home).setOnClickListener(v -> switchTab(HOME));
     findViewById(R.id.game_nav_my).setOnClickListener(v -> selectMyPage());
@@ -189,7 +186,6 @@ public final class IdentityActivity extends SessionActivity {
         v -> openChild(StudentTourActivity.intent(this)));
     View.OnClickListener selectedTourClick = v ->
         openChild(StudentTourActivity.intent(this, model.choice.canonical().getDepartment()));
-    findViewById(R.id.student_tour_open).setOnClickListener(selectedTourClick);
     findViewById(R.id.student_explore_selected).setOnClickListener(selectedTourClick);
     findViewById(R.id.student_explore_learning).setOnClickListener(v ->
         openChild(StudentTourActivity.learningIntent(this, model.choice.canonical().getDepartment())));
@@ -240,6 +236,7 @@ public final class IdentityActivity extends SessionActivity {
 
   @Override protected void onPause() {
     resumed = false;
+    courses.pause();
     if (stopHistory != null) {
       stopHistory.run();
       stopHistory = null;
@@ -494,14 +491,7 @@ public final class IdentityActivity extends SessionActivity {
     String selectedDepartment = homeChoice.getDepartment();
     boolean hasDepartment = !selectedDepartment.isEmpty();
     boolean hasTour = model.localReady && StudentTourActivity.supports(selectedDepartment);
-    visible(R.id.game_main_choose, model.localReady && !hasDepartment);
-    visible(R.id.game_main_choice, hasDepartment);
-    TextView choice = findViewById(R.id.game_main_choice);
-    choice.setText(homeChoice.getCollege().isEmpty() ? selectedDepartment
-        : getString(R.string.game_main_choice, homeChoice.getCollege(), selectedDepartment));
-    visible(R.id.student_tour_open, hasTour);
-    Button homeTour = findViewById(R.id.student_tour_open);
-    homeTour.setText(getString(R.string.student_home_department_info, selectedDepartment));
+    courses.bind(s.getUid(), resumed && entered && tab == HOME);
 
     TextView exploreDepartment = findViewById(R.id.student_explore_department);
     exploreDepartment.setText(hasTour ? selectedDepartment : hasDepartment
@@ -606,7 +596,7 @@ public final class IdentityActivity extends SessionActivity {
 
   private void updateProgressLifecycle() {
     if (progress == null) return;
-    boolean active = resumed && entered && tab == HOME;
+    boolean active = resumed && entered && (tab == HOME || tab == EXPLORE);
     if (active == progressActive) return;
     progressActive = active;
     if (active) { progress.resume(); main.postDelayed(tick, 1000L); }

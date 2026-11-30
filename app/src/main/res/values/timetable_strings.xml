@@ -1,0 +1,36 @@
+<resources>
+    <string name="timetable_heading">내 시간표</string>
+    <string name="timetable_register">시간표에 수업 담기</string>
+    <string name="timetable_manage">시간표 관리</string>
+    <string name="timetable_term">2026학년도 2학기</string>
+    <string name="timetable_search">과목명 또는 강의실 검색</string>
+    <string name="timetable_course">AI기반모바일프로그래밍</string>
+    <string name="timetable_schedule">화·목 11:00–13:00 · 3–4교시</string>
+    <string name="timetable_room">디지털정보관 · 151-102호</string>
+    <string name="timetable_result">%1$s\n%2$s\n%3$s</string>
+    <string name="timetable_empty_search">일치하는 수업이 없어요.</string>
+    <string name="timetable_add">내 시간표에 담기</string>
+    <string name="timetable_remove">시간표에서 빼기</string>
+    <string name="timetable_next">다음 수업 · %1$s</string>
+    <string name="timetable_current">수업 중 · 13:00 종료</string>
+    <string name="timetable_ended">등록한 수업 · 정규 강의 일정 종료</string>
+    <string name="timetable_location">강의실 위치 보기</string>
+    <string name="timetable_class_preview">내 강의실 미리 가보기</string>
+    <string name="timetable_class_empty">등록한 수업의 강의실을 미리 찾아보세요.</string>
+    <string name="timetable_common">캠퍼스 기본 코스</string>
+    <string name="timetable_common_details">중앙도서관과 제1학생회관 방문하기</string>
+    <string name="timetable_preview_count">%1$d / %2$d곳 방문 체크</string>
+    <string name="timetable_check_here">문패를 확인했어요</string>
+    <string name="timetable_check_public">시설을 찾아봤어요</string>
+    <string name="timetable_undo_check">방문 체크 취소</string>
+    <string name="timetable_open_map">지도 보기</string>
+    <string name="timetable_common_start">기본 코스 열기</string>
+    <string name="timetable_class_start">강의실 찾아보기</string>
+    <string name="timetable_close">닫기</string>
+    <string name="timetable_room_guide">디지털정보관(151번 건물) 출입구에서 안으로 들어가 1층 102호 문패를 찾아보세요.</string>
+    <string name="timetable_library">중앙도서관</string>
+    <string name="timetable_dining">제1학생회관</string>
+    <string name="timetable_library_guide">중앙도서관의 출입구와 대출·반납 안내를 찾아보세요.</string>
+    <string name="timetable_dining_guide">제1학생회관에서 학생식당의 위치를 찾아보세요.</string>
+    <string name="timetable_done_marker">%1$s · 방문 체크 완료</string>
+</resources>

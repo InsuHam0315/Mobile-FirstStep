@@ -18,6 +18,7 @@
                 android:layout_marginStart="12dp" android:src="@drawable/game_narration_kangrin"
                 android:scaleType="fitCenter" android:importantForAccessibility="no" />
         </LinearLayout>
+        <include layout="@layout/student_campus_courses" />
         <TextView android:id="@+id/student_explore_department" style="@style/GameCampusGlassText"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="20dp" android:textSize="20sp" android:textStyle="bold"
@@ -41,5 +42,20 @@
         <Button android:id="@+id/student_explore_catalog" style="@style/GameCampusGlassQuiet"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:text="@string/student_explore_catalog" />
+        <Space android:layout_width="1dp" android:layout_height="24dp" />
+        <com.example.firststep.game.ui.visual.ArtworkGlassLayout android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_gravity="end" android:orientation="vertical"
+            android:elevation="4dp">
+            <TextView android:id="@+id/game_main_progress" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:maxWidth="280dp" android:padding="14dp"
+                android:textColor="@color/game_glass_muted" android:textSize="14sp"
+                android:accessibilityLiveRegion="polite" />
+        </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
+        <Button android:id="@+id/game_main_authored" style="@style/GameCampusGlassQuiet"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:text="@string/game_authored_entry" />
+        <Button android:id="@+id/game_main_progress_retry" style="@style/GameCampusGlassQuiet"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/game_campus_progress_retry" />
     </LinearLayout>
 </ScrollView>

@@ -268,9 +268,7 @@ public final class AcademicPickerRouteTest {
       awaitFocusedActivity(com.example.firststep.RouteMapActivity.class, R.id.campus_map);
       androidx.test.espresso.Espresso.pressBack();
       awaitFocusedActivity(IdentityActivity.class, R.id.game_main_dashboard);
-      scenario.onActivity(a -> assertTrue(((android.widget.TextView) a.findViewById(R.id.game_main_choice))
-          .getText().toString().contains(CampusChoice.SOFTWARE_DEPARTMENT)));
-      scenario.onActivity(a -> assertFalse(a.findViewById(R.id.game_main_choose).isShown()));
+      identityView(R.id.timetable_manage).perform(reveal()).check(matches(isDisplayed()));
       tap(R.id.game_nav_tour);
       identityView(R.id.student_explore_department).check(matches(withText(CampusChoice.SOFTWARE_DEPARTMENT)));
       identityView(R.id.student_explore_selected).check(matches(withText(R.string.student_explore_department_info)));

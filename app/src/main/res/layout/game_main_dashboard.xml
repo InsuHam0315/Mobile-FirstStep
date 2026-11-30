@@ -10,6 +10,7 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@string/student_home_default_title" android:textSize="28sp"
             android:textStyle="bold" android:accessibilityHeading="true" />
+        <include layout="@layout/student_next_class" />
         <com.google.android.material.button.MaterialButton android:id="@+id/student_home_search" style="@style/GameCampusGlassPrimary"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="32dp" app:icon="@drawable/game_demo_hub_search_icon"
@@ -36,20 +37,9 @@
                 android:text="@string/student_home_calendar" app:icon="@drawable/campus_life_calendar" />
         </LinearLayout>
 
-        <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginTop="20dp"
-            android:text="@string/student_home_personal" android:textSize="20sp"
-            android:textStyle="bold" android:accessibilityHeading="true" />
-        <TextView android:id="@+id/game_main_choice" style="@style/GameCampusGlassText"
+        <Button android:id="@+id/timetable_manage" style="@style/GameCampusGlassQuiet"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:textSize="22sp" android:textStyle="bold"
-            android:lineSpacingExtra="2dp" android:visibility="gone" />
-        <Button android:id="@+id/student_tour_open" style="@style/GameCampusGlassQuiet"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:visibility="gone" />
-        <Button android:id="@+id/game_main_choose" style="@style/GameCampusGlassQuiet"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/game_glass_choose" />
+            android:layout_marginTop="16dp" android:text="@string/timetable_register" />
         <Button android:id="@+id/student_home_saved" style="@style/GameCampusGlassQuiet"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:visibility="gone" />
@@ -57,20 +47,5 @@
             style="@style/GameIdentityGoogleButton" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_marginTop="16dp"
             android:text="@string/game_identity_login" />
-        <Space android:layout_width="1dp" android:layout_height="24dp" />
-        <com.example.firststep.game.ui.visual.ArtworkGlassLayout android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_gravity="end" android:orientation="vertical"
-            android:elevation="4dp">
-            <TextView android:id="@+id/game_main_progress" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:maxWidth="280dp" android:padding="14dp"
-                android:textColor="@color/game_glass_muted" android:textSize="14sp"
-                android:accessibilityLiveRegion="polite" />
-        </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
-        <Button android:id="@+id/game_main_authored" style="@style/GameCampusGlassQuiet"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="10dp" android:text="@string/game_authored_entry" />
-        <Button android:id="@+id/game_main_progress_retry" style="@style/GameCampusGlassQuiet"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="@string/game_campus_progress_retry" />
     </LinearLayout>
 </ScrollView>

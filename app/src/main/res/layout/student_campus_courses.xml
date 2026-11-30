@@ -1,0 +1,17 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent"
+    android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="18dp" android:textSize="20sp" android:textStyle="bold"
+        android:accessibilityHeading="true" android:text="@string/timetable_common" />
+    <TextView android:id="@+id/course_common_progress" style="@style/GameCampusGlassText" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+    <Button android:id="@+id/course_common_open" style="@style/GameCampusGlassQuiet" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/timetable_common_start" />
+    <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:textSize="20sp" android:textStyle="bold"
+        android:accessibilityHeading="true" android:text="@string/timetable_class_preview" />
+    <TextView android:id="@+id/course_class_progress" style="@style/GameCampusGlassText" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+    <Button android:id="@+id/course_class_open" style="@style/GameCampusGlassQuiet" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/timetable_class_start" />
+</LinearLayout>
