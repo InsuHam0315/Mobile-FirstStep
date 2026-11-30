@@ -81,6 +81,14 @@ public final class SoftwareFieldJourneyTest {
           context.getString(R.string.student_tour_field_intro_title));
       onView(withText(R.string.student_tour_open_quiz)).check(doesNotExist());
       onView(withText("사무실 찾기")).perform(reveal(), click());
+      onView(withId(R.id.office_notes_toggle)).perform(reveal(), click());
+      onView(withId(R.id.office_notes_option_a)).perform(reveal(), click());
+      onView(withText(R.string.office_notes_wrong_building)).perform(reveal()).check(matches(isDisplayed()));
+      onView(withId(R.id.office_notes_option_b)).perform(reveal(), click());
+      onView(withId(R.id.office_notes_option_a)).perform(reveal(), click());
+      onView(withText(R.string.office_notes_plaque)).perform(reveal()).check(matches(isDisplayed()));
+      onView(withId(R.id.software_office_answer)).check(matches(withText("")));
+      onView(withId(R.id.office_notes_toggle)).perform(reveal(), click());
       onView(withId(R.id.field_office_hints)).perform(reveal(), click());
       onView(withText(R.string.field_office_hint_one)).perform(reveal()).check(matches(isDisplayed()));
       onView(withId(R.id.field_office_hints)).perform(reveal(), click());

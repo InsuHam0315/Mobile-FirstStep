@@ -56,6 +56,7 @@ public final class StudentTourActivity extends SessionActivity {
   private MaterialButton officeMyPage;
   private MaterialButton officeReplay;
   private ImageView officeStamp;
+  private OfficeClueNotebook notebook;
   private TourShakeInput shakeInput;
   private TextView discoveryInstructions;
   private boolean resumed;
@@ -133,6 +134,7 @@ public final class StudentTourActivity extends SessionActivity {
     screen = requestedScreen == null ? Screen.OVERVIEW : Screen.valueOf(requestedScreen);
     if (screen == Screen.FIELD_INTRO) {
       fieldJourney = SoftwareFieldJourney.bind(this, getIntent());
+      notebook = new OfficeClueNotebook(saved);
       getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     }
     setContentView(R.layout.game_student_tour_activity);
@@ -186,6 +188,7 @@ public final class StudentTourActivity extends SessionActivity {
   protected void onSaveInstanceState(Bundle out) {
     super.onSaveInstanceState(out);
     model.save(out);
+    if (notebook != null) notebook.save(out);
     out.putBoolean("story_expanded", storyExpanded);
     out.putInt("story_video_position", storyVideo == null ? storyVideoPosition : storyVideo.position());
     out.putInt("scroll", ready ? scroll.getScrollY() : restoredScroll);
@@ -497,6 +500,11 @@ public final class StudentTourActivity extends SessionActivity {
     };
     button(panel, R.string.software_office_mission_submit, true, submit)
         .setId(R.id.software_office_submit);
+    if (screen == Screen.FIELD_INTRO && "software".equals(model.tour.id)) {
+      View notes = getLayoutInflater().inflate(R.layout.software_office_notebook, content, false);
+      content.addView(notes);
+      notebook.bind(notes);
+    }
     button(content, R.string.student_tour_previous, false, this::back);
   }
 
