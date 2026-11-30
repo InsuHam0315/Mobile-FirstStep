@@ -53,7 +53,7 @@ public final class CampusMapView extends FrameLayout implements ComponentCallbac
     private Listener listener;
     private NaverMap map;
     private CameraPosition camera = CAMPUS;
-    private boolean active, started, fitCampus, showBuildings, closed;
+    private boolean active, started, fitCampus, showBuildings, selectedPinOnly, closed;
     private CampusBuildingDirectory.Building selected;
     private ArrivalRegion entrance;
     private Location location;
@@ -252,7 +252,8 @@ public final class CampusMapView extends FrameLayout implements ComponentCallbac
         updateMarkers();
     }
 
-    public void showBuildingPins(CampusBuildingDirectory.Building value) {
+    public void showBuildingPins(CampusBuildingDirectory.Building value, boolean onlySelected) {
+        selectedPinOnly = onlySelected;
         showBuildings = true;
         selected = value;
         if (selected != null) center(selected.latitude, selected.longitude);
@@ -279,7 +280,7 @@ public final class CampusMapView extends FrameLayout implements ComponentCallbac
         for (Marker marker : markers) marker.setMap(null);
         markers.clear();
         if (showBuildings) {
-            List<CampusBuildingDirectory.Building> entries = CampusBuildingDirectory.buildings();
+            List<CampusBuildingDirectory.Building> entries = selectedPinOnly ? Collections.emptyList() : CampusBuildingDirectory.buildings();
             for (CampusBuildingDirectory.Building entry : entries) addBuilding(entry);
             if (selected != null && !entries.contains(selected)) addBuilding(selected);
         }

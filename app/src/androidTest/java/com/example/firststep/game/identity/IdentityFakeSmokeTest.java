@@ -430,7 +430,7 @@ public final class IdentityFakeSmokeTest {
 
   @Test public void timetableRegistrationRoomCheckAndRemovalAreOwnerScoped() {
     Context context = ApplicationProvider.getApplicationContext();
-    fake.uid = "timetable-ui-owner";
+    fake.uid = "timetable-ui-owner-" + java.util.UUID.randomUUID();
     com.example.firststep.game.timetable.StudentTimetable stored =
         new com.example.firststep.game.timetable.StudentTimetable(context, fake.uid);
     for (int id : stored.registeredIds()) stored.setRegistered(id, false);
@@ -465,15 +465,18 @@ public final class IdentityFakeSmokeTest {
       androidx.test.espresso.Espresso.pressBack();
       onView(withContentDescription("AI기반모바일프로그래밍 01분반, 목요일 3–4교시, 디지털정보관 151-102"))
           .check(matches(isClickable()));
-      tap(R.id.game_nav_tour);
-      tap(R.id.journey_more);
-      tap(R.id.course_class_open);
-      onView(withText(org.hamcrest.Matchers.containsString("AI기반모바일프로그래밍"))).perform(click());
-      onView(withText(R.string.timetable_check_here)).perform(click());
-      onView(withId(R.id.course_class_progress)).check(matches(withText(
-          org.hamcrest.Matchers.containsString("1 / 2"))));
-
-      tap(R.id.game_nav_home);
+      onView(withId(R.id.home_checklist_items)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+      tap(R.id.home_checklist_toggle);
+      Matcher<View> classroomCheck = androidx.test.espresso.matcher.ViewMatchers.withTagValue(
+          org.hamcrest.Matchers.is((Object) "151-102"));
+      onView(classroomCheck).perform(reveal(), click()).check(matches(isChecked()));
+      onView(withId(R.id.home_checklist_toggle)).check(matches(withText(
+          org.hamcrest.Matchers.containsString("1/4"))));
+      Matcher<View> libraryCheck = androidx.test.espresso.matcher.ViewMatchers.withTagValue(
+          org.hamcrest.Matchers.is((Object) "central-library"));
+      onView(libraryCheck).perform(reveal(), click()).check(matches(isChecked()));
+      onView(libraryCheck).perform(click()).check(matches(org.hamcrest.Matchers.not(isChecked())));
+      tap(R.id.home_checklist_toggle);
       onView(tuesday).perform(reveal(), click());
       onView(withText(R.string.timetable_remove)).perform(click());
       assertEquals(1, stored.registeredIds().size());
@@ -537,6 +540,14 @@ public final class IdentityFakeSmokeTest {
       tap(R.id.game_nav_tour);
       tap(R.id.journey_library_start);
       Activity mission = awaitFocusedActivity(type, R.id.library_primary);
+      tap(mission, R.id.library_open_map);
+      Activity targetMap = awaitFocusedActivity(com.example.firststep.RouteMapActivity.class, R.id.campus_map);
+      main(() -> {
+        assertFalse(targetMap.findViewById(R.id.map_building_lookup).isShown());
+        assertFalse(targetMap.findViewById(R.id.map_official_tour).isShown());
+      });
+      androidx.test.espresso.Espresso.pressBack();
+      mission = awaitFocusedActivity(type, R.id.library_primary);
       tap(mission, R.id.library_primary);
       tap(mission, R.id.library_primary);
       main(() -> assertEquals(2, progress.step(course)));

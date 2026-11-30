@@ -50,7 +50,7 @@ public final class CommonLibraryActivity extends SessionActivity {
         findViewById(R.id.library_choose_four).setOnClickListener(v -> wrong());
         findViewById(R.id.library_choose_three).setOnClickListener(v -> { if (current()) advance(2); });
         findViewById(R.id.library_open_map).setOnClickListener(v -> {
-            if (current()) startActivity(RouteMapActivity.buildingIntent(this, "central-library"));
+            if (current()) startActivity(RouteMapActivity.tourDestinationIntent(this, "central-library"));
         });
         findViewById(R.id.library_open_guide).setOnClickListener(v -> {
             if (current()) startActivity(CampusWebActivity.intent(this, "https://library.kunsan.ac.kr/main/sub.php?mno=39"));

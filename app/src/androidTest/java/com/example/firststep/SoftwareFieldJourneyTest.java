@@ -51,6 +51,8 @@ public final class SoftwareFieldJourneyTest {
       onView(withText(R.string.student_tour_visit)).perform(reveal(), click());
       RouteMapActivity map = waitForView(RouteMapActivity.class, R.id.campus_map);
       instrumentation.runOnMainSync(() -> {
+        assertFalse(map.findViewById(R.id.map_official_tour).isShown());
+        assertFalse(map.findViewById(R.id.map_building_lookup).isShown());
         long now = SystemClock.elapsedRealtimeNanos();
         map.acceptFieldFix(new ArrivalPolicy.Fix(35.946430, 126.682754, 6f, now, false), now);
         assertFalse(map.isFinishing());
