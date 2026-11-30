@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -301,6 +302,7 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     if (!journey.isCurrent()) { finish(); return; }
     journey.reached(SoftwareFieldJourney.Stage.INTRODUCTION);
     found = true;
+    kangrin.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
     lookInput.stop();
     closeCamera();
     startActivity(StudentTourActivity.fieldIntroductionIntent(this));
