@@ -16,7 +16,7 @@ public final class CampusPairsActivity extends SessionActivity {
     private static final int[] CARDS = {R.id.pairs_name_0, R.id.pairs_name_1, R.id.pairs_name_2,
             R.id.pairs_service_0, R.id.pairs_service_1, R.id.pairs_service_2};
     private static final String[] BUILDING_IDS = {"central-library", "hwangryong-library", "digital-information-hall",
-            "humanities", "first-student-center", "hwangryong-culture"};
+            "humanities", "first-student-center", "second-student-center"};
     private final Random random = new Random();
     private String[] buildings, facilities, clues;
     private CampusPairRound round;

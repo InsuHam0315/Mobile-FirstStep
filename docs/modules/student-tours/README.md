@@ -1,8 +1,14 @@
 # Student tours
 
-Explore offers a department course and a shared Hwangryong Library course (building 112). The shared course is available before department selection. Both the first visit and a replay require a successful entrance check from `RouteMapActivity.libraryArrivalIntent` followed by a Kangrin discovery result owned by the current account. The student then observes the reading-seat kiosk and answers its service question. Completing a replay or the optional floor-pair memory game preserves the first stamp date. A separate record action reopens a completed visit.
+Explore offers a department course and a shared Hwangryong Library course (building 112). The shared course is available before department selection. Both the first visit and a replay require a successful entrance check from `RouteMapActivity.libraryArrivalIntent` followed by a Kangrin discovery result owned by the current account. The student chooses a solo-study or group-presentation request, finds the floor and place, and identifies the matching service. Each puzzle offers two optional clues. Completing a replay or the optional floor-pair memory game preserves the first stamp date. A separate record action reopens a completed visit.
 
 The library map shows a fresh location and accuracy when the student taps the location button. Until a field survey supplies the verified entrance and radius in `res/raw/library_field_entrance.properties`, arrival remains locked. The building center is a browsing pin. The new local and Firestore course key is `hwangryong-library-v1`. Earned stamps from `central-library-v1` appear separately in My Page at their original location. An account reset cutoff invalidates older attempts. Course sources and questions live in app/src/main/assets/campus_content/student_tours_v1.json. Each course includes a Kangrin introduction, a motion-or-tap discovery, three study sections, three quiz questions and feedback. The accelerometer only listens while the learning discovery screen is visible and the character is hidden. The core activities work offline. Existing software and Korean guides are accessible through learning options.
+
+## Campus game room
+
+The first Explore screen opens six short activities without a location prerequisite. `CampusArcadeActivity` offers a four-piece exterior photo swap, a lost-property clue challenge, a building-number ordering game, a rotatable light path and a target-weight packing puzzle. `CampusPairsActivity` matches three campus buildings with their facilities and returns a completed postcard to the same account. The photo assets and building IDs are shared with Map. A round keeps its layout and player selections on configuration changes.
+
+These games collect local building postcards under the active user on the device. Opening the gallery, solving puzzles or replaying a round never calls the visit store. Physical venue stamps continue to use their own course identities, dates and cloud rules.
 
 ## Entry and data contract
 

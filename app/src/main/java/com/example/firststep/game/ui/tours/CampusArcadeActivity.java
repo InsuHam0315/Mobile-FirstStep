@@ -18,6 +18,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.example.firststep.R;
@@ -55,6 +57,17 @@ public final class CampusArcadeActivity extends SessionActivity {
     private Building building;
     private String[] story;
     private Bitmap[] scraps;
+
+    private final ActivityResultLauncher<Intent> collectPair = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != RESULT_OK || result.getData() == null || !owns()) return;
+                Building reward = CampusBuildingDirectory.find(result.getData().getStringExtra("arcade.postcard"));
+                if (reward == null || !deck.contains(reward)) return;
+                if (!progress.contains(reward.id)) progress.edit().putLong(reward.id, System.currentTimeMillis()).apply();
+                mode = ALBUM;
+                render();
+                scroll.scrollTo(0, 0);
+            });
 
     public static Intent intent(Context context, String uid) {
         return new Intent(context, CampusArcadeActivity.class).putExtra(OWNER, uid);
@@ -187,12 +200,17 @@ public final class CampusArcadeActivity extends SessionActivity {
             label("공강에 한 판", 14, 0xffffcb65);
             label("강린의 캠퍼스 게임방", 28, Color.WHITE);
             label("게임을 마치면 캠퍼스 건물 사진이 엽서로 남아요.", 15, 0xffcbd9eb);
-            for (int i = 0; i < titles.length; i++) {
+            int columns = getResources().getConfiguration().screenWidthDp >= 340
+                    && getResources().getConfiguration().fontScale <= 1.25f ? 2 : 1;
+            String[] symbols = {"🧩", "✉", "⏱", "💡", "⚖", "🃏"};
+            LinearLayout line = null;
+            for (int i = 0; i <= titles.length; i++) {
+                if (i % columns == 0) line = row();
                 final int type = i;
-                menuCard(titles[i], actions[i], () -> newRound(type));
+                if (i < titles.length) menuCard(line, symbols[i], titles[i], actions[i], () -> newRound(type));
+                else menuCard(line, symbols[i], "강린의 짝맞추기", "건물과 그곳에서 할 수 있는 일을 짝지어요.",
+                        () -> collectPair.launch(new Intent(this, CampusPairsActivity.class)));
             }
-            menuCard("강린의 짝맞추기", "건물 이름과 그곳에서 할 수 있는 일을 짝지어요.",
-                    () -> startActivity(new Intent(this, CampusPairsActivity.class)));
             button(body, "내 캠퍼스 엽서  ·  " + count() + "장", () -> { mode = ALBUM; render(); scroll.scrollTo(0, 0); });
             button(body, "탐방으로", this::finish);
             return;
@@ -372,14 +390,16 @@ public final class CampusArcadeActivity extends SessionActivity {
         body.addView(image, new LinearLayout.LayoutParams(-1, dp(160)));
     }
 
-    private void menuCard(String title, String subtitle, Runnable open) {
+    private void menuCard(LinearLayout line, String symbol, String title, String subtitle, Runnable open) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.arcade_cover);
         card.setPadding(dp(14), dp(11), dp(14), dp(11));
-        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
-        layout.topMargin = dp(7);
-        body.addView(card, layout);
+        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -1, 1);
+        layout.setMargins(dp(2), dp(6), dp(2), dp(2));
+        line.addView(card, layout);
+        card.setMinimumHeight(dp(112));
+        card.addView(text(symbol, 24, 0xffffcf78));
         TextView name = text(title + "   ›", 18, Color.WHITE);
         name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         card.addView(name);
