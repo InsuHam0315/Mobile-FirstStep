@@ -13,6 +13,7 @@
         <activity android:name=".CampusBusPdfActivity" android:exported="false" android:theme="@style/Theme.FirstStep.GamePreview" />
         <activity android:name=".CampusWebActivity" android:exported="false" android:theme="@style/Theme.FirstStep.GamePreview" />
         <activity android:name=".game.ui.tours.SoftwareFieldDiscoveryActivity" android:exported="false" android:label="@string/field_discovery_title" android:theme="@style/Theme.FirstStep.GamePreview" />
+        <activity android:name=".game.ui.tours.CommonLibraryActivity" android:exported="false" android:label="@string/library_journey_name" android:theme="@style/Theme.FirstStep.GamePreview" />
         <activity android:name=".game.ui.tours.StudentTourActivity" android:exported="false" android:label="@string/student_tour_title" android:theme="@style/Theme.FirstStep.GamePreview" />
         <activity android:name=".game.ui.guide.NarrationActivity" android:exported="false" android:label="@string/game_narration_title" android:theme="@style/Theme.FirstStep.GamePreview" />
         <activity android:name=".game.ui.authored.AuthoredEpisodeActivity" android:exported="false" android:theme="@style/Theme.FirstStep.GamePreview" />
