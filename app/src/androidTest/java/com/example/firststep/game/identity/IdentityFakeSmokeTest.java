@@ -432,6 +432,13 @@ public final class IdentityFakeSmokeTest {
       }
       onView(tuesday).perform(reveal()).check(matches(isClickable()));
       evidence("weekly-enrolled");
+      tap(R.id.timetable_map);
+      onView(withText(org.hamcrest.Matchers.containsString("151-101")))
+              .inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
+      awaitView(withId(R.id.map_building_selection));
+      onView(withId(R.id.map_building_selection)).check(matches(withText(
+              org.hamcrest.Matchers.containsString("AI기반빅데이터프로젝트"))));
+      androidx.test.espresso.Espresso.pressBack();
       onView(withContentDescription("AI기반모바일프로그래밍 01분반, 목요일 3–4교시, 디지털정보관 151-102"))
           .check(matches(isClickable()));
       tap(R.id.game_nav_tour);

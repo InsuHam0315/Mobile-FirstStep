@@ -57,12 +57,13 @@ final class StudentCoursePanel {
     StudentCoursePanel(IdentityActivity activity, Consumer<Intent> navigate) {
         this.activity = activity;
         this.navigate = navigate;
+        activity.findViewById(R.id.timetable_map).setOnClickListener(v -> chooseClassroom(enrolled, true));
         catalog = new CourseCatalog(activity.getApplicationContext());
         clockTime.setTimeZone(MobileCourse.zone());
         meetingTime.setTimeZone(MobileCourse.zone());
         activity.findViewById(R.id.timetable_manage).setOnClickListener(v -> chooseCourse());
         activity.findViewById(R.id.course_common_open).setOnClickListener(v -> chooseCommonStop());
-        activity.findViewById(R.id.course_class_open).setOnClickListener(v -> chooseClassroom());
+        activity.findViewById(R.id.course_class_open).setOnClickListener(v -> chooseClassroom(enrolled, false));
     }
 
     void bind(String uid, boolean home) {
@@ -124,12 +125,11 @@ final class StudentCoursePanel {
         if (!homeVisible || enrolled.isEmpty()) return;
         long now = System.currentTimeMillis();
         CourseSchedule.Occurrence next = CourseSchedule.next(enrolled, now);
-        View map = activity.findViewById(R.id.timetable_map);
+
         if (next == null) {
             label(R.id.timetable_next_state, text(CourseSchedule.hasClassToday(enrolled, now) ? R.string.timetable_today_done : R.string.timetable_no_schedule));
             label(R.id.timetable_next_title, activity.getString(R.string.timetable_registered_list, enrolled.size()));
             label(R.id.timetable_next_room, "");
-            map.setVisibility(View.GONE);
         } else {
             String state;
             if (next.startMillis <= now) {
@@ -147,8 +147,6 @@ final class StudentCoursePanel {
             String room = cleanRoom(next.meeting.roomRaw);
             Intent location = mapIntent(next.course, room);
             label(R.id.timetable_next_room, join(" · ", TimetableRoomLabel.format(roomName(room), " "), location == null && isVisitRoom(room) ? text(R.string.timetable_no_pin) : ""));
-            map.setVisibility(location == null ? View.GONE : View.VISIBLE);
-            map.setOnClickListener(v -> navigate.accept(location));
         }
         handler.postDelayed(clockTick, 60000 - (now % 60000));
     }
@@ -259,14 +257,17 @@ final class StudentCoursePanel {
 
     private void confirmCourse(StudentTimetable target, CourseSection course) {
         boolean registered = target.registeredIds().contains(course.id);
-        dialog = new AlertDialog.Builder(activity, R.style.TimetableDetailDialog).setTitle(title(course))
+        AlertDialog.Builder details = new AlertDialog.Builder(activity, R.style.TimetableDetailDialog).setTitle(title(course))
                 .setMessage(join("\n", join(" · ", course.courseCode, course.instructor, course.department),
                         meetingSummary(course)))
                 .setPositiveButton(registered ? R.string.timetable_remove : R.string.timetable_add, (d, w) -> {
                     if (timetable != target) return;
                     target.setRegistered(course.id, !registered);
                     refreshEnrollment();
-                }).setNegativeButton(R.string.timetable_close, null).show();
+                }).setNegativeButton(R.string.timetable_close, null);
+        if (registered) details.setNeutralButton(R.string.timetable_location,
+                (d, w) -> chooseClassroom(Collections.singletonList(course), true));
+        dialog = details.show();
     }
 
     private String title(CourseSection course) {
@@ -324,21 +325,22 @@ final class StudentCoursePanel {
         return building == null ? null : RouteMapActivity.classroomIntent(activity, building.id, course.title, room);
     }
 
-    private void chooseClassroom() {
+    private void chooseClassroom(List<CourseSection> courses, boolean openMap) {
         if (timetable == null) return;
-        if (enrolled.isEmpty()) {
+        if (courses.isEmpty()) {
             chooseCourse();
             return;
         }
         List<CourseSection> choices = new ArrayList<>();
         List<String> destinations = new ArrayList<>();
         List<String> labels = new ArrayList<>();
-        for (CourseSection course : enrolled) {
+        for (CourseSection course : courses) {
             for (String room : rooms(course)) {
                 if (!isVisitRoom(room)) continue;
                 choices.add(course);
                 destinations.add(room);
-                String name = join("\n", title(course), roomName(room));
+                String name = join("\n", title(course), TimetableRoomLabel.format(room, " "));
+                if (openMap && mapIntent(course, room) == null) name = join("\n", name, text(R.string.timetable_no_pin));
                 labels.add(timetable.checked(checkKey(room))
                         ? activity.getString(R.string.timetable_done_marker, name) : name);
             }
@@ -348,12 +350,19 @@ final class StudentCoursePanel {
                     .setMessage(R.string.timetable_no_visit_room).setNegativeButton(R.string.timetable_close, null).show();
             return;
         }
+        java.util.function.IntConsumer select = i -> {
+            CourseSection course = choices.get(i);
+            String room = destinations.get(i);
+            Intent location = openMap ? mapIntent(course, room) : null;
+            if (location != null) navigate.accept(location);
+            else showClassroom(course, room);
+        };
         if (choices.size() == 1) {
-            showClassroom(choices.get(0), destinations.get(0));
+            select.accept(0);
             return;
         }
-        dialog = new AlertDialog.Builder(activity).setTitle(R.string.timetable_select_room)
-                .setItems(labels.toArray(new String[0]), (d, i) -> showClassroom(choices.get(i), destinations.get(i)))
+        dialog = new AlertDialog.Builder(activity, R.style.TimetableDetailDialog).setTitle(R.string.timetable_select_room)
+                .setItems(labels.toArray(new String[0]), (d, i) -> select.accept(i))
                 .setNegativeButton(R.string.timetable_close, null).show();
     }
 
@@ -361,7 +370,7 @@ final class StudentCoursePanel {
         Intent map = mapIntent(course, room);
         String key = checkKey(room);
         boolean mobile = MobileCourse.ROOM.equals(key);
-        String message = join("\n", roomName(room), mobile ? text(R.string.timetable_room_guide) : "",
+        String message = join("\n", TimetableRoomLabel.format(roomName(room), " "), mobile ? text(R.string.timetable_room_guide) : "",
                 map == null ? text(R.string.timetable_no_pin) : "");
         AlertDialog.Builder card = new AlertDialog.Builder(activity, R.style.TimetableDetailDialog).setTitle(title(course)).setMessage(message)
                 .setNegativeButton(R.string.timetable_close, null);
