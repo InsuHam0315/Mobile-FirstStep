@@ -22,14 +22,6 @@
                 android:layout_height="match_parent"
                 android:background="@drawable/game_reskin_card"
                 android:clipToOutline="true" />
-            <TextView
-                android:id="@+id/map_attribution"
-                style="@style/GameCampusMapAttribution"
-                android:layout_gravity="bottom|end"
-                android:layout_margin="6dp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/game_campus_map_attribution" />
         </FrameLayout>
         <com.example.firststep.game.ui.visual.ArtworkGlassLayout
             android:layout_width="240dp"

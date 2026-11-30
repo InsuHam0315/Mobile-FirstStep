@@ -1,9 +1,0 @@
-# Offline Miryong campus basemap
-
-The app includes a local vector extract from OpenStreetMap contributors. Data © OpenStreetMap contributors, offered under the [Open Data Commons Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The full license is packaged in `app/src/main/assets/licenses/open-data-commons-odbl-1.0.txt`. Display the OpenStreetMap attribution on every map view. The source survey is separate from the student's campus photography and campus directory.
-
-The [source OSM API extract](https://api.openstreetmap.org/api/0.6/map?bbox=126.659,35.926,126.702,35.964) was retrieved on 2026-12-01. West/south/east/north limits are 126.659°, 35.926°, 126.702°, 35.964°. Geometry includes mapped buildings, roads, pedestrian and cycle paths, sports facilities, vegetation, water and selected names. The campus view uses this extract only while its entire viewport is covered. It is a static drawing aid, not evidence of location or an indoor routing dataset.
-
-## Accessing the derived database
-
-`app/src/main/assets/map/miryong.bin.gz` contains the complete shipped derivative database under ODbL 1.0. Decompress with gzip. All fields are big-endian: ASCII signature MRY1, four IEEE 754 binary64 boundary coordinates (west, south, east, north), then uint32 feature count. Each feature contains uint8 layer, uint16 UTF-8 label byte length, label bytes, uint16 ring count, and for every ring a uint32 point count followed by signed int32 longitude/latitude pairs in ten-millionths of a degree. Area rings use even-odd fill. Layer identifiers are land use 1, vegetation 2, sports 3, water 4, watercourse 5, building 8, walking/cycling path 9, local road 10 and major road 11. Selection uses OSM way tags and complete tagged multipolygons. Administrative boundaries, transit/turn relations and untagged geometry are omitted. No rendered tiles from a tile server are redistributed.

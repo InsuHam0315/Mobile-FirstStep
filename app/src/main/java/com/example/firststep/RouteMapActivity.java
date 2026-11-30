@@ -121,14 +121,6 @@ public final class RouteMapActivity extends SessionActivity {
     private static final String EXTRA_CLASS_ROOM = "firststep.campus_map.class_room";
     private String classLabel;
     private boolean mapFirst, mobileRoom;
-    private static final long CAMPUS_CREDIT_DURATION_MS = 5000;
-    private View mapCredit, campusCreditFooter;
-    // Process-local acknowledgement: a new app run shows the campus credit again.
-    private static boolean campusCreditShown;
-    private final Runnable hideCampusCredit = () -> {
-        campusCreditShown = true;
-        campusCreditFooter.setVisibility(View.GONE);
-    };
     private String pendingDialog;
     private boolean fieldVisit, permissionAsked, resumed, cameraOpening;
     private int fieldLocationRequest;
@@ -223,36 +215,18 @@ public final class RouteMapActivity extends SessionActivity {
 
         map=findViewById(R.id.campus_map);status=findViewById(R.id.map_status);
         locationFeedback = false;
-        map.useOverlayCredit();
-        mapCredit = findViewById(R.id.map_attribution);
-        if (mapFirst) {
-            campusCreditFooter = findViewById(R.id.map_campus_credit);
-            campusCreditFooter.setVisibility(campusCreditShown ? View.GONE : View.VISIBLE);
-            campusCreditFooter.setOnClickListener(v -> showMapInformation());
-            map.enableCampusBasemap();
-            mapCredit.setOnClickListener(v -> showMapInformation());
-        }
         List<Mission> missions = browseOnly ? Collections.emptyList() : MissionRepository.getInstance(this).getMissions();
         map.configure(missions,new com.example.firststep.map.CampusMapView.Listener(){
             public void status(String text) {
                 if (!following && !fieldVisit && !locationFeedback) renderStatus(text);
             }
             public void panned(){followCenter=false;}
-            @Override public void basemapChanged(boolean offline) {
-                mapCredit.removeCallbacks(hideCampusCredit);
-                mapCredit.setVisibility(offline ? View.GONE : View.VISIBLE);
-                campusCreditFooter.setVisibility(offline && !campusCreditShown ? View.VISIBLE : View.GONE);
-                if (offline) {
-                    if (resumed && !campusCreditShown)
-                        mapCredit.postDelayed(hideCampusCredit, CAMPUS_CREDIT_DURATION_MS);
-                    if (!following && !fieldVisit && !locationFeedback) renderStatus("");
-                }
-            }
             public void selectedBuilding(Building selected) {
                 selectBuilding(selected, false);
             }
             public void selected(Mission m){new androidx.appcompat.app.AlertDialog.Builder(RouteMapActivity.this).setTitle(m.place).setMessage(m.explanation+"\n\n도착 확인과 미션 시작은 코스 화면에서 진행해 주세요.").setPositiveButton("확인",null).show();}
         });
+        if (resumed) map.active(true);
         if (mapFirst) {
             findViewById(R.id.map_building_lookup).setOnClickListener(v -> showBuildingSearch());
             findViewById(R.id.map_more_actions).setOnClickListener(this::showMapOptions);
@@ -275,7 +249,6 @@ public final class RouteMapActivity extends SessionActivity {
             else map.campus();
         });
         findViewById(R.id.map_retry).setOnClickListener(v->map.retry());
-        findViewById(R.id.map_attribution).setOnClickListener(v -> openLink("https://www.openstreetmap.org/copyright"));
         findViewById(R.id.map_location).setOnClickListener(v -> {
             if (fieldVisit) retryFieldLocation();
             else locate();
@@ -774,7 +747,6 @@ public final class RouteMapActivity extends SessionActivity {
 
     @Override protected void onPause() {
         resumed = false;
-        if (mapCredit != null) mapCredit.removeCallbacks(hideCampusCredit);
         stopLocation();
         if (map != null) {
             map.current(null);
