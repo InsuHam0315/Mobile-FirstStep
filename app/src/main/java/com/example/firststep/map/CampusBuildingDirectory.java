@@ -57,7 +57,7 @@ public final class CampusBuildingDirectory {
             new Building("natural-science-1", 35.945145, 126.681772, "자연과학대학 1호관", "학과 사무실을 찾을 때는 층을 먼저 확인하세요. 물리학과는 1층, 화학과는 2층, 생명과학과는 3층에 있습니다.",
                     "https://www.kunsan.ac.kr/gradu_kunsan/index.kunsan?menuCd=DOM_000005302003000000", "자연대학"),
             new Building("arts-college", 35.943650, 126.681632, "예술대학", "예술대학 1호관 1층에 국립군산대학교 미술관 전시실이 있습니다. 전시를 보러 갈 때는 학교 공지에서 전시 기간과 관람 시간을 확인하세요.",
-                    "https://www.kunsan.ac.kr/board/view.kunsan?boardId=BBS_0000008&dataSid=1387494&menuCd=DOM_000000105001001000"),
+                    "https://www.kunsan.ac.kr/board/view.kunsan?boardId=BBS_0000008&dataSid=1387494&menuCd=DOM_000000105001001000", "예대"),
             new Building("social-sciences", 35.947654, 126.680486, "사회과학대학", "1층 입구로 들어가면 자율학습 공간인 Campus Creative Zone이 있습니다. 사회복지학과 사무실은 3층에 있습니다.",
                     "https://www.kunsan.ac.kr/ksnudp/board/view.kunsan?boardId=BBS_0001172&dataSid=1345923&menuCd=DOM_000013505002000000", "사회대학"),
             new Building("academy-hall", 35.942346, 126.683317, "아카데미홀", "입학식이나 동아리 공연을 보러 갈 때 찾는 교내 행사장입니다. 2026학년도 신입생 입학식도 이곳에서 열렸습니다.",
