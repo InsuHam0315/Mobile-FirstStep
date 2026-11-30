@@ -206,3 +206,45 @@ test('avatar validates exact bytes field on create and update', async () => {
   await assertFails(updateDoc(ref, {extra:true}));
   await assertSucceeds(deleteDoc(ref));
 });
+
+const timetablePath = uid => `users/${uid}/timetable2026Fall`;
+
+test('timetable selections and removal tombstones restore across devices for profiled social users', async () => {
+  for (const provider of ['google.com', 'oidc.kakao']) {
+    const uid = 'schedule-' + provider, account = student(uid, provider);
+    const path = timetablePath(uid), section = doc(account, path, '12');
+    await assertFails(setDoc(section, {selected:true}));
+    await assertFails(getDocs(collection(account, path)));
+    await setDoc(doc(account, 'users', uid), profile(uid));
+    await assertSucceeds(setDoc(section, {selected:true}));
+    const peer = student(uid, provider);
+    assert.equal((await assertSucceeds(getDoc(doc(peer, path, '12')))).data().selected, true);
+    await assertSucceeds(updateDoc(doc(peer, path, '12'), {selected:false}));
+    assert.deepEqual((await assertSucceeds(getDocs(collection(account, path)))).docs.map(d => d.data()), [{selected:false}]);
+    await assertFails(deleteDoc(section));
+    await assertSucceeds(setDoc(doc(peer, path, '25'), {selected:false}));
+    await assertSucceeds(updateDoc(section, {selected:true}));
+  }
+});
+
+test('timetable documents validate exact schema and reject malformed IDs and other users', async () => {
+  const uid = 'schedule-owner', account = student(uid), path = timetablePath(uid);
+  await setDoc(doc(account, 'users', uid), profile(uid));
+  for (const id of ['0', '-1', '01', '1.5', '1a']) {
+    const ref = doc(account, path, id);
+    await assertFails(getDoc(ref));
+    await assertFails(setDoc(ref, {selected:true}));
+  }
+  const section = doc(account, path, '1');
+  for (const data of [{}, {selected:null}, {selected:'true'}, {selected:1}, {selected:true, uid}])
+    await assertFails(setDoc(section, data));
+  await assertSucceeds(setDoc(section, {selected:true}));
+  await assertFails(updateDoc(section, {extra:false}));
+  await assertFails(setDoc(doc(account, `users/${uid}/timetable2027Spring/1`), {selected:true}));
+  for (const outsider of [db(), student('schedule-other'), student(uid, 'anonymous'), student(uid, 'password')]) {
+    await assertFails(getDoc(doc(outsider, path, '1')));
+    await assertFails(getDocs(collection(outsider, path)));
+    await assertFails(setDoc(doc(outsider, path, '1'), {selected:false}));
+    await assertFails(deleteDoc(doc(outsider, path, '1')));
+  }
+});

@@ -65,6 +65,15 @@ service cloud.firestore {
         && request.resource.data.visitedAtMillis < resource.data.visitedAtMillis;
       allow list, delete: if false;
     }
+    match /users/{uid}/timetable2026Fall/{sectionId} {
+      function validSectionId() { return sectionId.matches('^[1-9][0-9]*$'); }
+      allow get: if studentHistoryOwner(uid) && validSectionId();
+      allow list: if studentHistoryOwner(uid);
+      allow create, update: if studentHistoryOwner(uid) && validSectionId()
+        && request.resource.data.keys().hasOnly(['selected'])
+        && request.resource.data.selected is bool;
+      allow delete: if false;
+    }
     match /users/{uid}/privateProfile/avatar {
       function photoOwner() {
         return owner(uid) && request.auth.token.firebase.sign_in_provider in ['google.com', 'oidc.kakao'];
