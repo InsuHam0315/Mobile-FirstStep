@@ -602,7 +602,7 @@ public final class IdentityFakeSmokeTest {
     }
   }
 
-  @Test public void accountChoiceRoutesToDepartmentAndTabsReturn() {
+  @Test public void accountChoiceRoutesToDepartmentAndTabsReturn() throws java.util.concurrent.TimeoutException {
     try (ActivityScenario<IdentityActivity> screen = launch()) {
       tap(R.id.game_identity_welcome_login); main(() -> fake.loginAs("route-account"));
       main(() -> fake.serverLatest(null)); my(); waitEnabled(screen, R.id.game_identity_name);
@@ -629,11 +629,12 @@ public final class IdentityFakeSmokeTest {
         tap(R.id.student_explore_selected);
         Activity tour = instrumentation.waitForMonitorWithTimeout(monitor, 5000);
         assertNotNull(tour);
-        try {
-          assertSame(tour, awaitFocusedActivity(StudentTourActivity.class, R.id.game_student_tour_title));
-          onView(withId(R.id.game_student_tour_title))
-              .check(matches(withText(CampusChoice.SOFTWARE_DEPARTMENT)));
-        } finally { main(tour::finish); instrumentation.waitForIdleSync(); }
+        assertSame(tour, awaitFocusedActivity(StudentTourActivity.class, R.id.game_student_tour_title));
+        onView(withId(R.id.game_student_tour_title))
+            .check(matches(withText(CampusChoice.SOFTWARE_DEPARTMENT)));
+        androidx.test.espresso.Espresso.pressBack();
+        // Focus can return to the shell while the outgoing window still intercepts pointer input.
+        instrumentation.getUiAutomation().waitForIdle(350, 5000);
       } finally { instrumentation.removeMonitor(monitor); }
       IdentityActivity home = awaitFocusedActivity(IdentityActivity.class, R.id.student_explore_tab);
       // Returning from the department Activity starts a fresh asynchronous profile read.
