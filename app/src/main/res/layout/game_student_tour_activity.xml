@@ -5,6 +5,7 @@
     android:background="@color/game_color_surface">
 
     <ImageView
+        android:id="@+id/student_tour_backdrop"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
@@ -13,6 +14,7 @@
         android:tag="campus_artwork_backdrop" />
 
     <View
+        android:id="@+id/student_tour_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/game_campus_glass_scrim"

@@ -56,6 +56,10 @@ public final class StudentTourActivity extends SessionActivity {
   private TourShakeInput shakeInput;
   private TextView discoveryInstructions;
   private boolean resumed;
+  private StudentTourVideoPlayer storyVideo;
+  private boolean storyExpanded;
+  private int storyVideoPosition;
+  private MaterialButton previewNext;
   private boolean ready;
   private SoftwareFieldJourney fieldJourney;
   private Runnable stopWatchingField;
@@ -142,6 +146,8 @@ public final class StudentTourActivity extends SessionActivity {
       view.setPadding(bars.left, bars.top, bars.right, bottom);
       return insets;
     });
+    storyExpanded = saved != null && saved.getBoolean("story_expanded");
+    storyVideoPosition = saved == null ? 0 : saved.getInt("story_video_position");
     restoredScroll = saved == null ? 0 : saved.getInt("scroll");
     getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
       @Override public void handleOnBackPressed() {
@@ -160,6 +166,8 @@ public final class StudentTourActivity extends SessionActivity {
       }
       ready = true;
       model.restoreRoute();
+      if (saved == null && screen == Screen.LEARNING && model.page == StudentTourViewModel.Page.INTRO
+          && getIntent().getBooleanExtra("open_department_quiz", false)) model.beginQuiz();
       render();
     });
     model.history.observe(this, this::showHistory);
@@ -169,6 +177,8 @@ public final class StudentTourActivity extends SessionActivity {
   protected void onSaveInstanceState(Bundle out) {
     super.onSaveInstanceState(out);
     model.save(out);
+    out.putBoolean("story_expanded", storyExpanded);
+    out.putInt("story_video_position", storyVideo == null ? storyVideoPosition : storyVideo.position());
     out.putInt("scroll", ready ? scroll.getScrollY() : restoredScroll);
   }
 
@@ -184,16 +194,31 @@ public final class StudentTourActivity extends SessionActivity {
       finish();
       return;
     }
+    if (previewNext != null) updatePreviewNext();
     updateDiscoveryInput();
   }
 
   @Override
   protected void onPause() {
     resumed = false;
+    if (storyVideo != null) storyVideo.pause();
     if (stopWatchingField != null) { stopWatchingField.run(); stopWatchingField = null; }
     shakeInput.stop();
     if (ready) model.persistDraft();
     super.onPause();
+  }
+
+  @Override
+  protected void onDestroy() {
+    releaseStoryVideo();
+    super.onDestroy();
+  }
+
+  private void releaseStoryVideo() {
+    if (storyVideo != null) {
+      storyVideo.release();
+      storyVideo = null;
+    }
   }
 
   private void render() {
@@ -202,6 +227,14 @@ public final class StudentTourActivity extends SessionActivity {
       return;
     }
     model.persistDraft();
+    releaseStoryVideo();
+    previewNext = null;
+    boolean editorial = model.page == StudentTourViewModel.Page.INTRO
+        && (screen == Screen.OVERVIEW || screen == Screen.FIELD_INTRO || screen == Screen.LEARNING);
+    findViewById(R.id.student_tour_backdrop).setVisibility(editorial ? View.GONE : View.VISIBLE);
+    findViewById(R.id.student_tour_scrim).setVisibility(editorial ? View.GONE : View.VISIBLE);
+    scroll.setBackgroundColor(editorial ? ContextCompat.getColor(this, R.color.timetable_surface)
+        : android.graphics.Color.TRANSPARENT);
     content.removeAllViews();
     historyStatus = null;
     retrySave = null;
@@ -253,6 +286,8 @@ public final class StudentTourActivity extends SessionActivity {
             return;
           }
         }
+        storyExpanded = false;
+        storyVideoPosition = 0;
         model.open(candidate);
         render();
       }).setTag("student_tour_department_" + candidate.id);
@@ -261,21 +296,118 @@ public final class StudentTourActivity extends SessionActivity {
   }
 
   private void overview() {
-    hero(model.tour.name, model.tour.intro, false);
-    if (!model.tour.sections.isEmpty()) {
-      StudentTourCatalog.Section first = model.tour.sections.get(0);
-      LinearLayout introduction = card(content);
-      heading(introduction, first.title);
-      body(introduction, first.body);
+    departmentStory();
+  }
+
+  private void departmentStory() {
+    View story = getLayoutInflater().inflate(R.layout.student_department_story, content, false);
+    content.addView(story);
+    boolean field = screen == Screen.FIELD_INTRO;
+    boolean learning = screen == Screen.LEARNING;
+    boolean software = "software".equals(model.tour.id);
+    story.findViewById(R.id.story_back).setOnClickListener(ignored -> back());
+    TextView kind = story.findViewById(R.id.story_kind);
+    kind.setText(field ? R.string.story_field : learning ? R.string.story_online : R.string.story_preview);
+    TextView title = story.findViewById(R.id.game_student_tour_title);
+    title.setText(field ? getString(R.string.student_tour_field_intro_title) : model.tour.name);
+    ViewCompat.setAccessibilityHeading(title, true);
+    ImageView photo = story.findViewById(R.id.story_photo);
+    if (software) photo.setImageResource(R.drawable.campus_photo_digital_information_hall);
+    else if ("korean".equals(model.tour.id)) photo.setImageResource(R.drawable.campus_photo_humanities);
+    else photo.setVisibility(View.GONE);
+    ((TextView) story.findViewById(R.id.game_student_tour_subtitle)).setText(model.tour.intro);
+    StudentTourCatalog.Section first = model.tour.sections.get(0);
+    TextView sectionTitle = story.findViewById(R.id.story_section_title);
+    sectionTitle.setText(first.title);
+    ViewCompat.setAccessibilityHeading(sectionTitle, true);
+    ((TextView) story.findViewById(R.id.story_section_body)).setText(first.body);
+    LinearLayout media = story.findViewById(R.id.story_media);
+    StudentTourOffice office = StudentTourOffice.forDepartment(model.tour.id);
+    if (office != null && office.videoStream != null) {
+      storyVideo = new StudentTourVideoPlayer(this, media, office, storyVideoPosition,
+          () -> openSource(office.videoUrl));
+    } else {
+      storyLink(media, R.string.story_official, this::openDepartmentIntroduction);
     }
-    videoLink();
-    button(content, R.string.student_tour_visit, true,
-        () -> startActivity(destinationIntent(this, model.tour.name)));
-    button(content, R.string.student_tour_resources, false,
+
+    LinearLayout actions = story.findViewById(R.id.story_actions);
+    if (field) {
+      button(actions, R.string.software_office_mission_start, true, () -> {
+        if (!fieldJourney.isCurrent()) { finish(); return; }
+        fieldJourney.reached(SoftwareFieldJourney.Stage.OFFICE);
+        move(StudentTourViewModel.Page.OFFICE_FIND);
+      });
+    } else if (learning) {
+      View more = story.findViewById(R.id.student_tour_more);
+      more.setVisibility(View.VISIBLE);
+      more.setOnClickListener(this::showIntroMenu);
+      button(actions, R.string.student_tour_open_desk, true, () -> move(StudentTourViewModel.Page.DESK));
+    } else if (software || "korean".equals(model.tour.id)) {
+      previewNext = button(actions, R.string.student_tour_visit, true,
+          () -> startActivity(destinationIntent(this, model.tour.name)));
+      updatePreviewNext();
+    } else {
+      button(actions, R.string.student_tour_learning, true, this::openDepartmentQuiz);
+    }
+
+    LinearLayout extra = story.findViewById(R.id.story_extra);
+    MaterialButton toggle = storyLink(actions, R.string.story_details, null);
+    Runnable toggleView = () -> {
+      extra.setVisibility(storyExpanded ? View.VISIBLE : View.GONE);
+      toggle.setText(storyExpanded ? R.string.story_fold : R.string.story_details);
+    };
+    toggle.setOnClickListener(ignored -> { storyExpanded = !storyExpanded; toggleView.run(); });
+    toggleView.run();
+    for (int i = 1; i < model.tour.sections.size(); i++) {
+      StudentTourCatalog.Section section = model.tour.sections.get(i);
+      heading(extra, section.title);
+      TextView paragraph = body(extra, section.body);
+      paragraph.setPadding(0, dp(4), 0, dp(12));
+    }
+    if (office != null && office.videoStream != null) {
+      storyLink(extra, R.string.story_official, this::openDepartmentIntroduction);
+    }
+    storyLink(extra, R.string.student_tour_resources,
         () -> startActivity(resourcesIntent(this, model.tour.name)));
-    button(content, R.string.student_tour_learning, false,
-        () -> startActivity(learningIntent(this, model.tour.name)));
-    button(content, R.string.student_tour_previous, false, this::back);
+    if (screen == Screen.OVERVIEW) {
+      if (software || "korean".equals(model.tour.id)) {
+        storyLink(extra, R.string.student_tour_learning,
+            () -> startActivity(learningIntent(this, model.tour.name)));
+      } else {
+        storyLink(extra, R.string.story_visit_office,
+            () -> startActivity(destinationIntent(this, model.tour.name)));
+      }
+    }
+  }
+
+  private void openDepartmentQuiz() {
+    startActivity(learningIntent(this, model.tour.name).putExtra("open_department_quiz", true));
+  }
+
+  private void updatePreviewNext() {
+    if (!"software".equals(model.tour.id)) return;
+    SoftwareFieldJourney.Stage stage = SoftwareFieldJourney.stage(this);
+    previewNext.setText(stage == SoftwareFieldJourney.Stage.COMPLETE ? R.string.story_stamp_view
+        : stage == SoftwareFieldJourney.Stage.NONE ? R.string.student_tour_visit : R.string.story_visit_resume);
+  }
+
+  private void openDepartmentIntroduction() {
+    openSource("software".equals(model.tour.id) ?
+        "https://www.kunsan.ac.kr/sw/index.kunsan?menuCd=DOM_000009601000000000" :
+        model.tour.sources.get(0).url);
+  }
+
+  private MaterialButton storyLink(LinearLayout parent, int text, Runnable click) {
+    MaterialButton link = (MaterialButton) getLayoutInflater().inflate(R.layout.student_story_link, parent, false);
+    link.setText(text);
+    link.setTextColor(0xffbfd0ff);
+    link.setTextSize(15);
+    link.setAllCaps(false);
+    link.setMinHeight(dp(48));
+    link.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+    if (click != null) link.setOnClickListener(ignored -> click.run());
+    parent.addView(link, new LinearLayout.LayoutParams(-1, -2));
+    return link;
   }
 
   private void destination() {
@@ -318,28 +450,11 @@ public final class StudentTourActivity extends SessionActivity {
   }
 
   private void intro() {
-    View header = getLayoutInflater().inflate(R.layout.student_tour_intro_header, content, false);
-    TextView title = header.findViewById(R.id.game_student_tour_title);
-    title.setText(model.tour.name);
-    ViewCompat.setAccessibilityHeading(title, true);
-    ((TextView) header.findViewById(R.id.game_student_tour_subtitle)).setText(model.tour.intro);
-    header.findViewById(R.id.student_tour_more).setOnClickListener(this::showIntroMenu);
-    content.addView(header);
-
-    reading();
-    button(content, R.string.student_tour_open_desk, true,
-        () -> move(StudentTourViewModel.Page.DESK));
+    departmentStory();
   }
 
   private void fieldIntroduction() {
-    hero(getString(R.string.student_tour_field_intro_title),
-        getString(R.string.student_tour_field_greeting), true);
-    reading();
-    button(content, R.string.software_office_mission_start, true, () -> {
-      if (!fieldJourney.isCurrent()) { finish(); return; }
-      fieldJourney.reached(SoftwareFieldJourney.Stage.OFFICE);
-      move(StudentTourViewModel.Page.OFFICE_FIND);
-    });
+    departmentStory();
   }
 
   private void findOffice() {

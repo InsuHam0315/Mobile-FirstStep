@@ -35,20 +35,33 @@ import org.junit.runner.RunWith;
 public final class StudentToursSmokeTest {
   private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-  @Test public void signedInExploreOpensChooserAndCloseReturnsToExplore() {
+  @Test public void signedInExploreOpensDepartmentPreviewAndBackReturnsToExplore() {
     InstrumentationRegistry.getInstrumentation().runOnMainSync(
         () -> H07VariantFactory.setTestFactory(SignedInIdentity::new));
     try (ActivityScenario<IdentityActivity> home =
              ActivityScenario.launch(new Intent(context, IdentityActivity.class))) {
       onView(withId(R.id.game_nav_tour)).perform(reveal(), click());
-      onView(withId(R.id.student_explore_catalog)).perform(reveal(), click());
-      awaitText("닫기");
-      tap("닫기");
-      onView(withId(R.id.student_explore_catalog)).perform(reveal()).check(matches(isDisplayed()));
+      awaitDepartmentPreview(home);
+      onView(withId(R.id.student_explore_destination)).perform(reveal(), click());
+      awaitText("아동학과");
+      androidx.test.espresso.Espresso.pressBack();
+      awaitDepartmentPreview(home);
+      onView(withId(R.id.student_explore_destination)).perform(reveal()).check(matches(isDisplayed()));
     } finally {
       InstrumentationRegistry.getInstrumentation().runOnMainSync(
           () -> H07VariantFactory.setTestFactory(null));
     }
+  }
+
+  private static void awaitDepartmentPreview(ActivityScenario<IdentityActivity> home) {
+    long deadline = android.os.SystemClock.elapsedRealtime() + 10000;
+    boolean[] visible = {false};
+    do {
+      home.onActivity(activity -> visible[0] = activity.findViewById(R.id.student_explore_destination).isShown());
+      if (visible[0]) return;
+      android.os.SystemClock.sleep(50);
+    } while (android.os.SystemClock.elapsedRealtime() < deadline);
+    throw new AssertionError("Expected a visible department preview after the profile and catalog load");
   }
 
   @Test public void chooserOpensEveryRegisteredDepartment() {
@@ -61,10 +74,11 @@ public final class StudentToursSmokeTest {
         tap(name);
         onView(withId(R.id.game_student_tour_title)).check(matches(withText(name)));
         onView(withText("퀴즈 준비 학습")).check(doesNotExist());
-        onView(withText("탐방 시작")).perform(reveal()).check(matches(isDisplayed()));
-        onView(withText("학과 자료")).perform(reveal()).check(matches(isDisplayed()));
-        onView(withText("학과 퀴즈")).perform(reveal()).check(matches(isDisplayed()));
-        tap("이전");
+        onView(withId(R.id.game_student_tour_character)).check(matches(isDisplayed()));
+        onView(withId(R.id.story_extra)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+        String primary = name.equals("소프트웨어학과") || name.equals("국어국문학과") ? "탐방 시작" : "학과 퀴즈";
+        onView(withText(primary)).perform(reveal()).check(matches(isDisplayed()));
+        onView(withId(R.id.story_back)).perform(reveal(), click());
       }
     }
   }
@@ -88,15 +102,52 @@ public final class StudentToursSmokeTest {
         onView(withText("퀴즈 준비 학습")).check(doesNotExist());
         pressBack();
         onView(withId(R.id.game_student_tour_title)).check(matches(withText(item[0])));
-        tap("이전");
+        onView(withId(R.id.story_back)).perform(reveal(), click());
       }
     }
   }
 
-  @Test public void fieldMissionRestoresRoomInputAndRequiresMatchingOffice() {
+  @Test public void softwarePreviewHasOnDemandOfficialVideoAndRestoresExpandedReading() throws Exception {
+    try (ActivityScenario<StudentTourActivity> scenario =
+             ActivityScenario.launch(StudentTourActivity.intent(context, "소프트웨어학과"))) {
+      awaitText("소프트웨어학과");
+      onView(withId(R.id.game_student_tour_character)).check(matches(isDisplayed()));
+      onView(withId(R.id.story_section_body)).check(matches(isDisplayed()));
+      onView(withId(R.id.story_extra)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+      onView(isAssignableFrom(android.widget.VideoView.class)).check(doesNotExist());
+      snapshot("software-preview");
+      onView(withText(R.string.student_tour_official_video_software)).perform(reveal(), click());
+      // The provider may reject or time out on a network-restricted emulator.
+      scenario.onActivity(activity -> {
+        android.view.ViewGroup media = activity.findViewById(R.id.story_media);
+        assertTrue(media.getChildCount() >= 2);
+      });
+      tap("자료와 더 알아보기");
+      scenario.recreate();
+      awaitText("소프트웨어학과");
+      onView(withId(R.id.story_extra)).check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
+      onView(withText(R.string.story_official)).perform(reveal()).check(matches(isDisplayed()));
+    }
+  }
+
+  private void snapshot(String name) throws Exception {
+    android.graphics.Bitmap capture = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
+    if (capture == null) return;
+    try (java.io.FileOutputStream out = new java.io.FileOutputStream(
+        new java.io.File(context.getExternalFilesDir(null), name + ".png"))) {
+      capture.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+    } finally {
+      capture.recycle();
+    }
+  }
+
+  @Test public void fieldMissionRestoresRoomInputAndRequiresMatchingOffice() throws Exception {
     try (ActivityScenario<StudentTourActivity> scenario =
              ActivityScenario.launch(StudentTourActivity.fieldIntroductionIntent(context))) {
       awaitText("소프트웨어학과 소개");
+      onView(withId(R.id.game_student_tour_character)).check(matches(isDisplayed()));
+      onView(withText(R.string.story_field)).check(matches(isDisplayed()));
+      snapshot("software-discovered");
       onView(withText("퀴즈 풀기")).check(doesNotExist());
       tap("사무실 찾기");
       onView(withId(R.id.software_office_submit)).perform(reveal(), click());
@@ -117,8 +168,9 @@ public final class StudentToursSmokeTest {
   @Test public void childVisitUsesPublishedOfficeAndResourcesAreSeparateFromLearning() {
     try (ActivityScenario<StudentTourActivity> scenario =
              ActivityScenario.launch(StudentTourActivity.intent(context, "아동학과"))) {
-      awaitText("탐방 시작");
-      tap("탐방 시작");
+      awaitText("아동학과");
+      tap("자료와 더 알아보기");
+      tap("학과 방문 정보");
       awaitText("방문 안내");
       onView(withText("자연과학대학 3호관 2층")).perform(reveal()).check(matches(isDisplayed()));
       onView(withText(R.string.student_tour_no_destination_map)).perform(reveal())
@@ -129,7 +181,7 @@ public final class StudentToursSmokeTest {
       pressBack();
       tap("이전");
       tap("학과 자료");
-      awaitText("아동을 이해하기");
+      awaitText("놀이에서 발견하는 성장");
       onView(withText("063-469-4620")).perform(reveal()).check(matches(isDisplayed()));
       onView(withText(R.string.student_tour_official_video)).perform(reveal())
           .check(matches(isDisplayed()));
@@ -137,7 +189,7 @@ public final class StudentToursSmokeTest {
       onView(withText("퀴즈 준비 학습")).check(doesNotExist());
       tap("이전");
       tap("학과 퀴즈");
-      awaitText("퀴즈 준비 학습");
+      awaitText(context.getString(R.string.student_tour_quiz_title));
       onView(withText("탐방 시작")).check(doesNotExist());
     }
   }
@@ -145,7 +197,7 @@ public final class StudentToursSmokeTest {
   @Test public void childDiscoveryTapRevealsKangrinAndRestoresBeforeDesk() {
     try (ActivityScenario<StudentTourActivity> scenario =
              ActivityScenario.launch(StudentTourActivity.learningIntent(context, "아동학과"))) {
-      awaitText("아동을 이해하기");
+      awaitText("놀이에서 발견하는 성장");
       menuItem("강린 찾기");
       onView(withId(R.id.game_student_tour_character)).check(matches(withEffectiveVisibility(Visibility.GONE)));
       tap("버튼으로 강린 찾기");
@@ -153,19 +205,19 @@ public final class StudentToursSmokeTest {
       scenario.recreate();
       onView(withId(R.id.game_student_tour_character)).perform(reveal()).check(matches(isDisplayed()));
       tap("퀴즈 준비 학습");
-      onView(withText("아동을 이해하기")).perform(reveal()).check(matches(isDisplayed()));
+      onView(withText("놀이에서 발견하는 성장")).perform(reveal()).check(matches(isDisplayed()));
     }
   }
 
   @Test public void childKangrinRestoresSourcedCaptionAndReachesDeskByFinishOrSkip() {
     try (ActivityScenario<StudentTourActivity> scenario =
              ActivityScenario.launch(StudentTourActivity.learningIntent(context, "아동학과"))) {
-      awaitText("아동을 이해하기");
+      awaitText("놀이에서 발견하는 성장");
       menuItem("강린 소개 보기");
       onView(withId(R.id.game_student_tour_character)).perform(reveal())
           .check(matches(isDisplayed()));
       tap("다음");
-      onView(withText("학과는 아동 중심의 철학과 영유아 발달에 대한 과학적 이해를 강조해요."))
+      onView(withText("아동학과에서는 영유아가 어떻게 자라고 배우는지 살펴봐요. 아이의 시선에서 놀이를 이해하고, 발달에 맞는 교육 활동을 설계해요."))
           .perform(reveal()).check(matches(isDisplayed()));
       scenario.recreate();
       onView(withId(R.id.game_student_tour_subtitle)).check(matches(withText("아동학과 · 2 / 4")));
@@ -179,7 +231,7 @@ public final class StudentToursSmokeTest {
       tap("소개 마치고 학습하기");
       onView(withText("학과 학습")).perform(reveal()).check(matches(isDisplayed()));
       tap("발달 모습을 관찰하기");
-      onView(withText("강린 · ‘발달 모습을 관찰하기’에 관심이 있군요. ‘아동을 이해하기’ 안내에서 이 선택과 연결되는 대목을 찾아보세요."))
+      onView(withText("강린 · ‘발달 모습을 관찰하기’에 관심이 있군요. ‘놀이에서 발견하는 성장’ 안내에서 이 선택과 연결되는 대목을 찾아보세요."))
           .perform(reveal()).check(matches(isDisplayed()));
       tap("이전");
       menuItem("강린 소개 보기");
@@ -253,7 +305,7 @@ public final class StudentToursSmokeTest {
     public AuthPort auth() { return auth; }
     public ProfilePort profiles() {
       return new ProfilePort() {
-        public void load(String uid, ProfileCallback callback) { callback.onResult(null, ProfilePort.Source.SERVER, null); }
+        public void load(String uid, ProfileCallback callback) { callback.onResult(new Profile("Student", "00001", "아동학과"), ProfilePort.Source.SERVER, null); }
         public void save(String uid, Profile profile, AuthPort.Completion callback) {
           throw new AssertionError("Unexpected profile write");
         }
