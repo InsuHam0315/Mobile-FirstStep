@@ -11,4 +11,5 @@
     <string name="map_digital_both_rooms">AI기반모바일프로그래밍 · 151-102호\n소프트웨어학과 사무실 · 151-104호</string>
     <string name="map_course_and_room">%1$s · %2$s</string>
     <string name="map_room_generic_directions">%1$s에 도착하면 입구의 층별 안내판에서 %2$s 위치를 확인하세요.</string>
+    <string name="map_building_photo">%1$s 외관 사진</string>
 </resources>

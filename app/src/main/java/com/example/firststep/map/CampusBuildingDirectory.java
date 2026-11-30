@@ -46,6 +46,8 @@ public final class CampusBuildingDirectory {
                     "3", "공대 3호관", "공대 3", "전자공학과"),
             new Building("marine-science-1", 35.941648, 126.682817, "해양과학대학 1호관", "해양대 · 1호관",
                     OFFICIAL_TOUR, "해양대학"),
+            new Building("marine-science-2", 35.941101, 126.682729, "해양과학대학 2호관", "해양대 · 2호관",
+                    OFFICIAL_TOUR, "해양대 2호관", "해양2"),
             new Building("second-student-center", 35.947884, 126.681236, "제2학생회관", "학생회관 · 2관",
                     OFFICIAL_TOUR, "2학생회관"),
             new Building("residence-hall", 35.948873, 126.683167, "학생생활관 (기숙사)", "학생생활관 구역의 기숙사 건물",
@@ -98,6 +100,7 @@ public final class CampusBuildingDirectory {
             case "공학3": return find("engineering-3");
             case "공학5": return find("engineering-5");
             case "자연과학1": return find("natural-science-1");
+            case "해양2": return find("marine-science-2");
             case "해양1": return find("marine-science-1");
             case "예술관": return find("arts-college");
             case "종합": return find("comprehensive-education");

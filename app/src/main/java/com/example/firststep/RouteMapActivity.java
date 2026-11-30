@@ -310,6 +310,30 @@ public final class RouteMapActivity extends SessionActivity {
         showBuildingContext();
     }
 
+    private static int exteriorPhoto(String buildingId) {
+        switch (buildingId) {
+            case "engineering-3": return R.drawable.campus_photo_engineering_3;
+            case "outdoor-basketball": return R.drawable.campus_photo_outdoor_basketball;
+            case "university-headquarters": return R.drawable.campus_photo_university_headquarters;
+            case "digital-information-hall": return R.drawable.campus_photo_digital_information_hall;
+            case "social-sciences": return R.drawable.campus_photo_social_sciences;
+            case "academy-hall": return R.drawable.campus_photo_academy_hall;
+            case "arts-college": return R.drawable.campus_photo_arts_college;
+            case "campus-post-office": return R.drawable.campus_photo_campus_post_office;
+            case "humanities": return R.drawable.campus_photo_humanities;
+            case "natural-science-1": return R.drawable.campus_photo_natural_science_1;
+            case "first-student-center": return R.drawable.campus_photo_first_student_center;
+            case "second-student-center": return R.drawable.campus_photo_second_student_center;
+            case "comprehensive-education": return R.drawable.campus_photo_comprehensive_education;
+            case "central-library": return R.drawable.campus_photo_central_library;
+            case "campus-gym": return R.drawable.campus_photo_campus_gym;
+            case "residence-hall": return R.drawable.campus_photo_residence_hall;
+            case "marine-science-2": return R.drawable.campus_photo_marine_science_2;
+            case "hwangryong-library": return R.drawable.campus_photo_hwangryong_library;
+            default: return 0;
+        }
+    }
+
     private void showBuildingContext() {
         Button selected = findViewById(R.id.map_building_selection);
         boolean digitalHall = building == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL;
@@ -322,7 +346,10 @@ public final class RouteMapActivity extends SessionActivity {
                     : R.string.map_digital_both_rooms) : building.detail;
             selected.setText(getString(R.string.map_building_selection, building.name, classLabel == null ? detail : classLabel));
             selected.setOnClickListener(v -> showBuildingDetails());
-            View photo = findViewById(R.id.map_place_photo);
+            android.widget.ImageView photo = findViewById(R.id.map_place_photo);
+            int exterior = exteriorPhoto(building.id);
+            photo.setImageResource(exterior);
+            photo.setContentDescription(getString(R.string.map_building_photo, building.name));
             boolean classroom = mobileRoom || classLabel != null;
             android.widget.ScrollView card = findViewById(R.id.map_place_card);
             LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) card.getLayoutParams();
@@ -331,7 +358,10 @@ public final class RouteMapActivity extends SessionActivity {
             card.setLayoutParams(params);
             card.scrollTo(0, 0);
             findViewById(R.id.map_room_guide).setVisibility(classroom ? View.VISIBLE : View.GONE);
-            findViewById(R.id.map_room_entrance).setVisibility(classroom && digitalHall ? View.VISIBLE : View.GONE);
+            android.widget.ImageView guidePhoto = findViewById(R.id.map_room_entrance);
+            guidePhoto.setImageResource(digitalHall ? R.drawable.digital_information_entrance : exterior);
+            guidePhoto.setContentDescription(digitalHall ? getString(R.string.map_digital_photo) : photo.getContentDescription());
+            guidePhoto.setVisibility(classroom && exterior != 0 ? View.VISIBLE : View.GONE);
             if (classroom) {
                 String room = getIntent().getStringExtra(EXTRA_CLASS_ROOM);
                 boolean is102 = digitalHall && (mobileRoom || "디지털정보관-102".equals(room));
@@ -339,7 +369,7 @@ public final class RouteMapActivity extends SessionActivity {
                         : getString(R.string.map_room_generic_directions, building.name, room == null ? detail : room);
                 ((TextView) findViewById(R.id.map_room_directions)).setText(directions);
             }
-            photo.setVisibility(digitalHall && !classroom ? View.VISIBLE : View.GONE);
+            photo.setVisibility(exterior != 0 && !classroom ? View.VISIBLE : View.GONE);
             photo.setOnClickListener(v -> showBuildingDetails());
             return;
         }
@@ -455,6 +485,15 @@ public final class RouteMapActivity extends SessionActivity {
                 && !mobileRoom && !getIntent().hasExtra(EXTRA_BUILDING_ID)) {
             details.setPositiveButton(R.string.map_building_office, (dialog, which) ->
                     startActivity(SoftwareOfficeActivity.createIntent(this)));
+        }
+        int exterior = exteriorPhoto(selected.id);
+        if (mapFirst && exterior != 0 && !mobileRoom && classLabel == null) {
+            android.widget.ImageView image = new android.widget.ImageView(this);
+            image.setImageResource(exterior);
+            image.setAdjustViewBounds(true);
+            image.setMaxHeight(getResources().getDisplayMetrics().heightPixels / 3);
+            image.setContentDescription(getString(R.string.map_building_photo, selected.name));
+            details.setView(image);
         }
         displayBuildingDialog("details", details);
     }
