@@ -589,8 +589,14 @@ public final class IdentityFakeSmokeTest {
       androidx.test.espresso.Espresso.pressBack();
       mission = awaitFocusedActivity(type, R.id.library_primary);
       enterLibrary();
-      tap(mission, R.id.library_primary);
-      tap(mission, R.id.library_primary);
+      tap(mission, R.id.library_mission_solo);
+      tap(mission, R.id.library_room_group);
+      displayed(mission, R.id.library_task_feedback);
+      assertEquals(1, progress.step(course));
+      tap(mission, R.id.library_hint);
+      tap(mission, R.id.library_hint);
+      tap(mission, R.id.library_room_seat);
+      tap(mission, R.id.library_room_continue);
       main(() -> assertEquals(2, progress.step(course)));
       androidx.test.espresso.Espresso.pressBack();
       awaitFocusedActivity(IdentityActivity.class, R.id.journey_library_start);
@@ -616,7 +622,7 @@ public final class IdentityFakeSmokeTest {
       tap(R.id.journey_library_start);
       awaitFocusedActivity(type, R.id.library_primary);
       enterLibrary();
-      displayed(awaitFocusedActivity(type, R.id.library_primary), R.id.library_task_body);
+      displayed(awaitFocusedActivity(type, R.id.library_mission_team), R.id.library_mission_solo);
       androidx.test.espresso.Espresso.pressBack();
       awaitFocusedActivity(IdentityActivity.class, R.id.journey_library_start);
       assertEquals(firstStamp, progress.completedAt(course));
@@ -659,11 +665,14 @@ public final class IdentityFakeSmokeTest {
       libraryArrival(Activity.RESULT_OK);
       libraryDiscovery(Activity.RESULT_CANCELED);
       libraryDiscovery(Activity.RESULT_OK);
-      tap(R.id.library_primary);
-      tap(R.id.library_primary);
-      tap(R.id.library_choose_four);
+      tap(R.id.library_mission_team);
+      tap(R.id.library_room_seat);
       onView(withId(R.id.library_task_feedback)).check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
+      tap(R.id.library_room_group);
+      tap(R.id.library_room_continue);
       tap(R.id.library_choose_two);
+      onView(withId(R.id.library_task_feedback)).check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
+      tap(R.id.library_choose_three);
       onView(withId(R.id.library_seal)).check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
       assertEquals(firstVisit, progress.completedAt(course));
     }
@@ -676,8 +685,10 @@ public final class IdentityFakeSmokeTest {
     Intent visit = CommonLibraryActivity.intent(context, fake.uid);
     try (ActivityScenario<CommonLibraryActivity> first = ActivityScenario.launch(visit)) {
       enterLibrary();
-      tap(R.id.library_primary);
-      tap(R.id.library_primary);
+      tap(R.id.library_mission_solo);
+      tap(R.id.library_room_seat);
+      first.recreate();
+      tap(R.id.library_room_continue);
       onView(withId(R.id.library_choose_three)).check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
       assertEquals(2, progress.step(CampusJourneyStore.LIBRARY));
     }
