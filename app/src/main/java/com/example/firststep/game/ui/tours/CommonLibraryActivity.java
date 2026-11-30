@@ -23,6 +23,9 @@ public final class CommonLibraryActivity extends SessionActivity {
     private CampusJourneyStore store;
     private LibraryMemoryGame memory;
     private Runnable stopWatch;
+    private LibraryRequestPuzzle puzzle;
+    private long puzzleReset;
+
     private static final int NOT_RENDERED = -3, ARRIVAL = -2, DISCOVERY = -1, FIELD_READY = 0;
     private int displayed = NOT_RENDERED;
     private int fieldStage = ARRIVAL;
@@ -62,6 +65,7 @@ public final class CommonLibraryActivity extends SessionActivity {
         if (replay && saved != null) {
             replayStep = saved.getInt(REPLAY_STEP);
         }
+        initPuzzle(saved != null && uid.equals(saved.getString(OWNER)) ? saved.getBundle("library.puzzle") : null);
         setContentView(R.layout.activity_common_library);
         memory = new LibraryMemoryGame(findViewById(R.id.library_memory_game), saved);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.library_scroll), (v, insets) -> {
@@ -78,7 +82,21 @@ public final class CommonLibraryActivity extends SessionActivity {
             } else if (displayed == DISCOVERY) {
                 findKangrin.launch(SoftwareFieldDiscoveryActivity.libraryIntent(this, uid));
             } else if (displayed == 3) finish();
-            else if (displayed == 0 || displayed == 1) advance(displayed);
+            else if (canPlay(0) && puzzle.request != null) advance(0);
+
+        });
+        findViewById(R.id.library_mission_solo).setOnClickListener(v -> choose(LibraryRequestPuzzle.Request.SOLO));
+        findViewById(R.id.library_mission_team).setOnClickListener(v -> choose(LibraryRequestPuzzle.Request.TEAM));
+        findViewById(R.id.library_room_seat).setOnClickListener(v -> match(LibraryRequestPuzzle.Request.SOLO));
+        findViewById(R.id.library_room_group).setOnClickListener(v -> match(LibraryRequestPuzzle.Request.TEAM));
+        findViewById(R.id.library_room_continue).setOnClickListener(v -> {
+            if (canPlay(1) && puzzle.roomMatched) { puzzle.wrong = false; advance(1); }
+        });
+        findViewById(R.id.library_hint).setOnClickListener(v -> {
+            if (puzzle.request != null && (canPlay(1) || canPlay(2))) {
+                puzzle.hint(displayed == 2);
+                renderPuzzle(displayed);
+            }
         });
         findViewById(R.id.library_choose_two).setOnClickListener(v -> answer(2));
         findViewById(R.id.library_choose_four).setOnClickListener(v -> answer(4));
@@ -107,6 +125,7 @@ public final class CommonLibraryActivity extends SessionActivity {
         out.putInt("library.field.stage", fieldStage);
         out.putLong("library.field.started", attemptStarted);
         if (memory != null) memory.save(out);
+        if (puzzle != null) out.putBundle("library.puzzle", puzzle.snapshot());
         if (replay) {
             out.putInt(REPLAY_STEP, replayStep);
         }
@@ -137,15 +156,35 @@ public final class CommonLibraryActivity extends SessionActivity {
     }
 
     private int step() { return replay ? replayStep : store.step(COURSE); }
+    private void initPuzzle(Bundle saved) {
+        puzzleReset = store.resetAt();
+        puzzle = new LibraryRequestPuzzle(replay ? null : getSharedPreferences(
+                "hwangryong_requests_" + getIntent().getStringExtra(OWNER), MODE_PRIVATE), puzzleReset, saved);
+    }
+
+    private boolean canPlay(int expected) {
+        return current() && fieldStage == FIELD_READY && attemptStarted > store.resetAt()
+                && displayed == expected && step() == expected;
+    }
+
+    private void choose(LibraryRequestPuzzle.Request request) {
+        if (puzzle.request != null || displayed < 0 || displayed > 2 || !canPlay(displayed)) return;
+        puzzle.choose(request);
+        if (displayed == 0) advance(0);
+        else renderPuzzle(displayed);
+    }
+
+    private void match(LibraryRequestPuzzle.Request location) {
+        if (!canPlay(1) || puzzle.request == null || puzzle.roomMatched) return;
+        puzzle.match(location);
+        renderPuzzle(1);
+    }
+
     private void answer(int choice) {
-        if (!current() || fieldStage != FIELD_READY || displayed != 2) return;
-        if (choice == 2) {
-            advance(2);
-            return;
-        }
-        TextView feedback = findViewById(R.id.library_task_feedback);
-        feedback.setText(R.string.library_wrong);
-        feedback.setVisibility(View.VISIBLE);
+        if (!canPlay(2) || puzzle.request == null) return;
+        boolean team = puzzle.request == LibraryRequestPuzzle.Request.TEAM;
+        if (choice == (team ? 3 : 2)) { puzzle.wrong = false; advance(2); }
+        else { puzzle.wrong = true; renderPuzzle(2); }
     }
 
     private void acceptFieldResult(int resultCode, int expected, int next) {
@@ -164,10 +203,15 @@ public final class CommonLibraryActivity extends SessionActivity {
             fieldStage = ARRIVAL;
             displayed = NOT_RENDERED;
         }
+        if (store.resetAt() != puzzleReset) {
+            initPuzzle(null);
+            displayed = NOT_RENDERED;
+        }
         int step = step();
         if (attemptStarted <= store.resetAt()) fieldStage = ARRIVAL;
         if (step < 3 && fieldStage != FIELD_READY) step = fieldStage;
         if (displayed == step) return;
+        if (displayed >= 0 && displayed != step) puzzle.wrong = false;
         if (displayed != NOT_RENDERED) findViewById(R.id.library_scroll).scrollTo(0, 0);
         displayed = step;
         memory.setCompleted(step >= 3);
@@ -175,25 +219,69 @@ public final class CommonLibraryActivity extends SessionActivity {
         ((ProgressBar) findViewById(R.id.library_progress)).setProgress(completed);
         ((TextView) findViewById(R.id.library_progress_label)).setText(getString(R.string.library_progress, completed));
         findViewById(R.id.library_open_map).setVisibility(step < 2 ? View.VISIBLE : View.GONE);
-        findViewById(R.id.library_open_guide).setVisibility(step == 2 ? View.VISIBLE : View.GONE);
-        int title, body, action;
-        switch (step) {
-            case ARRIVAL: title = R.string.library_arrival_title; body = R.string.library_arrival_body; action = R.string.library_arrival_action; break;
-            case DISCOVERY: title = R.string.library_discovery_title; body = R.string.library_discovery_body; action = R.string.library_discovery_action; break;
-            case 1: title = R.string.library_desk; body = R.string.library_desk_task; action = R.string.library_desk_found; break;
-            case 2: title = R.string.library_floor; body = R.string.library_floor_task; action = R.string.library_done; break;
-            case 3: title = R.string.library_finished; body = R.string.library_finished_detail; action = R.string.library_done; break;
-            default: title = R.string.library_intro_title; body = R.string.library_intro; action = R.string.library_start;
+        findViewById(R.id.library_open_guide).setVisibility(step == 1 || step == 2 ? View.VISIBLE : View.GONE);
+        if (step == ARRIVAL) {
+            label(R.id.library_task_title, R.string.library_arrival_title);
+            label(R.id.library_task_body, R.string.library_arrival_body);
+            label(R.id.library_primary, R.string.library_arrival_action);
+        } else if (step == DISCOVERY) {
+            label(R.id.library_task_title, R.string.library_discovery_title);
+            label(R.id.library_task_body, R.string.library_discovery_body);
+            label(R.id.library_primary, R.string.library_discovery_action);
+        } else if (step == 3) {
+            label(R.id.library_task_title, replay ? R.string.library_replay_done : R.string.library_finished);
+            label(R.id.library_task_body, R.string.library_finished_detail);
+            label(R.id.library_primary, R.string.library_done);
+        } else if (step == 0) {
+            label(R.id.library_task_title, R.string.library_intro_title);
+            label(R.id.library_task_body, R.string.library_intro);
+            label(R.id.library_primary, R.string.library_start);
         }
-        if (replay && step == 0) title = R.string.library_replay;
-        if (replay && step == 3) title = R.string.library_replay_done;
-        ((TextView) findViewById(R.id.library_task_title)).setText(title);
-        ((TextView) findViewById(R.id.library_task_body)).setText(body);
-        ((TextView) findViewById(R.id.library_primary)).setText(action);
-        findViewById(R.id.library_task_feedback).setVisibility(View.GONE);
-        findViewById(R.id.library_answers).setVisibility(step == 2 ? View.VISIBLE : View.GONE);
-        findViewById(R.id.library_primary).setVisibility(step == 2 ? View.GONE : View.VISIBLE);
+        renderPuzzle(step);
+        show(R.id.library_primary, step < 0 || step == 3 || (step == 0 && puzzle.request != null));
         findViewById(R.id.library_replay).setVisibility(step == 3 ? View.VISIBLE : View.GONE);
         findViewById(R.id.library_seal).setVisibility(step == 3 ? View.VISIBLE : View.GONE);
     }
+    private void renderPuzzle(int step) {
+        boolean selecting = step >= 0 && step < 3 && puzzle.request == null;
+        boolean room = step == 1 && !selecting;
+        boolean service = step == 2 && !selecting;
+        boolean team = puzzle.request == LibraryRequestPuzzle.Request.TEAM;
+        show(R.id.library_requests, selecting);
+        show(R.id.library_rooms, room && !puzzle.roomMatched);
+        show(R.id.library_room_continue, room && puzzle.roomMatched);
+        show(R.id.library_answers, service);
+        if (selecting) {
+            label(R.id.library_task_title, R.string.library_intro_title);
+            label(R.id.library_task_body, R.string.library_intro);
+        } else if (room || service) {
+            label(R.id.library_task_title, room ? R.string.library_desk : R.string.library_floor);
+            label(R.id.library_task_body, room ? (team ? R.string.library_team_room : R.string.library_desk_task)
+                    : (team ? R.string.library_team_service : R.string.library_floor_task));
+        } else if (step == 3 && puzzle.request != null) {
+            label(R.id.library_task_body, team ? R.string.library_team_recap : R.string.library_solo_recap);
+        }
+        boolean correctRoom = room && puzzle.roomMatched;
+        boolean feedback = correctRoom || ((room || service) && puzzle.wrong);
+        show(R.id.library_task_feedback, feedback);
+        if (feedback) label(R.id.library_task_feedback, correctRoom
+                ? (team ? R.string.library_team_matched : R.string.library_solo_matched)
+                : team ? R.string.library_team_wrong : R.string.library_wrong);
+        int hints = service ? puzzle.serviceHints : puzzle.roomHints;
+        boolean canHint = service || (room && !correctRoom);
+        show(R.id.library_hint, canHint && hints < 2);
+        show(R.id.library_clue, canHint && hints > 0);
+        if (canHint && hints > 0) {
+            int clue;
+            if (room && team) clue = hints == 1 ? R.string.library_hint_room_team1 : R.string.library_hint_room_team2;
+            else if (room) clue = hints == 1 ? R.string.library_hint_room_solo1 : R.string.library_hint_room_solo2;
+            else if (team) clue = hints == 1 ? R.string.library_hint_team1 : R.string.library_hint_team2;
+            else clue = hints == 1 ? R.string.library_hint_solo1 : R.string.library_hint_solo2;
+            label(R.id.library_clue, clue);
+        }
+    }
+
+    private void label(int id, int text) { ((TextView) findViewById(id)).setText(text); }
+    private void show(int id, boolean visible) { findViewById(id).setVisibility(visible ? View.VISIBLE : View.GONE); }
+
 }

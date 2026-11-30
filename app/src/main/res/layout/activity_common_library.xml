@@ -26,6 +26,22 @@
             android:layout_marginTop="8dp" android:lineSpacingExtra="3dp"/>
         <TextView android:id="@+id/library_task_feedback" style="@style/JourneyEyebrow"
             android:layout_marginTop="6dp" android:accessibilityLiveRegion="polite" android:visibility="gone"/>
+        <LinearLayout android:id="@+id/library_requests" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="8dp" android:visibility="gone">
+            <Button android:id="@+id/library_mission_solo" style="@style/GameCampusGlassSecondary"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/library_mission_solo"/>
+            <Button android:id="@+id/library_mission_team" style="@style/GameCampusGlassSecondary"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/library_mission_team"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/library_rooms" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="8dp" android:visibility="gone">
+            <Button android:id="@+id/library_room_seat" style="@style/GameCampusGlassSecondary"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/library_room_seat"/>
+            <Button android:id="@+id/library_room_group" style="@style/GameCampusGlassSecondary"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/library_room_group"/>
+        </LinearLayout>
+            <Button android:id="@+id/library_room_continue" style="@style/GameCampusGlassPrimary"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/library_room_continue"/>
         <LinearLayout android:id="@+id/library_answers" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:layout_marginTop="12dp" android:visibility="gone">
             <Button android:id="@+id/library_choose_two" style="@style/GameCampusGlassPrimary"
@@ -35,6 +51,10 @@
             <Button android:id="@+id/library_choose_four" style="@style/GameCampusGlassPrimary"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/library_floor_four"/>
         </LinearLayout>
+        <TextView android:id="@+id/library_clue" style="@style/JourneyDetail"
+            android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite" android:visibility="gone"/>
+            <Button android:id="@+id/library_hint" style="@style/GameCampusGlassSecondary"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/library_hint"/>
         <include layout="@layout/library_memory_game"/>
         <Button android:id="@+id/library_primary" style="@style/GameCampusGlassPrimary"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"/>
