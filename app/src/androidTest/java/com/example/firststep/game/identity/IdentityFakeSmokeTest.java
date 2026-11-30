@@ -286,6 +286,9 @@ public final class IdentityFakeSmokeTest {
         View learning = a.findViewById(R.id.student_tour_history);
         assertTrue(visits.isShown() && learning.isShown());
       });
+      onView(withId(R.id.student_visit_history)).check(matches(isDisplayed()));
+      onView(withId(R.id.student_tour_history)).check(matches(isDisplayed()));
+      evidence("my-overview");
       tap(R.id.game_identity_begin_edit);
       onView(withId(R.id.game_identity_name)).check(matches(withText("Kakao Owner")));
       androidx.test.espresso.Espresso.pressBack();

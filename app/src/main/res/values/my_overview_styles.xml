@@ -1,14 +1,14 @@
 <resources>
-    <color name="my_page_paper">#F6F8FC</color>
-    <color name="my_page_ink">#172943</color>
+    <color name="my_page_paper">#F4F0DA</color>
+    <color name="my_page_ink">#154832</color>
     <style name="MyOverviewHeading" parent="@android:style/TextAppearance.Material.Title">
         <item name="android:textColor">@color/my_page_ink</item><item name="android:textSize">21sp</item><item name="android:textStyle">bold</item>
     </style>
     <style name="MyOverviewBody" parent="@android:style/TextAppearance.Material.Body1">
-        <item name="android:textColor">#394D64</item><item name="android:textSize">16sp</item><item name="android:lineSpacingExtra">4dp</item>
+        <item name="android:textColor">#475447</item><item name="android:textSize">16sp</item><item name="android:lineSpacingExtra">4dp</item>
     </style>
     <style name="MyOverviewAction" parent="Widget.MaterialComponents.Button.TextButton">
-        <item name="android:textColor">#244D98</item><item name="android:minHeight">48dp</item><item name="android:textAllCaps">false</item>
+        <item name="android:textColor">#175438</item><item name="android:minHeight">48dp</item><item name="android:textAllCaps">false</item>
     </style>
     <string name="my_info_edit">내 정보 수정</string><string name="my_profile_placeholder">내 프로필</string>
     <string name="my_start_tour">탐방 시작</string><string name="my_logout">로그아웃</string>

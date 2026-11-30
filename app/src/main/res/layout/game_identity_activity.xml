@@ -52,19 +52,18 @@
                         android:accessibilityHeading="true" />
                     <LinearLayout android:id="@+id/my_page_overview" android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:orientation="vertical">
-                        <FrameLayout xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
-                            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:src="@drawable/game_reskin_artwork" android:alpha="0.09" android:importantForAccessibility="no" />
-                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingTop="8dp" android:paddingBottom="8dp">
-                                <com.google.android.material.button.MaterialButton android:id="@+id/game_identity_begin_edit" style="@style/MyOverviewAction"
-                                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="64dp" android:gravity="start|center_vertical"
-                                    android:textSize="17sp" android:textStyle="bold" android:textColor="@color/my_page_ink" app:icon="@drawable/my_profile_avatar" app:iconTint="@null" app:iconSize="44dp" app:iconPadding="10dp" />
-                                <com.google.android.material.button.MaterialButton android:id="@+id/my_profile_edit_link" style="@style/MyOverviewAction"
-                                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/my_info_edit" app:icon="@drawable/my_edit_pencil" app:iconSize="16dp" />
-                            </LinearLayout>
-                        </FrameLayout>
+                        <com.google.android.material.button.MaterialButton xmlns:app="http://schemas.android.com/apk/res-auto"
+                            android:id="@+id/game_identity_begin_edit" style="@style/MyOverviewAction"
+                            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                            android:gravity="center" android:textAlignment="center" android:maxLines="4" android:singleLine="false"
+                            android:textSize="19sp" android:textStyle="bold" android:textColor="@color/my_page_ink"
+                            app:icon="@drawable/my_profile_avatar" app:iconGravity="textTop" app:iconTint="@null" app:iconSize="88dp" app:iconPadding="10dp" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/my_profile_edit_link" style="@style/MyOverviewAction"
+                            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                            android:gravity="start|center_vertical" android:text="@string/my_info_edit" android:drawableEnd="@drawable/my_profile_chevron" />
                         <LinearLayout
                             android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp" android:background="#FFFFFF" android:padding="16dp" android:orientation="vertical">
+                            android:layout_marginTop="16dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:orientation="vertical">
                             <TextView style="@style/MyOverviewHeading" android:layout_width="match_parent"
                                 android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold"
                                 android:text="@string/student_visit_heading" />
@@ -82,7 +81,7 @@
                         </LinearLayout>
                         <LinearLayout
                             android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp" android:background="#FFFFFF" android:padding="16dp" android:orientation="vertical">
+                            android:layout_marginTop="16dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:orientation="vertical">
                             <TextView style="@style/MyOverviewHeading" android:layout_width="match_parent"
                                 android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold"
                                 android:text="@string/student_tour_history_heading" />
@@ -149,7 +148,8 @@
                         android:layout_marginTop="16dp" android:text="@string/game_identity_login" />
                     <Button android:id="@+id/game_identity_retry" style="@style/GameCampusProfileAction"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/game_identity_retry" />
-                    <Button android:id="@+id/game_identity_reselect" style="@style/GameCampusProfileAction"
+                    <Space android:id="@+id/my_footer_space" android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+                    <Button android:id="@+id/game_identity_reselect" style="@style/MyOverviewAction"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/game_identity_reselect" />
                     <Button android:id="@+id/game_identity_logout" style="@style/MyOverviewAction"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/game_identity_logout" />

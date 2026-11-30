@@ -423,9 +423,12 @@ public final class IdentityActivity extends SessionActivity {
     boolean editor = tab == EDIT;
     visible(R.id.game_identity_root, entered && (tab == MY || editor));
     visible(R.id.my_page_overview, !editor);
+    visible(R.id.my_page_title, editor);
+    visible(R.id.my_footer_space, !editor);
+    styleNavigation(entered && tab == MY);
     findViewById(R.id.game_identity_root).setBackgroundColor(editor ? android.graphics.Color.TRANSPARENT : getColor(R.color.my_page_paper));
     int pageText = editor ? getColor(R.color.game_glass_text) : getColor(R.color.my_page_ink);
-    for (int id : new int[] {R.id.my_page_title, R.id.game_identity_status, R.id.game_identity_logout}) {
+    for (int id : new int[] {R.id.my_page_title, R.id.game_identity_status, R.id.game_identity_logout, R.id.game_identity_reselect}) {
       ((TextView) findViewById(id)).setTextColor(pageText);
     }
     ((TextView) findViewById(R.id.game_identity_logout)).setText(
@@ -602,6 +605,28 @@ public final class IdentityActivity extends SessionActivity {
     progressActive = active;
     if (active) { progress.resume(); main.postDelayed(tick, 1000L); }
     else { main.removeCallbacks(tick); progress.pause(); }
+  }
+
+  private Boolean lightNavigation;
+
+  private void styleNavigation(boolean light) {
+    if (lightNavigation != null && lightNavigation == light) return;
+    lightNavigation = light;
+    findViewById(R.id.game_identity_shell).setBackgroundColor(light
+        ? getColor(R.color.my_page_paper) : android.graphics.Color.TRANSPARENT);
+    com.example.firststep.game.ui.visual.ArtworkGlassLayout bar = findViewById(R.id.game_main_navigation);
+    bar.setSurfaceVisible(!light);
+    bar.setBackgroundResource(light ? R.drawable.my_navigation_surface : 0);
+    for (int id : new int[] {R.id.game_nav_home, R.id.game_nav_map, R.id.game_nav_tour, R.id.game_nav_my}) {
+      Button button = findViewById(id);
+      button.setTextColor(getColorStateList(light ? R.color.my_navigation_text : R.color.game_main_nav_text));
+      button.setCompoundDrawableTintList(getColorStateList(light ? R.color.my_navigation_text : R.color.game_main_nav_icon));
+      androidx.core.view.ViewCompat.setBackgroundTintList(button, getColorStateList(light ? R.color.my_navigation_selection : R.color.game_main_nav_background));
+    }
+    androidx.core.view.WindowInsetsControllerCompat bars =
+        androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+    bars.setAppearanceLightStatusBars(light);
+    bars.setAppearanceLightNavigationBars(light);
   }
 
   private void resetVisitHistory(int message) {
