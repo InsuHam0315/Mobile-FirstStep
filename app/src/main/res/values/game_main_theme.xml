@@ -4,7 +4,7 @@
         <item name="android:windowLightStatusBar">false</item>
     </style>
     <style name="GameMainNavigationButton" parent="GameSecondaryButton">
-        <item name="backgroundTint">@color/game_main_nav_background</item>
+        <item name="backgroundTint">@android:color/transparent</item>
         <item name="android:textColor">@color/game_main_nav_text</item>
         <item name="android:drawableTint">@color/game_main_nav_icon</item>
         <item name="android:textSize">12sp</item>

@@ -1,5 +1,7 @@
 package com.example.firststep;
 
+import com.example.firststep.game.ui.visual.SlidingTabRow;
+
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -190,6 +192,7 @@ public final class RouteMapActivity extends SessionActivity {
                 }
             }
         }
+        if (state != null) getIntent().removeExtra(SlidingTabRow.FROM_TAB);
         geographic();
         if (viewport != null) map.restoreViewport(viewport);
         else if (mapFirst && building == null) map.post(() -> {
@@ -215,13 +218,12 @@ public final class RouteMapActivity extends SessionActivity {
         boolean mainNavigation = browseOnly && getIntent().getBooleanExtra(EXTRA_MAIN_NAV, false);
         navigation.setVisibility(mainNavigation ? View.VISIBLE : View.GONE);
         if (mainNavigation) {
-            findViewById(R.id.game_nav_map).setSelected(true);
-            findViewById(R.id.game_nav_home).setOnClickListener(v -> returnToMain(false));
-            findViewById(R.id.game_nav_tour).setOnClickListener(v -> {
-                startActivity(IdentityActivity.exploreTabIntent(this));
-                finish();
-            });
-            findViewById(R.id.game_nav_my).setOnClickListener(v -> returnToMain(true));
+            SlidingTabRow row = findViewById(R.id.game_nav_row);
+            row.startFrom(getIntent().getIntExtra(SlidingTabRow.FROM_TAB, R.id.game_nav_map));
+            row.selectTab(R.id.game_nav_map);
+            findViewById(R.id.game_nav_home).setOnClickListener(v -> returnToMain(IdentityActivity.tabIntent(this, false)));
+            findViewById(R.id.game_nav_tour).setOnClickListener(v -> returnToMain(IdentityActivity.exploreTabIntent(this)));
+            findViewById(R.id.game_nav_my).setOnClickListener(v -> returnToMain(IdentityActivity.tabIntent(this, true)));
         }
 
         map=findViewById(R.id.campus_map);status=findViewById(R.id.map_status);
@@ -681,8 +683,9 @@ public final class RouteMapActivity extends SessionActivity {
         });
     }
 
-    private void returnToMain(boolean myPage) {
-        startActivity(com.example.firststep.game.ui.identity.IdentityActivity.tabIntent(this, myPage));
+    private void returnToMain(Intent destination) {
+        startActivity(destination.putExtra(SlidingTabRow.FROM_TAB, R.id.game_nav_map)
+                .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
         finish();
     }
 

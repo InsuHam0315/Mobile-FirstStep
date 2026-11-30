@@ -23,6 +23,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.firststep.FacilityDirectoryActivity;
 import com.example.firststep.R;
 import com.example.firststep.RouteMapActivity;
+import com.example.firststep.game.ui.visual.SlidingTabRow;
 import com.example.firststep.game.auth.*;
 import com.example.firststep.game.content.academic.AcademicCatalog;
 import com.example.firststep.game.composition.home.account.AccountHomeReader;
@@ -64,6 +65,8 @@ public final class IdentityActivity extends SessionActivity {
   private List<String> collegeOptions = Collections.emptyList(), departmentOptions = Collections.emptyList();
   private boolean binding, entered, signInRequested, resumed, openingChild, progressActive;
   private int tab;
+  private SlidingTabRow navigation;
+  private boolean returningFromMap;
   private String displayedOwner;
   private AccountHomeReader homeReader;
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -111,6 +114,10 @@ public final class IdentityActivity extends SessionActivity {
     super.onCreate(state);
     EdgeToEdge.enable(this);
     setContentView(R.layout.game_identity_activity);
+    navigation = findViewById(R.id.game_nav_row);
+    returningFromMap = state == null
+        ? getIntent().getIntExtra(SlidingTabRow.FROM_TAB, 0) == R.id.game_nav_map
+        : state.getBoolean("returning_from_map");
     findViewById(R.id.journey_banner).setClipToOutline(true);
     exploreExpanded = state != null && state.getBoolean("explore_expanded");
     updateExploreDisclosure();
@@ -200,7 +207,13 @@ public final class IdentityActivity extends SessionActivity {
     findViewById(R.id.game_nav_home).setOnClickListener(v -> switchTab(HOME));
     findViewById(R.id.game_nav_my).setOnClickListener(v -> selectMyPage());
     findViewById(R.id.game_nav_map).setOnClickListener(
-        v -> openChild(RouteMapActivity.mainBrowseIntent(this)));
+        v -> {
+          if (openingChild) return;
+          returningFromMap = true;
+          openChild(RouteMapActivity.mainBrowseIntent(this)
+              .putExtra(SlidingTabRow.FROM_TAB, selectedTabId())
+              .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        });
     findViewById(R.id.game_nav_tour).setOnClickListener(v -> switchTab(EXPLORE));
     View.OnClickListener selectedTourClick = v ->
         openChild(StudentTourActivity.intent(this, model.choice.canonical().getDepartment()));
@@ -230,12 +243,17 @@ public final class IdentityActivity extends SessionActivity {
   @Override protected void onNewIntent(Intent intent) {
     super.onNewIntent(intent);
     setIntent(intent);
+    if (intent.getIntExtra(SlidingTabRow.FROM_TAB, 0) == R.id.game_nav_map) returningFromMap = true;
     entered = true;
     switchTab(destination(intent));
   }
 
   @Override protected void onResume() {
     super.onResume();
+    if (returningFromMap) {
+      navigation.startFrom(R.id.game_nav_map);
+      returningFromMap = false;
+    }
     resumed = true;
     openingChild = false;
     model.runtime.attach(this);
@@ -286,6 +304,7 @@ public final class IdentityActivity extends SessionActivity {
     state.putBoolean("explore_expanded", exploreExpanded);
     state.putBoolean("main_entered", entered);
     state.putInt("main_tab", tab);
+    state.putBoolean("returning_from_map", returningFromMap);
     state.putBoolean("main_login_requested", signInRequested);
     super.onSaveInstanceState(state);
   }
@@ -401,6 +420,12 @@ public final class IdentityActivity extends SessionActivity {
     entered = true;
     switchTab(MY);
     model.runtime.learningHistory().ifPresent(StudentLearningHistory::refresh);
+  }
+
+  private int selectedTabId() {
+    if (tab == EXPLORE) return R.id.game_nav_tour;
+    if (tab == MY || tab == EDIT) return R.id.game_nav_my;
+    return R.id.game_nav_home;
   }
 
   private void switchTab(int next) {
@@ -643,9 +668,7 @@ public final class IdentityActivity extends SessionActivity {
     ((TextView) findViewById(R.id.journey_dept_detail)).setText(software ? R.string.journey_software_route
         : hasDepartment ? R.string.journey_preview_detail : R.string.journey_pick_hint);
     bindLibraryJourney(entered && (tab == EXPLORE || tab == MY) ? s.getUid() : null);
-    findViewById(R.id.game_nav_home).setSelected(tab == HOME);
-    findViewById(R.id.game_nav_my).setSelected(tab == MY || editor);
-    findViewById(R.id.game_nav_tour).setSelected(tab == EXPLORE);
+    navigation.selectTab(selectedTabId());
     ViewCompat.setStateDescription(findViewById(R.id.game_nav_home), tab == HOME ? getString(R.string.game_main_home) : null);
     ViewCompat.setStateDescription(findViewById(R.id.game_nav_my), tab == MY || editor ? getString(R.string.game_main_my) : null);
     back.setEnabled(entered);
