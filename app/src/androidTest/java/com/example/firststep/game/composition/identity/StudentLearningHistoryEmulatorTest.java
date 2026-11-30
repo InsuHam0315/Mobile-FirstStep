@@ -46,6 +46,7 @@ import com.example.firststep.game.auth.ProfilePort;
 import com.example.firststep.game.composition.identity.StudentLearningHistory.VisitStatus;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import com.example.firststep.game.ui.tours.StudentTourActivity;
+import com.example.firststep.game.ui.tours.SoftwareFieldJourney;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseApp;
@@ -347,7 +348,10 @@ public final class StudentLearningHistoryEmulatorTest {
     String run = UUID.randomUUID().toString();
     String localDatabase = "history-office-ui-" + run + ".db";
 
-    try (Client client = new Client(context, run + "-office-ui")) {
+    android.os.Bundle args = InstrumentationRegistry.getArguments();
+    int authPort = Integer.parseInt(args.getString("firststepAuthPort", Integer.toString(AUTH_PORT)));
+    int storePort = Integer.parseInt(args.getString("firststepFirestorePort", Integer.toString(FIRESTORE_PORT)));
+    try (Client client = new Client(context, run + "-office-ui", authPort, storePort)) {
       String uid = client.signIn(run + "-owner");
       StudentLearningHistory history = client.history(localDatabase);
       confirm(history, uid);
@@ -355,14 +359,42 @@ public final class StudentLearningHistoryEmulatorTest {
           .softwareOfficeVisitedAtMillis);
       IdentityRuntime runtime = new LocalOfficeIdentity(client, history);
       instrumentation.runOnMainSync(() -> H07VariantFactory.setTestFactory(() -> runtime));
-      try (ActivityScenario<StudentTourActivity> ignored =
-               ActivityScenario.launch(StudentTourActivity.fieldIntroductionIntent(context))) {
+      SoftwareFieldJourney draft = SoftwareFieldJourney.bind(context, new android.content.Intent());
+      android.content.Intent previousOwner = SoftwareFieldJourney.resumeIntent(context);
+      draft.reached(SoftwareFieldJourney.Stage.WALKING);
+      draft.reached(SoftwareFieldJourney.Stage.ARRIVED);
+      confirm(history, null);
+      assertFalse(draft.isCurrent());
+      assertEquals(SoftwareFieldJourney.Stage.NONE, SoftwareFieldJourney.stage(context));
+      client.auth.signOut();
+      String other = client.signIn(run + "-other");
+      confirm(history, other);
+      assertEquals(SoftwareFieldJourney.Stage.NONE, SoftwareFieldJourney.stage(context));
+      assertFalse(SoftwareFieldJourney.bind(context, previousOwner).isCurrent());
+      draft.reached(SoftwareFieldJourney.Stage.OFFICE);
+      assertEquals(SoftwareFieldJourney.Stage.NONE, SoftwareFieldJourney.stage(context));
+      confirm(history, null);
+      client.auth.signOut();
+      assertEquals(uid, client.signIn(run + "-owner"));
+      confirm(history, uid);
+      assertEquals(SoftwareFieldJourney.Stage.ARRIVED, SoftwareFieldJourney.stage(context));
+      assertFalse(draft.isCurrent());
+      SoftwareFieldJourney.bind(context, new android.content.Intent()).reached(SoftwareFieldJourney.Stage.INTRODUCTION);
+      try (ActivityScenario<StudentTourActivity> intro =
+               ActivityScenario.launch(SoftwareFieldJourney.resumeIntent(context))) {
         awaitView(withText("사무실 찾기"));
         onView(withText("사무실 찾기")).perform(reveal(), click());
+        awaitView(withId(R.id.software_office_answer));
+        assertEquals(SoftwareFieldJourney.Stage.OFFICE, SoftwareFieldJourney.stage(context));
+      }
+      try (ActivityScenario<StudentTourActivity> ignored =
+               ActivityScenario.launch(SoftwareFieldJourney.resumeIntent(context))) {
+        awaitView(withId(R.id.software_office_answer));
         onView(withId(R.id.software_office_answer))
             .perform(reveal(), replaceText("151-104"), closeSoftKeyboard());
         onView(withId(R.id.software_office_submit)).perform(reveal(), click());
         awaitView(withId(R.id.software_office_my_page));
+        assertEquals(SoftwareFieldJourney.Stage.COMPLETE, SoftwareFieldJourney.stage(context));
         onView(withText("소프트웨어학과 사무실 방문 확인")).perform(reveal())
             .check(matches(isDisplayed()));
         StudentLearningHistory.State saved = awaitState(history,

@@ -33,6 +33,7 @@ import com.example.firststep.facility.Facility;
 import com.example.firststep.facility.FacilityRepository;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import com.example.firststep.game.ui.tours.SoftwareFieldDiscoveryActivity;
+import com.example.firststep.game.ui.tours.SoftwareFieldJourney;
 import com.example.firststep.game.device.authored.ArrivalPolicy;
 import com.example.firststep.location.LocationController;
 import com.example.firststep.map.SoftwareFieldEntrance;
@@ -87,7 +88,7 @@ public final class RouteMapActivity extends SessionActivity {
 
     /** Only the department's visit action may start an arrival check. */
     public static Intent softwareFieldVisitIntent(Context context) {
-        return digitalInformationHallIntent(context).putExtra(EXTRA_SOFTWARE_VISIT, true);
+        return SoftwareFieldJourney.ownedIntent(context, digitalInformationHallIntent(context).putExtra(EXTRA_SOFTWARE_VISIT, true));
     }
 
     public static Intent humanitiesOfficeIntent(Context context) {
@@ -122,6 +123,8 @@ public final class RouteMapActivity extends SessionActivity {
     private String pendingDialog;
     private boolean fieldVisit, permissionAsked, resumed, cameraOpening;
     private int fieldLocationRequest;
+    private SoftwareFieldJourney fieldJourney;
+    private Runnable stopWatchingField;
     private String facilityId;
     private Building building;
     private android.app.Dialog placeDialog;
@@ -162,6 +165,7 @@ public final class RouteMapActivity extends SessionActivity {
                 ? state.getString(EXTRA_CLASS_ROOM) : getIntent().getStringExtra(EXTRA_CLASS_ROOM);
         mobileRoom = state == null ? getIntent().getBooleanExtra(EXTRA_MOBILE_ROOM, false)
                 : state.getBoolean(STATE_MOBILE_ROOM);
+        if (fieldVisit) fieldJourney = SoftwareFieldJourney.bind(this, getIntent());
         permissionAsked = state != null && state.getBoolean(STATE_PERMISSION_ASKED);
         if (browseOnly) {
             facilityId = state == null ? getIntent().getStringExtra(EXTRA_FACILITY_ID)
@@ -710,6 +714,8 @@ public final class RouteMapActivity extends SessionActivity {
     }
     private void resumeFieldLocation() {
         if (isFinishing() || cameraOpening) return;
+        if (!fieldJourney.isCurrent()) { finish(); return; }
+        fieldJourney.reached(SoftwareFieldJourney.Stage.WALKING);
         if (!LocationController.hasPermission(this)) {
             showStatus(getString(R.string.map_field_permission));
             if (!permissionAsked) requestFieldPermission();
@@ -780,14 +786,15 @@ public final class RouteMapActivity extends SessionActivity {
 
     /** Consumes foreground evidence. Only the Android listener above supplies live fixes. */
     ArrivalPolicy.Verdict acceptFieldFix(ArrivalPolicy.Fix fix, long nowElapsedRealtimeNanos) {
-        if (!fieldVisit || !resumed || isFinishing() || cameraOpening
+        if (!fieldVisit || !resumed || isFinishing() || cameraOpening || !fieldJourney.isCurrent()
                 || !LocationController.hasPermission(this)) return ArrivalPolicy.Verdict.INVALID;
         ArrivalPolicy.Verdict verdict = ArrivalPolicy.evaluate(SoftwareFieldEntrance.REGION, fix, nowElapsedRealtimeNanos);
         switch (verdict) {
             case ADMITTED:
                 cameraOpening = true;
                 stopLocation();
-                startActivity(new Intent(this, SoftwareFieldDiscoveryActivity.class));
+                fieldJourney.reached(SoftwareFieldJourney.Stage.ARRIVED);
+                startActivity(SoftwareFieldJourney.ownedIntent(this, new Intent(this, SoftwareFieldDiscoveryActivity.class)));
                 finish();
                 break;
             case NOT_ARRIVED:
@@ -826,6 +833,7 @@ public final class RouteMapActivity extends SessionActivity {
 
     @Override protected void onPause() {
         resumed = false;
+        if (stopWatchingField != null) { stopWatchingField.run(); stopWatchingField = null; }
         stopLocation();
         if (map != null) {
             map.current(null);
@@ -839,7 +847,10 @@ public final class RouteMapActivity extends SessionActivity {
         resumed = true;
         if (map == null) return;
         map.active(true);
-        if (fieldVisit) resumeFieldLocation();
+        if (fieldVisit) {
+            stopWatchingField = fieldJourney.watchOwner(this::finish);
+            resumeFieldLocation();
+        }
         else if (locationWanted || (mapFirst && LocationController.hasPermission(this))) {
             boolean keepFollowing = followCenter;
             locate();

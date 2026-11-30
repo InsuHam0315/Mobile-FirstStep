@@ -6,6 +6,7 @@ import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static org.hamcrest.Matchers.not;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.junit.Assert.assertEquals;
 
 import android.Manifest;
@@ -35,6 +36,7 @@ public final class SoftwareFieldDiscoveryTest {
         StudentTourActivity.class.getName(), null, true);
     try (ActivityScenario<SoftwareFieldDiscoveryActivity> camera = ActivityScenario.launch(
         new Intent(context, SoftwareFieldDiscoveryActivity.class))) {
+      onView(withText(R.string.field_arrival_camera)).perform(click());
       FieldLookControls.startManualSearch();
       FieldLookControls.turnTowardKangrin();
       camera.moveToState(Lifecycle.State.CREATED);

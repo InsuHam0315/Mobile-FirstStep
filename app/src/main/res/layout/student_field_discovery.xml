@@ -12,6 +12,9 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:importantForAccessibility="noHideDescendants" />
+        <ImageView android:id="@+id/field_arrival_photo" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:scaleType="centerCrop"
+            android:src="@drawable/digital_information_entrance" android:importantForAccessibility="no" />
         <ImageButton
             android:id="@+id/field_discovery_kangrin"
             android:layout_width="100dp"
@@ -37,6 +40,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/field_discovery_back" />
+        <Button android:id="@+id/field_more_hint" style="@style/GameCampusGlassSecondary"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/field_more_hint" android:visibility="gone" />
         <TextView
             android:id="@+id/field_discovery_title"
             style="@style/GameCampusGlassText"

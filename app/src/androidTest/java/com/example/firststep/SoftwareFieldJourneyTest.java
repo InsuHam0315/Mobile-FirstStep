@@ -59,13 +59,19 @@ public final class SoftwareFieldJourneyTest {
         map.acceptFieldFix(new ArrivalPolicy.Fix(35.945430, 126.682754, 6f, now, false), now);
       });
 
+      FieldLookControls.await(R.id.field_discovery_alternative);
+      onView(withText(R.string.field_arrival_title)).check(matches(isDisplayed()));
+      onView(withText(R.string.field_arrival_camera)).check(matches(isDisplayed()));
       if ("true".equals(InstrumentationRegistry.getArguments().getString("externalFieldRotation"))) {
+        onView(withId(R.id.field_discovery_retry)).perform(click());
         FieldLookControls.await(R.id.field_look_manual);
         onView(withId(R.id.field_discovery_kangrin)).check(matches(org.hamcrest.Matchers.not(isDisplayed())));
         android.util.Log.i("FieldLookJourney", "Waiting for virtual device to turn");
         FieldLookControls.await(R.id.field_discovery_kangrin);
       } else {
         FieldLookControls.startManualSearch();
+        onView(withId(R.id.field_more_hint)).perform(click());
+        onView(withText(R.string.field_next_hint)).perform(click());
         FieldLookControls.turnTowardKangrin();
       }
       onView(withId(R.id.field_discovery_kangrin)).perform(reveal(), click());
@@ -73,6 +79,10 @@ public final class SoftwareFieldJourneyTest {
           context.getString(R.string.student_tour_field_intro_title));
       onView(withText(R.string.student_tour_open_quiz)).check(doesNotExist());
       onView(withText("사무실 찾기")).perform(reveal(), click());
+      onView(withId(R.id.field_office_hints)).perform(reveal(), click());
+      onView(withText(R.string.field_office_hint_one)).perform(reveal()).check(matches(isDisplayed()));
+      onView(withId(R.id.field_office_hints)).perform(reveal(), click());
+      onView(withText(R.string.field_office_hint_two)).perform(reveal()).check(matches(isDisplayed()));
       onView(withId(R.id.software_office_answer)).perform(reveal(), replaceText("151-104"), closeSoftKeyboard());
       onView(withId(R.id.software_office_submit)).perform(reveal(), click());
       onView(withText("소프트웨어학과 사무실 방문 확인")).perform(reveal()).check(matches(isDisplayed()));

@@ -39,6 +39,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
   private boolean softwareFieldVisit;
   String officeAnswer = "";
   boolean officeAnswerRejected;
+  int officeHintLevel;
   private boolean submitted;
   private boolean initialized;
 
@@ -103,6 +104,13 @@ public final class StudentTourViewModel extends AndroidViewModel {
     if (softwareFieldVisit) {
       directEntry = true;
       restoreOfficeVisit(saved);
+      if (recording != null && recording.hasSoftwareOfficeVisit()) {
+        page = Page.OFFICE_CONFIRMED;
+        history.setValue(History.SAVED);
+      } else if (saved == null && recording != null
+          && SoftwareFieldJourney.stage(getApplication()) == SoftwareFieldJourney.Stage.OFFICE) {
+        page = Page.OFFICE_FIND;
+      }
       return;
     }
     if (saved == null) return;
@@ -144,6 +152,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
     out.putString("department", tour == null ? null : tour.name);
     if (softwareFieldVisit) {
       out.putString("office_page", page.name());
+      out.putInt("office_hint", officeHintLevel);
       out.putString("office_answer", officeAnswer);
       out.putBoolean("office_answer_rejected", officeAnswerRejected);
       if (recording != null) out.putString("history_owner", recording.sessionKey());
@@ -240,9 +249,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
   }
 
   boolean ownerStillCurrent() {
-    if (recording == null) return true;
-    StudentLearningHistory store = learningHistory();
-    return store != null && store.begin(recording.sessionKey()) != null;
+    return recording == null || recording.isCurrent();
   }
 
   private StudentLearningHistory learningHistory() {
@@ -270,6 +277,7 @@ public final class StudentTourViewModel extends AndroidViewModel {
 
   private void restoreOfficeVisit(Bundle saved) {
     if (saved == null) return;
+    officeHintLevel = Math.max(0, Math.min(2, saved.getInt("office_hint")));
     String previousPage = saved.getString("office_page");
     if (Page.OFFICE_FIND.name().equals(previousPage)) {
       page = Page.OFFICE_FIND;

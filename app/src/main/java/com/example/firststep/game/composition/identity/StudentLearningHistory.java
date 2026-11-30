@@ -90,6 +90,13 @@ public final class StudentLearningHistory {
 
     public String sessionKey() { return owner.key; }
 
+    public boolean isCurrent() { return current(owner); }
+
+    /** UI-thread snapshot of the existing office stamp, including a locally committed pending upload. */
+    public boolean hasSoftwareOfficeVisit() {
+      return current(owner) && state.softwareOfficeVisitedAtMillis > 0;
+    }
+
     /** Store the first software office visit recorded by the course for this account. */
     public void completeSoftwareOfficeVisit(Consumer<Boolean> saved) {
       long now = System.currentTimeMillis();

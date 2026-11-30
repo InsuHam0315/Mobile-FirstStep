@@ -52,10 +52,13 @@ public final class StudentTourActivity extends SessionActivity {
   private TextView historyStatus;
   private MaterialButton retrySave;
   private MaterialButton officeMyPage;
+  private ImageView officeStamp;
   private TourShakeInput shakeInput;
   private TextView discoveryInstructions;
   private boolean resumed;
   private boolean ready;
+  private SoftwareFieldJourney fieldJourney;
+  private Runnable stopWatchingField;
 
   public static Intent intent(Context context) {
     return new Intent(context, StudentTourActivity.class);
@@ -76,7 +79,7 @@ public final class StudentTourActivity extends SessionActivity {
 
   private static Intent destinationMap(Context context, String department) {
     if (StudentTourCatalog.departmentNameForId("software").equals(department)) {
-      return RouteMapActivity.softwareFieldVisitIntent(context);
+      return SoftwareFieldJourney.resumeIntent(context);
     }
     if (StudentTourCatalog.departmentNameForId("korean").equals(department)) {
       return RouteMapActivity.humanitiesOfficeIntent(context);
@@ -85,7 +88,7 @@ public final class StudentTourActivity extends SessionActivity {
   }
 
   public static Intent fieldIntroductionIntent(Context context) {
-    return screenIntent(context, StudentTourCatalog.departmentNameForId("software"), Screen.FIELD_INTRO);
+    return SoftwareFieldJourney.ownedIntent(context, screenIntent(context, StudentTourCatalog.departmentNameForId("software"), Screen.FIELD_INTRO));
   }
 
   public static Intent resourcesIntent(Context context) {
@@ -122,6 +125,7 @@ public final class StudentTourActivity extends SessionActivity {
     String requestedScreen = getIntent().getStringExtra(EXTRA_SCREEN);
     screen = requestedScreen == null ? Screen.OVERVIEW : Screen.valueOf(requestedScreen);
     if (screen == Screen.FIELD_INTRO) {
+      fieldJourney = SoftwareFieldJourney.bind(this, getIntent());
       getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     }
     setContentView(R.layout.game_student_tour_activity);
@@ -172,6 +176,10 @@ public final class StudentTourActivity extends SessionActivity {
   protected void onResume() {
     super.onResume();
     resumed = true;
+    if (fieldJourney != null) {
+      if (!fieldJourney.isCurrent()) { finish(); return; }
+      stopWatchingField = fieldJourney.watchOwner(this::finish);
+    }
     if (model != null && !model.ownerStillCurrent()) {
       finish();
       return;
@@ -182,13 +190,14 @@ public final class StudentTourActivity extends SessionActivity {
   @Override
   protected void onPause() {
     resumed = false;
+    if (stopWatchingField != null) { stopWatchingField.run(); stopWatchingField = null; }
     shakeInput.stop();
     if (ready) model.persistDraft();
     super.onPause();
   }
 
   private void render() {
-    if (!model.ownerStillCurrent()) {
+    if ((fieldJourney != null && !fieldJourney.isCurrent()) || !model.ownerStillCurrent()) {
       finish();
       return;
     }
@@ -197,6 +206,7 @@ public final class StudentTourActivity extends SessionActivity {
     historyStatus = null;
     retrySave = null;
     officeMyPage = null;
+    officeStamp = null;
     discoveryInstructions = null;
     switch (model.page) {
       case CHOOSER:
@@ -325,8 +335,11 @@ public final class StudentTourActivity extends SessionActivity {
     hero(getString(R.string.student_tour_field_intro_title),
         getString(R.string.student_tour_field_greeting), true);
     reading();
-    button(content, R.string.software_office_mission_start, true,
-        () -> move(StudentTourViewModel.Page.OFFICE_FIND));
+    button(content, R.string.software_office_mission_start, true, () -> {
+      if (!fieldJourney.isCurrent()) { finish(); return; }
+      fieldJourney.reached(SoftwareFieldJourney.Stage.OFFICE);
+      move(StudentTourViewModel.Page.OFFICE_FIND);
+    });
   }
 
   private void findOffice() {
@@ -336,6 +349,16 @@ public final class StudentTourActivity extends SessionActivity {
     TextInputLayout field = (TextInputLayout) getLayoutInflater()
         .inflate(R.layout.game_software_office_answer, panel, false);
     panel.addView(field);
+    model.officeHintLevel = Math.max(model.officeHintLevel, fieldJourney.hintLevel(SoftwareFieldJourney.Stage.OFFICE));
+    TextView hintText = body(panel, "");
+    hintText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    MaterialButton hint = button(panel, R.string.field_more_hint, false, () -> {
+      model.officeHintLevel = Math.min(2, model.officeHintLevel + 1);
+      fieldJourney.rememberHint(SoftwareFieldJourney.Stage.OFFICE, model.officeHintLevel);
+      showOfficeClue(hintText);
+    });
+    hint.setId(R.id.field_office_hints);
+    showOfficeClue(hintText);
     TextInputEditText answer = field.findViewById(R.id.software_office_answer);
     answer.setText(model.officeAnswer);
     showOfficeHint(field);
@@ -366,6 +389,15 @@ public final class StudentTourActivity extends SessionActivity {
     button(content, R.string.student_tour_previous, false, this::back);
   }
 
+  private void showOfficeClue(TextView note) {
+    int level = model.officeHintLevel;
+    note.setVisibility(level > 0 ? View.VISIBLE : View.GONE);
+    if (level > 0) note.setText(level == 1 ? R.string.field_office_hint_one : R.string.field_office_hint_two);
+    MaterialButton hint = content.findViewById(R.id.field_office_hints);
+    hint.setVisibility(level < 2 ? View.VISIBLE : View.GONE);
+    hint.setText(level == 0 ? R.string.field_more_hint : R.string.field_next_hint);
+  }
+
   private void showOfficeHint(TextInputLayout field) {
     field.setError(model.officeAnswerRejected
         ? getString(R.string.software_office_mission_hint) : null);
@@ -379,6 +411,11 @@ public final class StudentTourActivity extends SessionActivity {
     hero(getString(R.string.software_office_mission_confirmed),
         getString(R.string.software_office_location), false);
     LinearLayout panel = card(content);
+    officeStamp = new ImageView(this);
+    officeStamp.setId(R.id.field_office_stamp);
+    officeStamp.setImageResource(R.drawable.explore_visit_stamp);
+    officeStamp.setContentDescription(getString(R.string.field_office_stamp));
+    panel.addView(officeStamp, new LinearLayout.LayoutParams(dp(64), dp(64)));
     historyStatus = body(panel, "");
     historyStatus.setId(R.id.software_office_save_status);
     historyStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -631,6 +668,7 @@ public final class StudentTourActivity extends SessionActivity {
       }
       historyStatus.setText(message);
       boolean saved = state == StudentTourViewModel.History.SAVED;
+      officeStamp.setVisibility(saved ? View.VISIBLE : View.GONE);
       officeMyPage.setVisibility(saved ? View.VISIBLE : View.GONE);
       retrySave.setVisibility(state == StudentTourViewModel.History.FAILED ? View.VISIBLE : View.GONE);
       return;
