@@ -34,6 +34,7 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
     return instance;
   }
 
+  private final ProfilePhotoStore photos;
   private final FirebaseAuthPort auth;
   private final ProfilePort profiles;
   private final GoogleCredentialSource credentials;
@@ -66,6 +67,7 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
             .build());
     credentials = new GoogleCredentialSource(c, BuildConfig.H07_WEB_CLIENT_ID);
     auth = new FirebaseAuthPort(firebaseAuth, credentials, ((IdentityApplication) c).inactivity());
+    photos = new ProfilePhotoStore(db, firebaseAuth, auth::authorizes);
     profiles = new FirestoreProfilePort(db, firebaseAuth, auth::authorization);
     progressSession =
         new AccountProgressSession(
@@ -92,6 +94,8 @@ public final class FirebaseIdentityRuntime implements IdentityRuntime {
       if (uid == null) history.confirm(null);
     });
   }
+
+  @Override public Optional<ProfilePhotoStore> profilePhotos() { return Optional.of(photos); }
 
   public AuthPort auth() {
     return auth;

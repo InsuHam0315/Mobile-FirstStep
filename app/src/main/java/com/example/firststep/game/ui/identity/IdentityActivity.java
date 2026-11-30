@@ -54,6 +54,7 @@ public final class IdentityActivity extends SessionActivity {
       + "?menuCd=DOM_000000103001000000&sso=ok";
   private static final int HOME = 0, MY = 1, EXPLORE = 2, EDIT = 3;
   private IdentityViewModel model;
+  private ProfilePhotoPicker photos;
   private EditText name, student;
   private MaterialAutoCompleteTextView college, department;
   private List<String> collegeOptions = Collections.emptyList(), departmentOptions = Collections.emptyList();
@@ -118,6 +119,9 @@ public final class IdentityActivity extends SessionActivity {
             getApplicationContext()));
       }
     }).get(IdentityViewModel.class);
+    photos = new ProfilePhotoPicker(this, model.runtime.profilePhotos().orElse(null),
+        () -> model.controller.state().getUid(), worker, state == null ? null : state.getString("photo_owner"));
+    findViewById(R.id.my_photo).setClipToOutline(true);
     name = findViewById(R.id.game_identity_name);
     student = findViewById(R.id.game_identity_student);
     college = findViewById(R.id.game_identity_college);
@@ -248,12 +252,14 @@ public final class IdentityActivity extends SessionActivity {
   }
 
   @Override protected void onDestroy() {
+    photos.bind(null);
     worker.shutdown();
     model.runtime.detach(this);
     super.onDestroy();
   }
 
   @Override protected void onSaveInstanceState(Bundle state) {
+    state.putString("photo_owner", photos.pendingUid());
     state.putBoolean("main_entered", entered);
     state.putInt("main_tab", tab);
     state.putBoolean("main_login_requested", signInRequested);
@@ -417,7 +423,7 @@ public final class IdentityActivity extends SessionActivity {
     renderPickers(draft, canEdit, ownerChanged);
     visible(R.id.game_identity_welcome, !entered);
     boolean showingHome = entered && tab == HOME;
-    visible(R.id.game_home_blurred_artwork, showingHome);
+    visible(R.id.game_home_blurred_artwork, showingHome || (entered && tab == MY));
     visible(R.id.game_main_dashboard, showingHome);
     visible(R.id.student_explore_tab, entered && tab == EXPLORE);
     boolean editor = tab == EDIT;
@@ -425,9 +431,9 @@ public final class IdentityActivity extends SessionActivity {
     visible(R.id.my_page_overview, !editor);
     visible(R.id.my_page_title, editor);
     visible(R.id.my_footer_space, !editor);
-    styleNavigation(entered && tab == MY);
-    findViewById(R.id.game_identity_root).setBackgroundColor(editor ? android.graphics.Color.TRANSPARENT : getColor(R.color.my_page_paper));
-    int pageText = editor ? getColor(R.color.game_glass_text) : getColor(R.color.my_page_ink);
+    photos.bind(entered && tab == MY ? s.getUid() : null);
+    findViewById(R.id.game_identity_root).setBackgroundColor(editor ? android.graphics.Color.TRANSPARENT : 0xA8111938);
+    int pageText = getColor(R.color.game_glass_text);
     for (int id : new int[] {R.id.my_page_title, R.id.game_identity_status, R.id.game_identity_logout, R.id.game_identity_reselect}) {
       ((TextView) findViewById(id)).setTextColor(pageText);
     }
@@ -605,28 +611,6 @@ public final class IdentityActivity extends SessionActivity {
     progressActive = active;
     if (active) { progress.resume(); main.postDelayed(tick, 1000L); }
     else { main.removeCallbacks(tick); progress.pause(); }
-  }
-
-  private Boolean lightNavigation;
-
-  private void styleNavigation(boolean light) {
-    if (lightNavigation != null && lightNavigation == light) return;
-    lightNavigation = light;
-    findViewById(R.id.game_identity_shell).setBackgroundColor(light
-        ? getColor(R.color.my_page_paper) : android.graphics.Color.TRANSPARENT);
-    com.example.firststep.game.ui.visual.ArtworkGlassLayout bar = findViewById(R.id.game_main_navigation);
-    bar.setSurfaceVisible(!light);
-    bar.setBackgroundResource(light ? R.drawable.my_navigation_surface : 0);
-    for (int id : new int[] {R.id.game_nav_home, R.id.game_nav_map, R.id.game_nav_tour, R.id.game_nav_my}) {
-      Button button = findViewById(id);
-      button.setTextColor(getColorStateList(light ? R.color.my_navigation_text : R.color.game_main_nav_text));
-      button.setCompoundDrawableTintList(getColorStateList(light ? R.color.my_navigation_text : R.color.game_main_nav_icon));
-      androidx.core.view.ViewCompat.setBackgroundTintList(button, getColorStateList(light ? R.color.my_navigation_selection : R.color.game_main_nav_background));
-    }
-    androidx.core.view.WindowInsetsControllerCompat bars =
-        androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-    bars.setAppearanceLightStatusBars(light);
-    bars.setAppearanceLightNavigationBars(light);
   }
 
   private void resetVisitHistory(int message) {

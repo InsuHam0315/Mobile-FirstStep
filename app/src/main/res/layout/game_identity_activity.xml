@@ -52,12 +52,21 @@
                         android:accessibilityHeading="true" />
                     <LinearLayout android:id="@+id/my_page_overview" android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:orientation="vertical">
+                        <FrameLayout android:layout_width="88dp" android:layout_height="88dp"
+                            android:layout_gravity="center_horizontal" android:layout_marginTop="12dp">
+                            <ImageButton android:id="@+id/my_photo" android:layout_width="match_parent" android:layout_height="match_parent"
+                                android:background="@drawable/my_photo_circle" android:padding="0dp" android:scaleType="centerCrop"
+                                android:src="@drawable/my_profile_avatar" android:contentDescription="프로필 사진 변경" />
+                            <ImageView android:layout_width="27dp" android:layout_height="27dp" android:padding="5dp"
+                                android:layout_gravity="bottom|end" android:background="@drawable/my_photo_circle"
+                                android:src="@drawable/my_photo_camera" android:importantForAccessibility="no" />
+                        </FrameLayout>
                         <com.google.android.material.button.MaterialButton xmlns:app="http://schemas.android.com/apk/res-auto"
                             android:id="@+id/game_identity_begin_edit" style="@style/MyOverviewAction"
                             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
                             android:gravity="center" android:textAlignment="center" android:maxLines="4" android:singleLine="false"
                             android:textSize="19sp" android:textStyle="bold" android:textColor="@color/my_page_ink"
-                            app:icon="@drawable/my_profile_avatar" app:iconGravity="textTop" app:iconTint="@null" app:iconSize="88dp" app:iconPadding="10dp" />
+                            android:minHeight="48dp" />
                         <com.google.android.material.button.MaterialButton android:id="@+id/my_profile_edit_link" style="@style/MyOverviewAction"
                             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
                             android:gravity="start|center_vertical" android:text="@string/my_info_edit" android:drawableEnd="@drawable/my_profile_chevron" />

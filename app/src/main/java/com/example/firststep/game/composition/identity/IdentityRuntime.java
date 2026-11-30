@@ -29,6 +29,8 @@ public interface IdentityRuntime extends AutoCloseable {
     return Optional.empty();
   }
 
+  default Optional<ProfilePhotoStore> profilePhotos() { return Optional.empty(); }
+
   Kind kind();
 
   void attach(Activity activity);

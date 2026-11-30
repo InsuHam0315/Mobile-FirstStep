@@ -2,8 +2,8 @@
     android:id="@+id/game_main_navigation" android:layout_width="match_parent"
     android:layout_height="wrap_content" android:orientation="horizontal"
     android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
-    android:layout_marginTop="8dp" android:layout_marginBottom="10dp"
-    android:elevation="10dp" android:padding="6dp">
+    android:layout_marginTop="4dp" android:layout_marginBottom="4dp"
+    android:elevation="10dp" android:padding="3dp">
     <Button android:id="@+id/game_nav_home" style="@style/GameMainNavigationButton"
         android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:drawableTop="@drawable/student_nav_home" android:text="@string/game_main_home" />
