@@ -57,8 +57,7 @@ public final class CampusBuildingMapTest {
                     shot.recycle();
                 }
             }
-            onView(withId(R.id.map_more_actions)).perform(click());
-            onView(withText(R.string.map_information)).perform(click());
+            onView(withId(R.id.map_info_button)).perform(click());
             onView(withText(R.string.map_information_details)).inRoot(isDialog()).check(matches(isDisplayed()));
             onView(withText(android.R.string.ok)).inRoot(isDialog()).perform(click());
         }

@@ -1,7 +1,7 @@
 package com.example.firststep.game.home;
 
 import static androidx.test.espresso.Espresso.onView;
-import static androidx.test.espresso.Espresso.pressBack;
+
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.swipeLeft;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
@@ -33,13 +33,26 @@ import org.junit.runner.RunWith;
 public class MapTouchRegionsTest {
     private final Context context = ApplicationProvider.getApplicationContext();
 
-    @Test public void mapMenuReceivesTapWithoutSelectingBuildingUnderneath() {
+    @Test public void informationButtonOpensWithoutSelectingBuildingUnderneath() {
         try (ActivityScenario<RouteMapActivity> screen =
                      ActivityScenario.launch(RouteMapActivity.mainBrowseIntent(context))) {
-            onView(withId(R.id.map_more_actions)).perform(click());
+            onView(withId(R.id.map_info_button)).perform(click());
             onView(withText(R.string.map_information)).check(matches(isDisplayed()));
-            pressBack();
+            onView(withText(android.R.string.ok)).perform(click());
             onView(withId(R.id.map_place_card)).check(matches(not(isDisplayed())));
+        }
+    }
+
+    @Test public void renderingErrorOffersRetryAndClearsOnRetry() {
+        assumeTrue(BuildConfig.NAVER_MAP_CONFIGURED);
+        try (ActivityScenario<RouteMapActivity> screen =
+                     ActivityScenario.launch(RouteMapActivity.mainBrowseIntent(context))) {
+            onView(withText(R.string.game_campus_map_retry)).check(matches(not(isDisplayed())));
+            screen.onActivity(a -> com.naver.maps.map.NaverMapSdk.getInstance(a)
+                    .getOnAuthFailedListener().onAuthFailed(null));
+            onView(withText(R.string.map_provider_auth_failed)).check(matches(isDisplayed()));
+            onView(withText(R.string.game_campus_map_retry)).perform(click());
+            onView(withText(R.string.game_campus_map_retry)).check(matches(not(isDisplayed())));
         }
     }
 

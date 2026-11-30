@@ -28,6 +28,12 @@ public final class CampusMapNavigationTest {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         try (ActivityScenario<RouteMapActivity> screen =
                      ActivityScenario.launch(RouteMapActivity.mainBrowseIntent(context))) {
+            onView(withId(R.id.map_building_lookup)).perform(click());
+            onView(withId(R.id.building_search_query)).perform(replaceText("보건실"), closeSoftKeyboard());
+            onView(withText("보건진료소")).perform(click());
+            onView(withText(R.string.map_facility_guide)).check(matches(isDisplayed()));
+            onView(withText(android.R.string.ok)).perform(click());
+            onView(withId(R.id.map_frame_campus)).perform(click());
             onView(withId(R.id.map_official_tour)).perform(click());
             onView(withId(R.id.campus_web_root)).check(matches(isDisplayed()));
             onView(withId(R.id.campus_web_close)).perform(click());
