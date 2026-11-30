@@ -5,7 +5,6 @@
     <string name="story_official">학과 홈페이지에서 소개 읽기</string>
     <string name="story_details">자료와 더 알아보기</string>
     <string name="story_fold">추가 자료 접기</string>
-    <string name="story_play">영상 재생</string>
     <string name="story_video_load">영상을 불러오는 중…</string>
     <string name="story_video_error">영상을 불러오지 못했어요. 학교 영상 페이지에서 다시 열 수 있어요.</string>
     <string name="story_video_original">학교 영상 페이지 열기</string>

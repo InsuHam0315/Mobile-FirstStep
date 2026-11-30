@@ -248,11 +248,11 @@ public final class StudentTourActivity extends SessionActivity {
         break;
       case INTRO:
         switch (screen) {
-          case OVERVIEW: overview(); break;
+          case OVERVIEW:
+          case LEARNING:
+          case FIELD_INTRO: departmentStory(); break;
           case DESTINATION: destination(); break;
           case RESOURCES: resources(); break;
-          case LEARNING: intro(); break;
-          case FIELD_INTRO: fieldIntroduction(); break;
         }
         break;
       case KANGRIN: kangrin(); break;
@@ -295,12 +295,8 @@ public final class StudentTourActivity extends SessionActivity {
     button(content, R.string.student_tour_close, false, this::finish);
   }
 
-  private void overview() {
-    departmentStory();
-  }
-
   private void departmentStory() {
-    View story = getLayoutInflater().inflate(R.layout.student_department_story, content, false);
+    View story = getLayoutInflater().inflate(R.layout.student_tour_intro_header, content, false);
     content.addView(story);
     boolean field = screen == Screen.FIELD_INTRO;
     boolean learning = screen == Screen.LEARNING;
@@ -447,14 +443,6 @@ public final class StudentTourActivity extends SessionActivity {
     body(panel, getString(office.contact)).setTextIsSelectable(true);
     button(panel, R.string.student_tour_office_source, false,
         () -> openSource(office.sourceUrl));
-  }
-
-  private void intro() {
-    departmentStory();
-  }
-
-  private void fieldIntroduction() {
-    departmentStory();
   }
 
   private void findOffice() {
