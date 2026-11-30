@@ -56,3 +56,5 @@ Team design integration `fa3f505` includes the welcome, guide, narration, discov
 [Korean department guide](korean-guide/README.md) adds offline introduction and practice to the existing guest and campus guide routes. The API 35 portrait and landscape checks passed for `dab8fdc`.
 
 [Software department field tour](software-field-tour/README.md) connects the Digital Information Hall entrance, camera discovery, department introduction and quiz.
+
+[Student timetable and self-guided visits](student-timetable/README.md) connects the home class card to the [campus map](map-home/README.md). [Firebase](firebase/README.md) owns account profile thumbnails.

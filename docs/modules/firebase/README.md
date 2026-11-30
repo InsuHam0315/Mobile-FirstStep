@@ -30,3 +30,10 @@ Configured builds read the existing ignored `app/google-services.json` for the a
 The [dedicated emulator configuration](../../../firebase/student-history.local.json) runs Auth on 19094 and Firestore on 18084. From the `firebase` directory run `firebase emulators:exec --only auth,firestore --project demo-firststep-h07 --config student-history.local.json "npm test"`. Nine local cases passed, including owner/profile/provider checks, denied malformed writes, immutable first completion and concurrent transaction restore. The [Android SDK fixture](../../../app/src/androidTest/java/com/example/firststep/game/composition/identity/StudentLearningHistoryEmulatorTest.java) passed using the same emulator pair and instrumentation arg `firststepStudentHistorySdk=true`. It verified offline queue persistence, restore through a second SDK client with a fresh local cache, and account switching.
 
 For the Kakao launcher and rollout gates, see [Kakao account sign-in](../kakao-login/README.md). The candidate rules have ten local cases including Kakao access and cross-provider isolation.
+
+
+## Account profile thumbnail
+
+The My tab uses ProfilePhotoPicker (game/ui/identity) to open the system picker, crop the chosen image to 192 × 192, and encode a JPEG. ProfilePhotoStore (game/composition/identity) observes, replaces or deletes the signed-in owner's thumbnail at users/{uid}/privateProfile/avatar. Closing the screen detaches the listener. The stored field is a binary jpeg of up to 65536 bytes. The account profile and office-visit records have separate documents.
+
+The production database for firststep-a952f is in asia-northeast3. Firestore ruleset 19965bc6-c5e9-4b7e-b70d-24515867fbea includes the owner-only photo rule. Fourteen rule cases passed before activation. StudentLearningHistoryEmulatorTest.profilePhotoReplicatesReplacementAndDeletionBetweenSameOwnerClients separately passed with two authenticated SDK clients against the local Auth and Firestore emulators. It confirms overwrite and deletion through a server read. No production profile was written for this test.

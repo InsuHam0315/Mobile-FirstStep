@@ -1,5 +1,14 @@
 {
   "schemaVersion": 1,
+  "campusLauncherAndTimetable": {
+    "base": "938ee3b",
+    "application": "5d52c0c",
+    "testCorrection": "153c660",
+    "apkSha256": "1698ACEFFA0614FF5FE79C02FCA16693968F4FE4F5C05102AD0AE8437369ADFA",
+    "verification": "267 JVM cases, debug APK, androidTest APK and lint (251 warnings, zero errors). Isolated Android runs: 22 identity/map, 2 live bus/saved-library regression checks, 1 same-owner SDK photo lifecycle. 14 local access rules checks before production rule deployment. Integrated build rerun after the test-only change: 7 tasks executed, 75 up to date.",
+    "scope": "KSNU and Kangrin icon, timetable offering 117655, optional student checklists, campus life feeds and map, owner profile photo.",
+    "limits": "One course; timetable and self-checks stored per owner per installation. Seven additional map centers are for browsing. Same-account avatar tested using local emulators; two real phones not exercised."
+  },
   "campusPolish": {
     "applicationCommit": "f139d24",
     "coverage": "Welcome, home search, map controls and attribution, in-app university web viewer, My Page history and profile editor."

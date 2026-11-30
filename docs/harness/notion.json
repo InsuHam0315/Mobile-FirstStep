@@ -16,6 +16,10 @@
   "documentTypeProperty": "문서 구분",
   "activeDocumentType": "브랜치 개발일지",
   "branches": {
+    "codex/campus-launcher-icon": {
+      "pageId": "428ed980-d97e-811b-be0b-cd3a39102318",
+      "url": "https://www.notion.so/428ed980d97e811bbe0bcd3a39102318"
+    },
     "codex/software-field-tour": {
       "pageId": "427ed980-d97e-814f-af6b-c6fb94a2aa38",
       "url": "https://www.notion.so/427ed980d97e814faf6bc6fb94a2aa38"
