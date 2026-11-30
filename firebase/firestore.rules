@@ -76,7 +76,10 @@ service cloud.firestore {
       allow list, delete: if false;
     }
     // The library stamp records the student's own on-site check, independent of fieldVisits.
-    match /users/{uid}/campusJourneys/central-library-v1 {
+    match /users/{uid}/campusJourneys/{courseId} {
+      function libraryOwner() {
+        return courseId in ['central-library-v1', 'hwangryong-library-v1'] && studentHistoryOwner(uid);
+      }
       function validJourney() {
         let d = request.resource.data;
         return d.keys().hasAll(['schemaVersion','step','completedAtMillis'])
@@ -88,9 +91,9 @@ service cloud.firestore {
             || (d.step == 3 && d.completedAtMillis > 0 && d.completedAtMillis <= 253402300799999
                 && afterTourReset(uid, d.completedAtMillis)));
       }
-      allow get: if studentHistoryOwner(uid);
-      allow create: if studentHistoryOwner(uid) && validJourney();
-      allow update: if studentHistoryOwner(uid) && validJourney()
+      allow get: if libraryOwner();
+      allow create: if libraryOwner() && validJourney();
+      allow update: if libraryOwner() && validJourney()
         && request.resource.data.step >= resource.data.step
         && (resource.data.step < 3 || request.resource.data.completedAtMillis <= resource.data.completedAtMillis);
       allow list, delete: if false;
