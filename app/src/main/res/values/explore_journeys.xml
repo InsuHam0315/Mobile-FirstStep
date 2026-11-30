@@ -38,8 +38,8 @@
     <string name="journey_software_resume">디지털정보관 탐방 이어하기</string>
     <string name="journey_software_record">디지털정보관 방문 기록 보기</string>
     <string name="journey_preview_detail">강린과 온라인으로 전공을 미리 살펴보세요.</string>
-    <string name="journey_other">강의실·시설·학과 자료  ⌄</string>
-    <string name="journey_less">강의실·시설·학과 자료 접기</string>
+    <string name="journey_other">탐방 활동 더 보기</string>
+    <string name="journey_less">탐방 활동 접기</string>
     <string name="journey_pick_hint">내 학과를 선택하면 학과별 코스를 볼 수 있어요.</string>
     <style name="JourneyEyebrow" parent="@style/GameCampusGlassText">
         <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>

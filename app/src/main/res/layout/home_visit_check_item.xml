@@ -1,0 +1,4 @@
+<CheckBox xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:minHeight="48dp" android:paddingStart="8dp" android:paddingEnd="8dp"
+    android:textColor="#F3F5FF" android:textSize="15sp" android:buttonTint="#B3C6FF"/>

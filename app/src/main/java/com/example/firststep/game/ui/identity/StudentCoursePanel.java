@@ -10,6 +10,8 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
@@ -27,6 +29,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -55,12 +59,14 @@ final class StudentCoursePanel {
     private Set<Integer> requestedIds;
     private Runnable refreshPicker;
     private boolean homeVisible;
+    private boolean checklistExpanded;
+    private Map<String, String> displayedChecks = Collections.emptyMap();
     private int enrollmentVersion;
 
     StudentCoursePanel(IdentityActivity activity, Consumer<Intent> navigate) {
         this.activity = activity;
         this.navigate = navigate;
-        activity.findViewById(R.id.timetable_map).setOnClickListener(v -> chooseClassroom(enrolled, true));
+        activity.findViewById(R.id.timetable_map).setOnClickListener(v -> chooseClassroom(enrolled));
         catalog = new CourseCatalog(activity.getApplicationContext());
         clockTime.setTimeZone(MobileCourse.zone());
         meetingTime.setTimeZone(MobileCourse.zone());
@@ -68,8 +74,10 @@ final class StudentCoursePanel {
         activity.findViewById(R.id.timetable_sync_retry).setOnClickListener(v -> {
             if (timetable != null) timetable.retrySync();
         });
-        activity.findViewById(R.id.course_common_open).setOnClickListener(v -> chooseCommonStop());
-        activity.findViewById(R.id.course_class_open).setOnClickListener(v -> chooseClassroom(enrolled, false));
+        activity.findViewById(R.id.home_checklist_toggle).setOnClickListener(v -> {
+            checklistExpanded = !checklistExpanded;
+            renderChecklist();
+        });
     }
 
     void bind(String uid, boolean home) {
@@ -81,6 +89,8 @@ final class StudentCoursePanel {
             timetable = uid == null ? null : new StudentTimetable(activity, uid);
             if (previous != null) previous.stopSync();
             enrolled = Collections.emptyList();
+            checklistExpanded = false;
+            displayedChecks = Collections.emptyMap();
             requestedIds = null;
             syncState = null;
             ++enrollmentVersion;
@@ -131,7 +141,7 @@ final class StudentCoursePanel {
             if (version != enrollmentVersion) return;
             if (rows == null) {
                 requestedIds = null;
-                label(R.id.course_class_progress, text(R.string.timetable_error));
+                android.widget.Toast.makeText(activity, R.string.timetable_error, android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
             enrolled = rows;
@@ -199,26 +209,55 @@ final class StudentCoursePanel {
         activity.findViewById(R.id.student_next_class).setVisibility(registered ? View.VISIBLE : View.GONE);
         label(R.id.timetable_manage, text(registered ? R.string.timetable_manage : R.string.timetable_register));
         renderMeeting();
+        renderChecklist();
+    }
+
+    private void renderChecklist() {
+        activity.findViewById(R.id.home_visit_checklist).setVisibility(timetable == null ? View.GONE : View.VISIBLE);
         if (timetable == null) return;
-        int basics = (timetable.checked(MobileCourse.LIBRARY) ? 1 : 0)
-                + (timetable.checked(MobileCourse.DINING) ? 1 : 0);
-        label(R.id.course_common_progress, text(R.string.timetable_common_details) + " · "
-                + activity.getString(R.string.timetable_preview_count, basics, 2));
-        Set<String> rooms = new LinkedHashSet<>();
+
+        Map<String, String> labels = new LinkedHashMap<>();
+        labels.put(MobileCourse.LIBRARY, activity.getString(R.string.home_checklist_facility, text(R.string.timetable_library)));
+        labels.put(MobileCourse.DINING, activity.getString(R.string.home_checklist_facility, text(R.string.timetable_dining)));
         for (CourseSection course : enrolled) {
-            for (String room : rooms(course)) if (isVisitRoom(room)) rooms.add(checkKey(room));
+            for (String room : rooms(course)) {
+                if (isVisitRoom(room)) labels.put(checkKey(room), activity.getString(R.string.home_checklist_room,
+                        TimetableRoomLabel.format(room, " ")));
+            }
         }
         int checked = 0;
-        for (String room : rooms) if (timetable.checked(room)) checked++;
-        String progress = text(R.string.timetable_class_empty);
-        if (registered) {
-            String visits = rooms.isEmpty() ? text(R.string.timetable_no_visit_room)
-                    : activity.getString(R.string.timetable_preview_count, checked, rooms.size());
-            progress = join(" · ", activity.getString(R.string.timetable_registered_list, enrolled.size()), visits);
+        for (String key : labels.keySet()) if (timetable.checked(key)) checked++;
+        TextView toggle = activity.findViewById(R.id.home_checklist_toggle);
+        String summary = activity.getString(R.string.home_checklist_summary, checked, labels.size());
+        toggle.setText(activity.getString(checklistExpanded ? R.string.home_checklist_open_label
+                : R.string.home_checklist_closed_label, summary));
+        toggle.setContentDescription(summary);
+        androidx.core.view.ViewCompat.setStateDescription(toggle, text(checklistExpanded
+                ? R.string.home_checklist_expanded : R.string.home_checklist_collapsed));
+        LinearLayout items = activity.findViewById(R.id.home_checklist_items);
+        items.setVisibility(checklistExpanded ? View.VISIBLE : View.GONE);
+        if (!checklistExpanded) return;
+        if (!labels.equals(displayedChecks)) {
+            items.removeAllViews();
+            StudentTimetable active = timetable;
+            for (Map.Entry<String, String> entry : labels.entrySet()) {
+                String key = entry.getKey();
+                CheckBox item = (CheckBox) activity.getLayoutInflater().inflate(R.layout.home_visit_check_item, items, false);
+                item.setText(entry.getValue());
+                item.setTag(key);
+                item.setOnClickListener(v -> {
+                    if (timetable != active) return;
+                    active.setChecked(key, item.isChecked());
+                    renderChecklist();
+                });
+                items.addView(item);
+            }
+            displayedChecks = labels;
         }
-        label(R.id.course_class_progress, progress);
-        label(R.id.course_class_open, text(registered ? R.string.timetable_class_start : R.string.timetable_register));
-        activity.findViewById(R.id.course_class_open).setEnabled(!registered || !rooms.isEmpty());
+        for (int i = 0; i < items.getChildCount(); i++) {
+            CheckBox item = (CheckBox) items.getChildAt(i);
+            item.setChecked(timetable.checked((String) item.getTag()));
+        }
     }
 
     private void chooseCourse() {
@@ -313,7 +352,7 @@ final class StudentCoursePanel {
                     refreshEnrollment();
                 }).setNegativeButton(R.string.timetable_close, null);
         if (registered) details.setNeutralButton(R.string.timetable_location,
-                (d, w) -> chooseClassroom(Collections.singletonList(course), true));
+                (d, w) -> chooseClassroom(Collections.singletonList(course)));
         dialog = details.show();
     }
 
@@ -372,7 +411,7 @@ final class StudentCoursePanel {
         return building == null ? null : RouteMapActivity.classroomIntent(activity, building.id, course.title, room);
     }
 
-    private void chooseClassroom(List<CourseSection> courses, boolean openMap) {
+    private void chooseClassroom(List<CourseSection> courses) {
         if (timetable == null) return;
         if (courses.isEmpty()) {
             chooseCourse();
@@ -387,7 +426,7 @@ final class StudentCoursePanel {
                 choices.add(course);
                 destinations.add(room);
                 String name = join("\n", title(course), TimetableRoomLabel.format(room, " "));
-                if (openMap && mapIntent(course, room) == null) name = join("\n", name, text(R.string.timetable_no_pin));
+                if (mapIntent(course, room) == null) name = join("\n", name, text(R.string.timetable_no_pin));
                 labels.add(timetable.checked(checkKey(room))
                         ? activity.getString(R.string.timetable_done_marker, name) : name);
             }
@@ -400,7 +439,7 @@ final class StudentCoursePanel {
         java.util.function.IntConsumer select = i -> {
             CourseSection course = choices.get(i);
             String room = destinations.get(i);
-            Intent location = openMap ? mapIntent(course, room) : null;
+            Intent location = mapIntent(course, room);
             if (location != null) navigate.accept(location);
             else showClassroom(course, room);
         };
@@ -423,30 +462,6 @@ final class StudentCoursePanel {
                 .setNegativeButton(R.string.timetable_close, null);
         if (map != null) card.setPositiveButton(R.string.timetable_open_map, (d, w) -> navigate.accept(map));
         addCheckButton(card, key, R.string.timetable_check_here);
-        dialog = card.show();
-    }
-
-    private void chooseCommonStop() {
-        if (timetable == null) return;
-        String[] stops = {MobileCourse.LIBRARY, MobileCourse.DINING};
-        String[] names = new String[stops.length];
-        for (int i = 0; i < stops.length; i++) {
-            String name = text(i == 0 ? R.string.timetable_library : R.string.timetable_dining);
-            names[i] = timetable.checked(stops[i]) ? activity.getString(R.string.timetable_done_marker, name) : name;
-        }
-        dialog = new AlertDialog.Builder(activity).setTitle(R.string.timetable_common)
-                .setItems(names, (d, which) -> showCommonStop(stops[which]))
-                .setNegativeButton(R.string.timetable_close, null).show();
-    }
-
-    private void showCommonStop(String stop) {
-        boolean library = MobileCourse.LIBRARY.equals(stop);
-        AlertDialog.Builder card = new AlertDialog.Builder(activity)
-                .setTitle(library ? R.string.timetable_library : R.string.timetable_dining)
-                .setMessage(library ? R.string.timetable_library_guide : R.string.timetable_dining_guide)
-                .setPositiveButton(R.string.timetable_open_map, (d, w) -> navigate.accept(RouteMapActivity.buildingIntent(activity, stop)))
-                .setNegativeButton(R.string.timetable_close, null);
-        addCheckButton(card, stop, R.string.timetable_check_public);
         dialog = card.show();
     }
 

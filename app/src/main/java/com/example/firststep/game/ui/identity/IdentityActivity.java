@@ -198,10 +198,6 @@ public final class IdentityActivity extends SessionActivity {
     View.OnClickListener selectedTourClick = v ->
         openChild(StudentTourActivity.intent(this, model.choice.canonical().getDepartment()));
     findViewById(R.id.student_explore_selected).setOnClickListener(selectedTourClick);
-    findViewById(R.id.student_explore_learning).setOnClickListener(v ->
-        openChild(StudentTourActivity.learningIntent(this, model.choice.canonical().getDepartment())));
-    findViewById(R.id.student_explore_resources).setOnClickListener(v ->
-        openChild(StudentTourActivity.resourcesIntent(this, model.choice.canonical().getDepartment())));
     findViewById(R.id.student_explore_destination).setOnClickListener(v ->
         openChild(CampusChoice.SOFTWARE_DEPARTMENT.equals(model.choice.canonical().getDepartment())
             ? SoftwareFieldJourney.resumeIntent(this) : StudentTourActivity.intent(this, model.choice.canonical().getDepartment())));
@@ -616,10 +612,8 @@ public final class IdentityActivity extends SessionActivity {
     visible(R.id.student_explore_choose, model.localReady && !hasTour);
     ((Button) findViewById(R.id.student_explore_choose)).setText(hasDepartment
         ? R.string.journey_change_department : R.string.game_glass_choose);
-    visible(R.id.student_explore_selected, hasTour);
-    visible(R.id.student_explore_learning, hasTour);
-    visible(R.id.student_explore_resources, hasTour);
     boolean software = CampusChoice.SOFTWARE_DEPARTMENT.equals(selectedDepartment);
+    visible(R.id.student_explore_selected, hasTour && software);
     visible(R.id.student_explore_destination, hasTour);
     visible(R.id.journey_department_progress, hasTour && software);
     if (!software) ((Button) findViewById(R.id.student_explore_destination)).setText(R.string.journey_open_preview);

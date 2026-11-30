@@ -38,17 +38,10 @@
             android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/journey_other"/>
         <LinearLayout android:id="@+id/journey_extras" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:visibility="gone">
-        <include layout="@layout/student_campus_courses"/>
             <Button android:id="@+id/student_explore_selected" style="@style/GameCampusGlassQuiet"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
                 android:text="@string/student_explore_department_info" android:visibility="gone" />
 
-        <Button android:id="@+id/student_explore_learning" style="@style/GameCampusGlassQuiet"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/student_explore_learning" android:visibility="gone" />
-        <Button android:id="@+id/student_explore_resources" style="@style/GameCampusGlassQuiet"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/student_explore_resources" android:visibility="gone" />
         <Space android:layout_width="1dp" android:layout_height="24dp" />
         <com.example.firststep.game.ui.visual.ArtworkGlassLayout android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_gravity="end" android:orientation="vertical"
