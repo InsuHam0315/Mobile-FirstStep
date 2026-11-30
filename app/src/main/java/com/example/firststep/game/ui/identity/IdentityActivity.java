@@ -52,7 +52,7 @@ public final class IdentityActivity extends SessionActivity {
       + "?menuCd=DOM_000000105006002003&sso=ok";
   private static final String CALENDAR_URL = "https://www.kunsan.ac.kr/index.kunsan"
       + "?menuCd=DOM_000000103001000000&sso=ok";
-  private static final int HOME = 0, MY = 1, EXPLORE = 2;
+  private static final int HOME = 0, MY = 1, EXPLORE = 2, EDIT = 3;
   private IdentityViewModel model;
   private EditText name, student;
   private MaterialAutoCompleteTextView college, department;
@@ -73,7 +73,8 @@ public final class IdentityActivity extends SessionActivity {
   };
   private final OnBackPressedCallback back = new OnBackPressedCallback(false) {
     public void handleOnBackPressed() {
-      if (tab != HOME) { tab = HOME; render(model.controller.state()); }
+      if (tab == EDIT) { selectMyPage(); }
+      else if (tab != HOME) { tab = HOME; render(model.controller.state()); }
       else if (model.controller.state().getUid() == null) {
         entered = false;
         render(model.controller.state());
@@ -156,7 +157,7 @@ public final class IdentityActivity extends SessionActivity {
     findViewById(R.id.game_identity_logout).setOnClickListener(v -> model.controller.logout());
     findViewById(R.id.game_identity_welcome_cancel).setOnClickListener(v -> model.controller.logout());
     findViewById(R.id.game_identity_retry).setOnClickListener(v -> model.controller.retry());
-    findViewById(R.id.game_identity_begin_edit).setOnClickListener(v -> model.controller.beginEdit());
+    findViewById(R.id.game_identity_begin_edit).setOnClickListener(v -> openEditor());
     findViewById(R.id.game_identity_save).setOnClickListener(v -> save());
     findViewById(R.id.game_academic_retry).setOnClickListener(v -> model.loadCatalog());
     findViewById(R.id.game_academic_clear).setOnClickListener(v -> selectCollege(""));
@@ -167,16 +168,13 @@ public final class IdentityActivity extends SessionActivity {
     findViewById(R.id.student_home_calendar).setOnClickListener(v -> openSchoolLink(CALENDAR_URL));
     findViewById(R.id.student_home_saved).setOnClickListener(
         v -> openChild(FacilityDirectoryActivity.favoritesIntent(this)));
-    findViewById(R.id.game_main_choose).setOnClickListener(v -> selectMyPage());
-    findViewById(R.id.student_explore_choose).setOnClickListener(v -> selectMyPage());
-    findViewById(R.id.game_nav_home).setOnClickListener(v -> { tab = HOME; render(model.controller.state()); });
+    findViewById(R.id.game_main_choose).setOnClickListener(v -> openEditor());
+    findViewById(R.id.student_explore_choose).setOnClickListener(v -> openEditor());
+    findViewById(R.id.game_nav_home).setOnClickListener(v -> switchTab(HOME));
     findViewById(R.id.game_nav_my).setOnClickListener(v -> selectMyPage());
     findViewById(R.id.game_nav_map).setOnClickListener(
         v -> openChild(RouteMapActivity.mainBrowseIntent(this)));
-    findViewById(R.id.game_nav_tour).setOnClickListener(v -> {
-      tab = EXPLORE;
-      render(model.controller.state());
-    });
+    findViewById(R.id.game_nav_tour).setOnClickListener(v -> switchTab(EXPLORE));
     findViewById(R.id.student_explore_catalog).setOnClickListener(
         v -> openChild(StudentTourActivity.intent(this)));
     View.OnClickListener selectedTourClick = v ->
@@ -206,8 +204,7 @@ public final class IdentityActivity extends SessionActivity {
     super.onNewIntent(intent);
     setIntent(intent);
     entered = true;
-    tab = destination(intent);
-    render(model.controller.state());
+    switchTab(destination(intent));
   }
 
   @Override protected void onResume() {
@@ -259,9 +256,28 @@ public final class IdentityActivity extends SessionActivity {
 
   private void selectMyPage() {
     entered = true;
-    tab = MY;
-    render(model.controller.state());
+    switchTab(MY);
     model.runtime.learningHistory().ifPresent(StudentLearningHistory::refresh);
+  }
+
+  private void switchTab(int next) {
+    boolean leavingEditor = tab == EDIT && next != EDIT;
+    tab = next;
+    if (leavingEditor) {
+      model.collegeDraft = model.choice.getCollege();
+      model.controller.discardUnsavedEdit();
+      WindowCompat.getInsetsController(getWindow(), name).hide(WindowInsetsCompat.Type.ime());
+    }
+    render(model.controller.state());
+    if (next == MY || next == EDIT) {
+      ((ScrollView) findViewById(R.id.game_identity_root)).post(() ->
+          ((ScrollView) findViewById(R.id.game_identity_root)).scrollTo(0, 0));
+    }
+  }
+
+  private void openEditor() {
+    model.controller.beginEdit();
+    switchTab(EDIT);
   }
 
   private void signIn(boolean reselect) {
@@ -370,6 +386,7 @@ public final class IdentityActivity extends SessionActivity {
     model.selectOwner(s.getUid());
     String owner = s.getUid() == null ? "guest" : "account:" + s.getUid();
     boolean ownerChanged = !Objects.equals(owner, displayedOwner);
+    if (ownerChanged && displayedOwner != null && tab == EDIT) tab = MY;
     displayedOwner = owner;
     if (ownerChanged) resetVisitHistory(s.getUid() == null
         ? R.string.student_visit_guest : R.string.student_visit_loading);
@@ -395,10 +412,29 @@ public final class IdentityActivity extends SessionActivity {
     visible(R.id.game_identity_welcome, !entered);
     visible(R.id.game_main_dashboard, entered && tab == HOME);
     visible(R.id.student_explore_tab, entered && tab == EXPLORE);
-    visible(R.id.game_identity_root, entered && tab == MY);
+    boolean editor = tab == EDIT;
+    visible(R.id.game_identity_root, entered && (tab == MY || editor));
+    visible(R.id.my_page_overview, !editor);
+    ((TextView) findViewById(R.id.my_page_title)).setText(editor ? R.string.game_main_edit : R.string.game_main_my);
+    visible(R.id.game_identity_form, editor);
+    visible(R.id.game_identity_status, editor || s.getStage() == SessionState.Stage.PENDING_FAILURE);
     visible(R.id.game_main_navigation, entered);
-    visible(R.id.game_identity_begin_edit, s.getStage() == SessionState.Stage.COMPLETE);
-    visible(R.id.game_identity_save, guest || s.canEdit());
+    Button profile = findViewById(R.id.game_identity_begin_edit);
+    String profileLabel = getString(R.string.game_main_edit);
+    if (s.getStage() == SessionState.Stage.COMPLETE && draft.isComplete()) {
+      profileLabel = getString(R.string.my_profile_summary, draft.getName(), draft.getDepartment());
+    }
+    profile.setText(profileLabel);
+    profile.setContentDescription(getString(R.string.my_profile_open, profileLabel));
+    profile.setEnabled(s.canEdit() || s.getStage() == SessionState.Stage.COMPLETE);
+    if (editor && s.getStage() == SessionState.Stage.COMPLETE) {
+      // A confirmed save (or a reload returning a confirmed profile) returns to the overview.
+      tab = MY;
+      binding = false;
+      selectMyPage();
+      return;
+    }
+    visible(R.id.game_identity_save, editor && (guest || s.canEdit()));
     findViewById(R.id.game_identity_save).setEnabled(canEdit && (guest || s.canSave()) && model.validSelection(draft));
     visible(R.id.game_identity_retry, s.getStage() == SessionState.Stage.PENDING_FAILURE);
     visible(R.id.game_identity_reselect, s.getUid() != null && s.getStage() != SessionState.Stage.SAVING);
@@ -420,11 +456,10 @@ public final class IdentityActivity extends SessionActivity {
     else if (s.getFailure() != null && s.getFailure() != Failure.CANCELED) signInNotice = R.string.game_identity_failed;
     welcomeStatus.setVisibility(signInNotice == 0 ? View.GONE : View.VISIBLE);
     if (signInNotice != 0) welcomeStatus.setText(signInNotice);
-    ((TextView) findViewById(R.id.game_main_profile_scope)).setText(guest
-        ? R.string.game_main_guest_note : R.string.game_main_account_note);
     int localStatus = model.localBusy ? R.string.game_main_local_saving
         : model.localFailed ? R.string.game_main_local_failed
         : model.localSaved ? R.string.game_main_local_saved : 0;
+    visible(R.id.game_main_local_status, editor && localStatus != 0);
     ((TextView) findViewById(R.id.game_main_local_status)).setText(localStatus == 0 ? "" : getString(localStatus));
     int environment = model.runtime.kind() == IdentityRuntime.Kind.FAKE ? R.string.game_identity_fake
         : model.runtime.kind() == IdentityRuntime.Kind.LOCAL_EMULATOR ? R.string.game_identity_emulator : R.string.game_identity_live;
@@ -458,10 +493,10 @@ public final class IdentityActivity extends SessionActivity {
     boolean resumeTour = hasTour && software && s.getUid() != null && StudentTourActivity.hasSoftwareDraft(this);
     learning.setText(resumeTour ? R.string.student_home_resume_tour : R.string.student_explore_learning);
     findViewById(R.id.game_nav_home).setSelected(tab == HOME);
-    findViewById(R.id.game_nav_my).setSelected(tab == MY);
+    findViewById(R.id.game_nav_my).setSelected(tab == MY || editor);
     findViewById(R.id.game_nav_tour).setSelected(tab == EXPLORE);
     ViewCompat.setStateDescription(findViewById(R.id.game_nav_home), tab == HOME ? getString(R.string.game_main_home) : null);
-    ViewCompat.setStateDescription(findViewById(R.id.game_nav_my), tab == MY ? getString(R.string.game_main_my) : null);
+    ViewCompat.setStateDescription(findViewById(R.id.game_nav_my), tab == MY || editor ? getString(R.string.game_main_my) : null);
     back.setEnabled(entered);
     WindowCompat.getInsetsController(getWindow(), findViewById(R.id.game_identity_host)).setAppearanceLightStatusBars(false);
     WindowCompat.getInsetsController(getWindow(), findViewById(R.id.game_identity_host)).setAppearanceLightNavigationBars(false);

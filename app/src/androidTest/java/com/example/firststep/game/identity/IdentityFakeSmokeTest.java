@@ -196,6 +196,7 @@ public final class IdentityFakeSmokeTest {
         .inRoot(androidx.test.espresso.matcher.RootMatchers.isPlatformPopup()).perform(click());
   }
   private static void form(ActivityScenario<IdentityActivity> screen) {
+    tap(R.id.game_identity_begin_edit);
     fill(R.id.game_identity_name, "Sample");
     fill(R.id.game_identity_student, "00123");
     waitEnabled(screen, R.id.game_identity_college);
@@ -278,7 +279,17 @@ public final class IdentityFakeSmokeTest {
       main(() -> fake.serverLatest(profile("Kakao Owner")));
       onView(withId(R.id.game_main_dashboard)).check(matches(isDisplayed()));
       my();
+      onView(withId(R.id.game_identity_begin_edit)).check(matches(withText(org.hamcrest.Matchers.containsString("Kakao Owner"))));
+      onView(withId(R.id.game_identity_form)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+      screen.onActivity(a -> {
+        View visits = a.findViewById(R.id.student_visit_history);
+        View learning = a.findViewById(R.id.student_tour_history);
+        assertTrue(visits.isShown() && learning.isShown());
+      });
+      tap(R.id.game_identity_begin_edit);
       onView(withId(R.id.game_identity_name)).check(matches(withText("Kakao Owner")));
+      androidx.test.espresso.Espresso.pressBack();
+      onView(withId(R.id.my_page_overview)).check(matches(isDisplayed()));
       screen.onActivity(a -> assertEquals("kakao-test-owner", a.stateForTest().getUid()));
     }
   }
@@ -344,6 +355,7 @@ public final class IdentityFakeSmokeTest {
     fake.uid = "fake-A";
     try (ActivityScenario<IdentityActivity> screen = launch()) {
       my(); main(() -> fake.serverLatest(null)); waitEnabled(screen, R.id.game_identity_name);
+      tap(R.id.game_identity_begin_edit);
       fill(R.id.game_identity_name, "Draft"); fill(R.id.game_identity_student, "00123");
       screen.moveToState(Lifecycle.State.CREATED); screen.moveToState(Lifecycle.State.RESUMED);
       main(() -> fake.serverLatest(null)); screen.recreate(); main(() -> fake.serverLatest(null));
@@ -405,6 +417,7 @@ public final class IdentityFakeSmokeTest {
     try (ActivityScenario<IdentityActivity> screen = launch()) {
       tap(R.id.game_identity_welcome_login); main(() -> fake.loginAs("route-account"));
       main(() -> fake.serverLatest(null)); my(); waitEnabled(screen, R.id.game_identity_name);
+      tap(R.id.game_identity_begin_edit);
       fill(R.id.game_identity_name, "Account"); fill(R.id.game_identity_student, "00001");
       waitEnabled(screen, R.id.game_identity_college);
       choose(R.id.game_identity_college, "사회과학대학");

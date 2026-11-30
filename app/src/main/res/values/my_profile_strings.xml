@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="my_profile_summary">%1$s 님\n%2$s</string>
+    <string name="my_profile_open">%1$s, 프로필 수정</string>
+</resources>

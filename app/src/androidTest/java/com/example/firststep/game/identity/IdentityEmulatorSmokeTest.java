@@ -134,7 +134,7 @@ public final class IdentityEmulatorSmokeTest {
             + runtime.loadFailure,
         value,
         state(s).getStage());
-    s.onActivity(a -> { if (a.stateForTest().getUid() != null) a.findViewById(R.id.game_nav_my).performClick(); });
+    s.onActivity(a -> { if (a.stateForTest().getUid() != null && !a.findViewById(R.id.game_identity_root).isShown()) a.findViewById(R.id.game_nav_my).performClick(); });
   }
 
   private static ViewAction reveal() {
@@ -178,6 +178,7 @@ public final class IdentityEmulatorSmokeTest {
         .inRoot(androidx.test.espresso.matcher.RootMatchers.isPlatformPopup()).perform(click());
   }
   private static void fill(ActivityScenario<IdentityActivity> s) {
+    tap(R.id.game_identity_begin_edit);
     text(R.id.game_identity_name, DATA.getName());
     text(R.id.game_identity_student, DATA.getStudentNumber());
     await(() -> { boolean[] enabled = {false}; s.onActivity(a -> enabled[0] = a.findViewById(R.id.game_identity_college).isEnabled()); return enabled[0]; });

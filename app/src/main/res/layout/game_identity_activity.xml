@@ -42,20 +42,53 @@
                 android:layout_height="match_parent" android:fillViewport="true" android:visibility="gone">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="20dp">
-                    <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:text="@string/game_main_my"
-                        android:textSize="28sp" android:textStyle="bold" android:accessibilityHeading="true" />
-                    <View android:layout_width="36dp" android:layout_height="3dp" android:layout_marginTop="12dp"
-                        android:background="@color/game_ksnu_orange" android:importantForAccessibility="no" />
-                    <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:text="@string/game_main_profile_optional"
-                        android:textSize="16sp" android:layout_marginTop="12dp" android:layout_marginBottom="12dp" />
-                    <com.example.firststep.game.ui.visual.ArtworkGlassLayout android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:orientation="vertical" android:elevation="3dp">
-                        <TextView android:id="@+id/game_identity_status" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" android:textColor="@color/game_glass_muted"
-                            android:accessibilityLiveRegion="polite" android:padding="14dp" />
-                    </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
+                    <TextView android:id="@+id/my_page_title" style="@style/GameCampusGlassText"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/game_main_my" android:textSize="28sp" android:textStyle="bold"
+                        android:accessibilityHeading="true" />
+                    <LinearLayout android:id="@+id/my_page_overview" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:orientation="vertical">
+                        <com.google.android.material.button.MaterialButton android:id="@+id/game_identity_begin_edit"
+                            xmlns:app="http://schemas.android.com/apk/res-auto" style="@style/GameCampusProfileAction"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp" android:minHeight="64dp" android:gravity="start|center_vertical"
+                            android:text="@string/game_main_edit" android:textSize="17sp" android:textAllCaps="false" android:singleLine="false" android:maxLines="3"
+                            app:icon="@drawable/student_nav_my" app:iconSize="32dp" app:iconPadding="14dp" />
+                        <com.example.firststep.game.ui.visual.ArtworkGlassLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp" android:padding="16dp" android:orientation="vertical">
+                            <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold"
+                                android:text="@string/student_visit_heading" />
+                            <TextView android:id="@+id/student_visit_history" style="@style/GameCampusGlassText"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"
+                                android:text="@string/student_visit_empty" />
+                            <Button android:id="@+id/student_visit_map" style="@style/GameCampusProfileAction"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="@string/student_visit_map" android:visibility="gone" />
+                            <Button android:id="@+id/student_visit_retry" style="@style/GameCampusProfileAction"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="@string/student_visit_retry" android:visibility="gone" />
+                        </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
+                        <com.example.firststep.game.ui.visual.ArtworkGlassLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp" android:padding="16dp" android:orientation="vertical">
+                            <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold"
+                                android:text="@string/student_tour_history_heading" />
+                            <TextView android:id="@+id/student_tour_history" style="@style/GameCampusGlassText"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"
+                                android:text="@string/student_tour_history_guest" />
+                            <Button android:id="@+id/student_record_refresh" style="@style/GameCampusProfileAction"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="@string/student_record_refresh" android:visibility="gone" />
+                        </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
+                    </LinearLayout>
+                    <TextView android:id="@+id/game_identity_status" style="@style/GameCampusGlassText"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" />
                     <LinearLayout android:id="@+id/game_identity_form" android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp">
                         <EditText android:id="@+id/game_identity_name" style="@style/GameCampusProfileField"
@@ -97,50 +130,11 @@
                             android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:text="@string/game_academic_retry" android:visibility="gone" />
                     </LinearLayout>
-                    <Button android:id="@+id/game_identity_begin_edit" style="@style/GameCampusProfileAction"
-                        android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/game_main_edit" />
                     <Button android:id="@+id/game_identity_save" style="@style/GameCampusGlassPrimary"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/game_main_save" />
-                    <com.example.firststep.game.ui.visual.ArtworkGlassLayout android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" android:padding="14dp">
-                        <TextView android:id="@+id/game_main_local_status" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" android:textColor="@color/game_glass_text" android:accessibilityLiveRegion="polite" />
-                        <TextView android:id="@+id/game_main_profile_scope" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" android:textColor="@color/game_glass_muted" android:layout_marginTop="8dp" />
-                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:text="@string/game_main_local_note" android:textColor="@color/game_glass_muted" android:textSize="14sp" />
-                    </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
-                    <com.example.firststep.game.ui.visual.ArtworkGlassLayout
+                    <TextView android:id="@+id/game_main_local_status" style="@style/GameCampusGlassText"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp" android:padding="16dp" android:orientation="vertical">
-                        <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold"
-                            android:text="@string/student_visit_heading" />
-                        <TextView android:id="@+id/student_visit_history" style="@style/GameCampusGlassText"
-                            android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"
-                            android:text="@string/student_visit_empty" />
-                        <Button android:id="@+id/student_visit_map" style="@style/GameCampusProfileAction"
-                            android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:text="@string/student_visit_map" android:visibility="gone" />
-                        <Button android:id="@+id/student_visit_retry" style="@style/GameCampusProfileAction"
-                            android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:text="@string/student_visit_retry" android:visibility="gone" />
-                    </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
-                    <com.example.firststep.game.ui.visual.ArtworkGlassLayout
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp" android:padding="16dp" android:orientation="vertical">
-                        <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold"
-                            android:text="@string/student_tour_history_heading" />
-                        <TextView android:id="@+id/student_tour_history" style="@style/GameCampusGlassText"
-                            android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"
-                            android:text="@string/student_tour_history_guest" />
-                        <Button android:id="@+id/student_record_refresh" style="@style/GameCampusProfileAction"
-                            android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:text="@string/student_record_refresh" android:visibility="gone" />
-                    </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
+                        android:accessibilityLiveRegion="polite" />
                     <com.google.android.material.button.MaterialButton android:id="@+id/game_identity_login"
                         style="@style/GameIdentityGoogleButton" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="16dp" android:text="@string/game_identity_login" />

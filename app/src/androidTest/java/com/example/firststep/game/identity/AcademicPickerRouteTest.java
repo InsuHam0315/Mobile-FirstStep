@@ -77,6 +77,7 @@ public final class AcademicPickerRouteTest {
     ActivityScenario<IdentityActivity> s = ActivityScenario.launch(new Intent(ApplicationProvider.getApplicationContext(), IdentityActivity.class));
     s.onActivity(a -> launched = a);
     main(() -> fake.serverLatest(new Profile("", "", prefs.getString("fixture.profile.department", "")))); tap(R.id.game_nav_my);
+    tap(R.id.game_identity_begin_edit);
     waitEnabled(s, R.id.game_identity_name);
     identityView(R.id.game_identity_name).perform(reveal(), replaceText("Picker"), androidx.test.espresso.action.ViewActions.closeSoftKeyboard());
     identityView(R.id.game_identity_student).perform(reveal(), replaceText("00001"), androidx.test.espresso.action.ViewActions.closeSoftKeyboard());
@@ -284,9 +285,9 @@ public final class AcademicPickerRouteTest {
   @Test public void accountSwitchClearsPickerDraftAndBlocksIncompleteSelection() {
     fake.uid = "catalog-A";
     try (ActivityScenario<IdentityActivity> s = ActivityScenario.launch(new Intent(ApplicationProvider.getApplicationContext(), IdentityActivity.class))) {
-      s.onActivity(a -> launched = a); tap(R.id.game_nav_my); main(() -> fake.serverLatest(null)); waitEnabled(s, R.id.game_identity_college);
+      s.onActivity(a -> launched = a); tap(R.id.game_nav_my); main(() -> fake.serverLatest(null)); tap(R.id.game_identity_begin_edit); waitEnabled(s, R.id.game_identity_college);
       pair(s, CampusChoice.SOFTWARE_COLLEGE, CampusChoice.SOFTWARE_DEPARTMENT);
-      main(() -> fake.switchTo("catalog-B")); main(() -> fake.serverLatest(null)); waitEnabled(s, R.id.game_identity_college);
+      main(() -> fake.switchTo("catalog-B")); main(() -> fake.serverLatest(null)); tap(R.id.game_identity_begin_edit); waitEnabled(s, R.id.game_identity_college);
       identityView(R.id.game_identity_college).check(matches(withText("")));
       identityView(R.id.game_identity_department).check(matches(withText("")));
       identityView(R.id.game_identity_department).check(matches(not(isEnabled())));
@@ -302,6 +303,7 @@ public final class AcademicPickerRouteTest {
       s.onActivity(a -> launched = a);
       main(() -> fake.serverLatest(raw));
       tap(R.id.game_nav_my);
+      tap(R.id.game_identity_begin_edit);
       waitEnabled(s, R.id.game_identity_college);
       s.onActivity(a -> {
         assertEquals(SessionState.Stage.FORM, a.stateForTest().getStage());

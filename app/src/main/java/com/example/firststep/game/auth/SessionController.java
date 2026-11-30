@@ -212,6 +212,15 @@ public final class SessionController {
     publish(SessionState.Stage.FORM, null, false);
   }
 
+  /** Reload the account profile when leaving an unsaved form. Pending writes retain their acknowledgement. */
+  public void discardUnsavedEdit() {
+    if (!active || !dirty || state.getStage() != SessionState.Stage.FORM
+        || uid == null || !Objects.equals(uid, auth.currentUid())) return;
+    dirty = false;
+    draft = null;
+    load(uid, null);
+  }
+
   public void edit(String name, String studentNumber, String department) {
     if (!active || uid == null || !Objects.equals(uid, auth.currentUid())) return;
     if (state.getStage() != SessionState.Stage.FORM
