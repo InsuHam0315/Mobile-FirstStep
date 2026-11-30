@@ -121,6 +121,14 @@ public final class RouteMapActivity extends SessionActivity {
     private static final String EXTRA_CLASS_ROOM = "firststep.campus_map.class_room";
     private String classLabel;
     private boolean mapFirst, mobileRoom;
+    private static final long CAMPUS_CREDIT_DURATION_MS = 5000;
+    private View mapCredit, campusCreditFooter;
+    // Process-local acknowledgement: a new app run shows the campus credit again.
+    private static boolean campusCreditShown;
+    private final Runnable hideCampusCredit = () -> {
+        campusCreditShown = true;
+        campusCreditFooter.setVisibility(View.GONE);
+    };
     private String pendingDialog;
     private boolean fieldVisit, permissionAsked, resumed, cameraOpening;
     private int fieldLocationRequest;
@@ -216,12 +224,30 @@ public final class RouteMapActivity extends SessionActivity {
         map=findViewById(R.id.campus_map);status=findViewById(R.id.map_status);
         locationFeedback = false;
         map.useOverlayCredit();
+        mapCredit = findViewById(R.id.map_attribution);
+        if (mapFirst) {
+            campusCreditFooter = findViewById(R.id.map_campus_credit);
+            campusCreditFooter.setVisibility(campusCreditShown ? View.GONE : View.VISIBLE);
+            campusCreditFooter.setOnClickListener(v -> showMapInformation());
+            map.enableCampusBasemap();
+            mapCredit.setOnClickListener(v -> showMapInformation());
+        }
         List<Mission> missions = browseOnly ? Collections.emptyList() : MissionRepository.getInstance(this).getMissions();
         map.configure(missions,new com.example.firststep.map.CampusMapView.Listener(){
             public void status(String text) {
                 if (!following && !fieldVisit && !locationFeedback) renderStatus(text);
             }
             public void panned(){followCenter=false;}
+            @Override public void basemapChanged(boolean offline) {
+                mapCredit.removeCallbacks(hideCampusCredit);
+                mapCredit.setVisibility(offline ? View.GONE : View.VISIBLE);
+                campusCreditFooter.setVisibility(offline && !campusCreditShown ? View.VISIBLE : View.GONE);
+                if (offline) {
+                    if (resumed && !campusCreditShown)
+                        mapCredit.postDelayed(hideCampusCredit, CAMPUS_CREDIT_DURATION_MS);
+                    if (!following && !fieldVisit && !locationFeedback) renderStatus("");
+                }
+            }
             public void selectedBuilding(Building selected) {
                 selectBuilding(selected, false);
             }
@@ -232,7 +258,6 @@ public final class RouteMapActivity extends SessionActivity {
             findViewById(R.id.map_more_actions).setOnClickListener(this::showMapOptions);
             findViewById(R.id.map_place_dismiss).setOnClickListener(v -> selectBuilding(null, false));
             findViewById(R.id.map_location).setOnClickListener(v -> locate());
-            findViewById(R.id.map_attribution).setOnClickListener(v -> openLink("https://www.openstreetmap.org/copyright"));
             showBuildingContext();
             showFacilityContext();
             return;
@@ -297,7 +322,21 @@ public final class RouteMapActivity extends SessionActivity {
             return true;
         });
         menu.getMenu().add(R.string.game_campus_map_retry).setOnMenuItemClickListener(i -> { map.retry(); return true; });
+        menu.getMenu().add(R.string.map_information).setOnMenuItemClickListener(i -> {
+            showMapInformation();
+            return true;
+        });
         menu.show();
+    }
+
+    private void showMapInformation() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.map_information)
+                .setMessage(R.string.map_information_details)
+                .setNeutralButton(R.string.map_information_copyright,
+                        (dialog, which) -> openLink("https://www.openstreetmap.org/copyright"))
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private void selectBuilding(Building selected, boolean classroom) {
@@ -735,6 +774,7 @@ public final class RouteMapActivity extends SessionActivity {
 
     @Override protected void onPause() {
         resumed = false;
+        if (mapCredit != null) mapCredit.removeCallbacks(hideCampusCredit);
         stopLocation();
         if (map != null) {
             map.current(null);

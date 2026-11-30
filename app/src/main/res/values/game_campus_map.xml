@@ -2,7 +2,7 @@
 <resources>
     <color name="game_campus_map_background">#111D43</color>
     <string name="game_campus_map_loading">지도 불러오는 중 · 미션 지점은 현장 확인 후 표시합니다.</string>
-    <string name="game_campus_map_attribution">© OpenStreetMap</string>
+    <string name="game_campus_map_attribution">© OpenStreetMap 기여자</string>
     <string name="game_campus_map_zoom_in">확대</string>
     <string name="game_campus_map_zoom_out">축소</string>
     <string name="game_campus_map_campus">학교</string>

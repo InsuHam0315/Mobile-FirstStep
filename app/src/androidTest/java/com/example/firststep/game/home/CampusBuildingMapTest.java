@@ -15,6 +15,12 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.allOf;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.os.SystemClock;
+import android.view.View;
+import com.example.firststep.map.CampusMapView;
+import java.io.File;
+import java.io.FileOutputStream;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -26,6 +32,56 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public final class CampusBuildingMapTest {
     private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+
+    @Test public void campusCreditIsDiscoverableAfterIntroAndPersistentForOnlineTiles() throws Exception {
+        try (ActivityScenario<RouteMapActivity> scenario =
+                     ActivityScenario.launch(RouteMapActivity.mainBrowseIntent(context))) {
+            onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
+            awaitCreditVisibility(scenario, R.id.map_campus_credit, View.GONE, 9000);
+            awaitCreditVisibility(scenario, R.id.map_attribution, View.GONE, 2000);
+            if ("true".equals(InstrumentationRegistry.getArguments().getString("campusMapScreenshot"))) {
+                Bitmap shot = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
+                org.junit.Assert.assertNotNull(shot);
+                try (FileOutputStream out = new FileOutputStream(
+                        new File(context.getExternalFilesDir(null), "campus-map.png"))) {
+                    org.junit.Assert.assertTrue(shot.compress(Bitmap.CompressFormat.PNG, 100, out));
+                } finally {
+                    shot.recycle();
+                }
+            }
+            onView(withId(R.id.map_more_actions)).perform(click());
+            onView(withText(R.string.map_information)).perform(click());
+            onView(withText(R.string.map_information_details)).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withText(android.R.string.ok)).inRoot(isDialog()).perform(click());
+
+            scenario.onActivity(activity -> {
+                CampusMapView map = activity.findViewById(R.id.campus_map);
+                map.center(37.5665, 126.9780);
+            });
+            awaitCreditVisibility(scenario, R.id.map_attribution, View.VISIBLE, 2000);
+            SystemClock.sleep(5200);
+            onView(withId(R.id.map_attribution)).check(matches(isDisplayed()));
+            scenario.onActivity(activity -> {
+                CampusMapView map = activity.findViewById(R.id.campus_map);
+                map.frameBuildings();
+            });
+            awaitCreditVisibility(scenario, R.id.map_attribution, View.GONE, 2000);
+            awaitCreditVisibility(scenario, R.id.map_campus_credit, View.GONE, 2000);
+        }
+    }
+
+    private static void awaitCreditVisibility(ActivityScenario<RouteMapActivity> scenario,
+                                              int viewId, int expected, long timeoutMs) {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        int[] visibility = {-1};
+        do {
+            scenario.onActivity(activity -> visibility[0] =
+                    activity.findViewById(viewId).getVisibility());
+            if (visibility[0] == expected) return;
+            SystemClock.sleep(50);
+        } while (SystemClock.uptimeMillis() < deadline);
+        org.junit.Assert.assertEquals(expected, visibility[0]);
+    }
 
     @Test public void searchesPublishedRoomAndRetainsSelectionAcrossRecreation() {
         try (ActivityScenario<RouteMapActivity> scenario =

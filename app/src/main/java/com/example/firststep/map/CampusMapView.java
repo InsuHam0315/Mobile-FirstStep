@@ -21,6 +21,8 @@ public final class CampusMapView extends View {
 
     default void panned() {}
 
+    default void basemapChanged(boolean offline) {}
+
     default void selectedBuilding(CampusBuildingDirectory.Building building) {}
   }
 
@@ -45,6 +47,8 @@ public final class CampusMapView extends View {
   private ArrivalRegion visitEntrance;
   private final Path entrancePin = new Path();
   private boolean overlayCredit;
+  private CampusBasemap campusBasemap;
+  private Boolean renderedOffline;
   private boolean buildingPins;
   private List<CampusBuildingDirectory.Building> visibleBuildings = Collections.emptyList();
   private CampusBuildingDirectory.Building selectedBuilding;
@@ -78,7 +82,7 @@ public final class CampusMapView extends View {
             context,
             failed -> {
               invalidate();
-              if (listener != null)
+              if (listener != null && !Boolean.TRUE.equals(renderedOffline))
                 listener.status(
                     failed
                         ? "일부 지도를 불러오지 못했어요. 네트워크를 확인하고 다시 불러오기를 눌러 주세요."
@@ -90,6 +94,11 @@ public final class CampusMapView extends View {
   /** Full-screen maps provide a separately focusable credit in their overlay. */
   public void useOverlayCredit() {
     overlayCredit = true;
+    invalidate();
+  }
+
+  public void enableCampusBasemap() {
+    campusBasemap = new CampusBasemap(getContext());
     invalidate();
   }
 
@@ -183,6 +192,7 @@ public final class CampusMapView extends View {
 
   public void active(boolean value) {
     store.active(value);
+    renderedOffline = null;
     if (value) invalidate();
   }
 
@@ -217,6 +227,61 @@ public final class CampusMapView extends View {
     if (!calculateMapRegion()) return;
     lastRenderedMapRect.set(currentMapRect);
     double left = cx - getWidth() / scale / 2, top = cy - getHeight() / scale / 2;
+    boolean offline = campusBasemap != null
+        && campusBasemap.drawIfCovered(canvas, left, top, zoom, scale, getWidth(), getHeight());
+    if (campusBasemap != null && (renderedOffline == null || renderedOffline != offline)) {
+      renderedOffline = offline;
+      if (offline) store.visible(Collections.emptySet());
+      if (listener != null) listener.basemapChanged(offline);
+    }
+    if (!offline) drawOnlineTiles(canvas, left, top);
+    for (Mission mission : missions)
+      if (mission.coordinateVerified) {
+        float x = (float) ((Mercator.x(mission.longitude, zoom) - left) * scale),
+            y = (float) ((Mercator.y(mission.latitude, zoom) - top) * scale);
+        paint.setColor(0xFF27348B);
+        canvas.drawCircle(x, y, 16 * scale, paint);
+        paint.setColor(Color.WHITE);
+        paint.setTextSize(14 * scale);
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText("" + mission.order, x, y + 5 * scale, paint);
+      }
+    if (buildingPins) {
+      for (CampusBuildingDirectory.Building building : visibleBuildings) {
+        if (building != selectedBuilding) drawPin(canvas, left, top, building.latitude, building.longitude, 0xFF27348B);
+      }
+      if (selectedBuilding != null) drawPin(canvas, left, top, selectedBuilding.latitude, selectedBuilding.longitude, 0xFFBF4A12);
+    }
+    if (visitEntrance != null) drawPin(canvas, left, top, visitEntrance.latitude, visitEntrance.longitude, 0xFFBF4A12);
+    if (current != null) {
+      float x = (float) ((Mercator.x(current.getLongitude(), zoom) - left) * scale),
+          y = (float) ((Mercator.y(current.getLatitude(), zoom) - top) * scale);
+      double metersPerPixel =
+          Math.cos(Math.toRadians(current.getLatitude())) * 40075016.686 / (256 * (1 << zoom));
+      paint.setColor(0x333A78B8);
+      canvas.drawCircle(
+          x,
+          y,
+          (float) Math.min(getWidth(), current.getAccuracy() / metersPerPixel * scale),
+          paint);
+      paint.setColor(Color.WHITE);
+      canvas.drawCircle(x, y, 8 * scale, paint);
+      paint.setColor(0xFF2262A2);
+      canvas.drawCircle(x, y, 5 * scale, paint);
+    }
+    if (overlayCredit) return;
+    attributionBounds.set(viewport.left, currentMapRect.bottom, viewport.right, viewport.bottom);
+    attributionPaint.setColor(Color.WHITE);
+    canvas.drawRect(attributionBounds, attributionPaint);
+    attributionPaint.setColor(0xFF1E2B39);
+    canvas.drawText(
+        CREDIT,
+        viewport.left + 8 * scale,
+        viewport.bottom - 4 * scale - attributionMetrics.bottom,
+        attributionPaint);
+  }
+
+  private void drawOnlineTiles(Canvas canvas, double left, double top) {
     int minX = (int) Math.floor(left / 256),
         maxX = (int) Math.floor((left + getWidth() / scale) / 256);
     int minY = (int) Math.floor(top / 256),
@@ -245,50 +310,6 @@ public final class CampusMapView extends View {
           paint.setStyle(Paint.Style.FILL);
         }
       }
-    for (Mission mission : missions)
-      if (mission.coordinateVerified) {
-        float x = (float) ((Mercator.x(mission.longitude, zoom) - left) * scale),
-            y = (float) ((Mercator.y(mission.latitude, zoom) - top) * scale);
-        paint.setColor(0xFF27348B);
-        canvas.drawCircle(x, y, 16 * scale, paint);
-        paint.setColor(Color.WHITE);
-        paint.setTextSize(14 * scale);
-        paint.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText("" + mission.order, x, y + 5 * scale, paint);
-      }
-    if (buildingPins) {
-      for (CampusBuildingDirectory.Building building : visibleBuildings) {
-        if (building != selectedBuilding) drawPin(canvas, left, top, building.latitude, building.longitude, 0xFF27348B);
-      }
-      if (selectedBuilding != null) drawPin(canvas, left, top, selectedBuilding.latitude, selectedBuilding.longitude, 0xFFBF4A12);
-    }
-    if (visitEntrance != null) drawPin(canvas, left, top, visitEntrance.latitude, visitEntrance.longitude, 0xFFBF4A12);
-    if (current != null) {
-      float x = (float) ((Mercator.x(current.getLongitude(), zoom) - left) * scale),
-          y = (float) ((Mercator.y(current.getLatitude(), zoom) - top) * scale);
-      double metersPerPixel =
-          Math.cos(Math.toRadians(current.getLatitude())) * 40075016.686 / (256 * n);
-      paint.setColor(0x333A78B8);
-      canvas.drawCircle(
-          x,
-          y,
-          (float) Math.min(getWidth(), current.getAccuracy() / metersPerPixel * scale),
-          paint);
-      paint.setColor(Color.WHITE);
-      canvas.drawCircle(x, y, 8 * scale, paint);
-      paint.setColor(0xFF2262A2);
-      canvas.drawCircle(x, y, 5 * scale, paint);
-    }
-    if (overlayCredit) return;
-    attributionBounds.set(viewport.left, currentMapRect.bottom, viewport.right, viewport.bottom);
-    attributionPaint.setColor(Color.WHITE);
-    canvas.drawRect(attributionBounds, attributionPaint);
-    attributionPaint.setColor(0xFF1E2B39);
-    canvas.drawText(
-        CREDIT,
-        viewport.left + 8 * scale,
-        viewport.bottom - 4 * scale - attributionMetrics.bottom,
-        attributionPaint);
   }
 
   private void drawPin(Canvas canvas, double left, double top, double latitude, double longitude, int color) {
