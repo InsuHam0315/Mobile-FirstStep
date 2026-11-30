@@ -6,6 +6,7 @@ import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
 import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withHint;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
@@ -73,8 +74,42 @@ public final class CampusBuildingMapTest {
         }
     }
 
+    @Test public void classroomSearchAndTimetableLinkKeepRoomSeparateFromOffice() {
+        try (ActivityScenario<RouteMapActivity> scenario =
+                     ActivityScenario.launch(RouteMapActivity.buildingSearchIntent(context))) {
+            onView(withHint(R.string.map_building_query)).perform(replaceText("151-102호실"), closeSoftKeyboard());
+            onView(withText("디지털정보관")).perform(click());
+            assertClassroomCard();
+            scenario.recreate();
+            assertClassroomCard();
+            onView(withId(R.id.map_place_dismiss)).perform(click());
+            onView(withId(R.id.map_building_lookup)).check(matches(isDisplayed()));
+        }
+        try (ActivityScenario<RouteMapActivity> ignored =
+                     ActivityScenario.launch(RouteMapActivity.mobileProgrammingRoomIntent(context))) {
+            assertClassroomCard();
+            onView(withId(R.id.map_building_selection)).perform(click());
+            onView(withId(android.R.id.message)).check(matches(withText(containsString("151-102호"))));
+            onView(withText(R.string.map_building_office)).check(doesNotExist());
+        }
+    }
+
+    @Test public void tappingPublicBuildingPinOpensItsPlaceCard() {
+        try (ActivityScenario<RouteMapActivity> ignored =
+                     ActivityScenario.launch(RouteMapActivity.buildingIntent(context, "central-library"))) {
+            onView(withId(R.id.map_place_dismiss)).perform(click());
+            onView(withId(R.id.campus_map)).perform(click());
+            onView(withId(R.id.map_building_selection)).check(matches(withText(containsString("중앙도서관"))));
+        }
+    }
+
+    private static void assertClassroomCard() {
+        onView(withId(R.id.map_building_selection)).check(matches(withText(containsString("AI기반모바일프로그래밍 · 151-102호"))));
+        onView(withId(R.id.map_place_photo)).check(matches(isDisplayed()));
+    }
+
     private static void assertPublishedDetails() {
-        onView(allOf(withId(android.R.id.message), withText(containsString("1층 151-104호"))))
+        onView(allOf(withId(android.R.id.message), withText(containsString("1층 151-104호")))).inRoot(isDialog())
                 .check(matches(isDisplayed()));
         onView(withText(R.string.map_building_source)).check(matches(isDisplayed()));
     }
@@ -86,6 +121,7 @@ public final class CampusBuildingMapTest {
             onView(withText("식당")).perform(click());
             scenario.recreate();
             onView(withText("제1학생회관")).perform(click());
+            onView(withId(R.id.map_building_selection)).perform(click());
             onView(allOf(withId(android.R.id.message), withText(containsString("학생식당"))))
                     .check(matches(isDisplayed()));
             onView(withText(R.string.map_dialog_close)).perform(click());

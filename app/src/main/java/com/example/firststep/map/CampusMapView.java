@@ -20,6 +20,8 @@ public final class CampusMapView extends View {
     void selected(Mission mission);
 
     default void panned() {}
+
+    default void selectedBuilding(CampusBuildingDirectory.Building building) {}
   }
 
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -43,12 +45,32 @@ public final class CampusMapView extends View {
   private ArrivalRegion visitEntrance;
   private final Path entrancePin = new Path();
   private boolean overlayCredit;
+  private boolean buildingPins;
+  private CampusBuildingDirectory.Building selectedBuilding;
+  private final ScaleGestureDetector pinch;
+  private float pinchScale;
+  private boolean multiTouch;
   private float previousX, previousY, downX, downY;
   private boolean moved, mapGesture, selectableGesture;
   private final float scale;
 
   public CampusMapView(Context context, AttributeSet attributes) {
     super(context, attributes);
+    pinch = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+      @Override public boolean onScaleBegin(ScaleGestureDetector detector) {
+        pinchScale = 1;
+        return true;
+      }
+      @Override public boolean onScale(ScaleGestureDetector detector) {
+        pinchScale *= detector.getScaleFactor();
+        int delta = pinchScale >= 1.5f ? 1 : pinchScale <= 0.67f ? -1 : 0;
+        if (delta != 0) {
+          zoom(delta);
+          pinchScale = 1;
+        }
+        return true;
+      }
+    });
     scale = getResources().getDisplayMetrics().density;
     store =
         new TileStore(
@@ -81,6 +103,25 @@ public final class CampusMapView extends View {
     center(CAMPUS_LATITUDE, CAMPUS_LONGITUDE);
   }
 
+  /** Fits catalog pins in browsing mode. Directions and GPS use their own exact centers. */
+  public void frameBuildings() {
+    List<CampusBuildingDirectory.Building> entries = CampusBuildingDirectory.buildings();
+    double minLat = entries.get(0).latitude, maxLat = minLat;
+    double minLon = entries.get(0).longitude, maxLon = minLon;
+    for (CampusBuildingDirectory.Building entry : entries) {
+      minLat = Math.min(minLat, entry.latitude);
+      maxLat = Math.max(maxLat, entry.latitude);
+      minLon = Math.min(minLon, entry.longitude);
+      maxLon = Math.max(maxLon, entry.longitude);
+    }
+    zoom = CAMPUS_ZOOM;
+    while (zoom > 14 && ((Mercator.x(maxLon, zoom) - Mercator.x(minLon, zoom)) * scale > getWidth() - 64 * scale
+        || (Mercator.y(minLat, zoom) - Mercator.y(maxLat, zoom)) * scale > getHeight() - 160 * scale)) {
+      zoom--;
+    }
+    center((minLat + maxLat) / 2, (minLon + maxLon) / 2);
+  }
+
   public void center(double lat, double lon) {
     cx = Mercator.x(lon, zoom);
     cy = Mercator.y(lat, zoom);
@@ -106,6 +147,13 @@ public final class CampusMapView extends View {
     visitEntrance = entrance;
     if (entrance != null) center(entrance.latitude, entrance.longitude);
     else invalidate();
+  }
+
+  public void showBuildingPins(CampusBuildingDirectory.Building selected) {
+    buildingPins = true;
+    selectedBuilding = selected;
+    if (selected != null) center(selected.latitude, selected.longitude);
+    invalidate();
   }
 
   public void current(Location location) {
@@ -202,7 +250,13 @@ public final class CampusMapView extends View {
         paint.setTextAlign(Paint.Align.CENTER);
         canvas.drawText("" + mission.order, x, y + 5 * scale, paint);
       }
-    if (visitEntrance != null) drawVisitEntrance(canvas, left, top);
+    if (buildingPins) {
+      for (CampusBuildingDirectory.Building building : CampusBuildingDirectory.buildings()) {
+        if (building != selectedBuilding) drawPin(canvas, left, top, building.latitude, building.longitude, 0xFF27348B);
+      }
+      if (selectedBuilding != null) drawPin(canvas, left, top, selectedBuilding.latitude, selectedBuilding.longitude, 0xFFBF4A12);
+    }
+    if (visitEntrance != null) drawPin(canvas, left, top, visitEntrance.latitude, visitEntrance.longitude, 0xFFBF4A12);
     if (current != null) {
       float x = (float) ((Mercator.x(current.getLongitude(), zoom) - left) * scale),
           y = (float) ((Mercator.y(current.getLatitude(), zoom) - top) * scale);
@@ -231,9 +285,9 @@ public final class CampusMapView extends View {
         attributionPaint);
   }
 
-  private void drawVisitEntrance(Canvas canvas, double left, double top) {
-    float x = (float) ((Mercator.x(visitEntrance.longitude, zoom) - left) * scale);
-    float y = (float) ((Mercator.y(visitEntrance.latitude, zoom) - top) * scale);
+  private void drawPin(Canvas canvas, double left, double top, double latitude, double longitude, int color) {
+    float x = (float) ((Mercator.x(longitude, zoom) - left) * scale);
+    float y = (float) ((Mercator.y(latitude, zoom) - top) * scale);
     canvas.save();
     canvas.translate(x, y);
     canvas.scale(scale, scale);
@@ -243,7 +297,7 @@ public final class CampusMapView extends View {
     entrancePin.cubicTo(-12, -36, 12, -36, 12, -20);
     entrancePin.cubicTo(12, -12, 4, -7, 0, 0);
     entrancePin.close();
-    paint.setColor(0xFFBF4A12);
+    paint.setColor(color);
     canvas.drawPath(entrancePin, paint);
     paint.setColor(Color.WHITE);
     canvas.drawCircle(0, -21, 4, paint);
@@ -280,6 +334,16 @@ public final class CampusMapView extends View {
   @Override
   public boolean onTouchEvent(MotionEvent event) {
     float x = event.getX(), y = event.getY();
+    if (buildingPins) {
+      if (event.getActionMasked() == MotionEvent.ACTION_DOWN) multiTouch = false;
+      if (event.getPointerCount() > 1) {
+        multiTouch = true;
+        selectableGesture = false;
+        if (listener != null) listener.panned();
+      }
+      pinch.onTouchEvent(event);
+      if (multiTouch && event.getActionMasked() == MotionEvent.ACTION_MOVE) return true;
+    }
     switch (event.getActionMasked()) {
       case MotionEvent.ACTION_DOWN:
         previousX = downX = x;
@@ -316,6 +380,17 @@ public final class CampusMapView extends View {
         selectableGesture = false;
         if (eligible) {
           performClick();
+          if (buildingPins && listener != null) {
+            CampusBuildingDirectory.Building nearest = null;
+            double radius = 24 * scale;
+            for (CampusBuildingDirectory.Building building : CampusBuildingDirectory.buildings()) {
+              double bx = (Mercator.x(building.longitude, zoom) - cx) * scale + getWidth() / 2.0;
+              double by = (Mercator.y(building.latitude, zoom) - cy) * scale + getHeight() / 2.0 - 16 * scale;
+              double distance = Math.hypot(x - bx, y - by);
+              if (distance < radius) { nearest = building; radius = distance; }
+            }
+            if (nearest != null) listener.selectedBuilding(nearest);
+          }
           for (Mission m : missions)
             if (m.coordinateVerified) {
               float mx = (float) ((Mercator.x(m.longitude, zoom) - cx) * scale + getWidth() / 2f),
