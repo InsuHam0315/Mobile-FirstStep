@@ -410,7 +410,9 @@ public final class IdentityActivity extends SessionActivity {
     }
     renderPickers(draft, canEdit, ownerChanged);
     visible(R.id.game_identity_welcome, !entered);
-    visible(R.id.game_main_dashboard, entered && tab == HOME);
+    boolean showingHome = entered && tab == HOME;
+    visible(R.id.game_home_blurred_artwork, showingHome);
+    visible(R.id.game_main_dashboard, showingHome);
     visible(R.id.student_explore_tab, entered && tab == EXPLORE);
     boolean editor = tab == EDIT;
     visible(R.id.game_identity_root, entered && (tab == MY || editor));

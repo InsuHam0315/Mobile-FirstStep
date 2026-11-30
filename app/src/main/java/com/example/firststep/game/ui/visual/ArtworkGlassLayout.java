@@ -175,11 +175,31 @@ public final class ArtworkGlassLayout extends LinearLayout {
   @Override protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
     if (!surfaceVisible) return;
+    if (getId() == R.id.game_home_blurred_artwork) {
+      drawArtwork(canvas);
+      return;
+    }
     bounds.set(0, 0, getWidth(), getHeight());
     clip.reset();
     clip.addRoundRect(bounds, radius, radius, Path.Direction.CW);
     int save = canvas.save();
     canvas.clipPath(clip);
+    drawArtwork(canvas);
+    paint.setStyle(Paint.Style.FILL);
+    paint.setColor(surfaceColor);
+    canvas.drawRoundRect(bounds, radius, radius, paint);
+    canvas.restoreToCount(save);
+    float stroke = getResources().getDisplayMetrics().density;
+    bounds.inset(stroke / 2f, stroke / 2f);
+    paint.setStyle(Paint.Style.STROKE);
+    paint.setStrokeWidth(stroke);
+    paint.setColor(borderColor);
+    canvas.drawRoundRect(bounds, Math.max(0, radius - stroke / 2f),
+        Math.max(0, radius - stroke / 2f), paint);
+    paint.setStyle(Paint.Style.FILL);
+  }
+
+  private void drawArtwork(Canvas canvas) {
     Bitmap image;
     synchronized (CACHE_LOCK) { image = artwork; }
     View host = getRootView().findViewById(R.id.game_identity_host);
@@ -200,17 +220,5 @@ public final class ArtworkGlassLayout extends LinearLayout {
       artworkBounds.set(left, top, left + width, top + height);
       canvas.drawBitmap(image, null, artworkBounds, paint);
     }
-    paint.setStyle(Paint.Style.FILL);
-    paint.setColor(surfaceColor);
-    canvas.drawRoundRect(bounds, radius, radius, paint);
-    canvas.restoreToCount(save);
-    float stroke = getResources().getDisplayMetrics().density;
-    bounds.inset(stroke / 2f, stroke / 2f);
-    paint.setStyle(Paint.Style.STROKE);
-    paint.setStrokeWidth(stroke);
-    paint.setColor(borderColor);
-    canvas.drawRoundRect(bounds, Math.max(0, radius - stroke / 2f),
-        Math.max(0, radius - stroke / 2f), paint);
-    paint.setStyle(Paint.Style.FILL);
   }
 }

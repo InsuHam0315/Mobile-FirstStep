@@ -3,6 +3,10 @@
     <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
         android:src="@drawable/game_reskin_artwork" android:scaleType="centerCrop"
         android:contentDescription="@null" android:importantForAccessibility="no" />
+    <com.example.firststep.game.ui.visual.ArtworkGlassLayout
+        android:id="@+id/game_home_blurred_artwork" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:visibility="gone"
+        android:importantForAccessibility="no" />
     <View android:layout_width="match_parent" android:layout_height="match_parent"
         android:background="@drawable/game_campus_glass_scrim" android:importantForAccessibility="no" />
     <LinearLayout android:id="@+id/game_identity_shell" android:layout_width="match_parent"
