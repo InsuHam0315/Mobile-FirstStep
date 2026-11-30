@@ -28,4 +28,6 @@
     <item name="software_office_save_status" type="id" />
     <item name="software_office_retry" type="id" />
     <item name="software_office_my_page" type="id" />
+    <string name="software_replay_action">처음부터 다시 탐방</string>
+    <string name="software_replay_finished">다시 탐방을 마쳤어요. 첫 방문 도장과 획득 날짜는 여권에 그대로 있어요.</string>
 </resources>

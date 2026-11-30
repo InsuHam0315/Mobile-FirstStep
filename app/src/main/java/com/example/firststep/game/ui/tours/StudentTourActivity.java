@@ -54,6 +54,7 @@ public final class StudentTourActivity extends SessionActivity {
   private TextView historyStatus;
   private MaterialButton retrySave;
   private MaterialButton officeMyPage;
+  private MaterialButton officeReplay;
   private ImageView officeStamp;
   private TourShakeInput shakeInput;
   private TextView discoveryInstructions;
@@ -158,7 +159,7 @@ public final class StudentTourActivity extends SessionActivity {
     });
     hero(getString(R.string.student_tour_title), getString(R.string.student_tour_loading), false);
     model = new ViewModelProvider(this).get(StudentTourViewModel.class);
-    model.initialize(getIntent().getStringExtra(EXTRA_DEPARTMENT), saved, screen);
+    model.initialize(getIntent().getStringExtra(EXTRA_DEPARTMENT), saved, screen, fieldJourney);
     model.loaded.observe(this, loaded -> {
       if (!loaded) {
         content.removeAllViews();
@@ -247,6 +248,7 @@ public final class StudentTourActivity extends SessionActivity {
     historyStatus = null;
     retrySave = null;
     officeMyPage = null;
+    officeReplay = null;
     officeStamp = null;
     discoveryInstructions = null;
     switch (model.page) {
@@ -535,6 +537,10 @@ public final class StudentTourActivity extends SessionActivity {
       else finish();
     });
     officeMyPage.setId(R.id.software_office_my_page);
+    officeReplay = button(content, R.string.software_replay_action, false, () -> {
+      if (fieldJourney.isCurrent()) startActivity(SoftwareFieldJourney.replayIntent(this));
+      finish();
+    });
     showHistory(model.history.getValue());
     button(content, R.string.software_office_back, false, this::back);
   }
@@ -772,6 +778,7 @@ public final class StudentTourActivity extends SessionActivity {
       boolean saved = state == StudentTourViewModel.History.SAVED;
       officeStamp.setVisibility(saved ? View.VISIBLE : View.GONE);
       officeMyPage.setVisibility(saved ? View.VISIBLE : View.GONE);
+      officeReplay.setVisibility(saved ? View.VISIBLE : View.GONE);
       retrySave.setVisibility(state == StudentTourViewModel.History.FAILED ? View.VISIBLE : View.GONE);
       return;
     }

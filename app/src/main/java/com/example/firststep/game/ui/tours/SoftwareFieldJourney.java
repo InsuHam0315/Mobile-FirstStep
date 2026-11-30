@@ -13,14 +13,21 @@ public final class SoftwareFieldJourney {
 
   private static final String PREFS = "software_field_journey_v1";
   private static final String EXTRA_OWNER = "software_field_owner";
+  private static final String EXTRA_ATTEMPT = "software_field_attempt";
+  private static final String EXTRA_STARTED = "software_field_started";
   private final Context app;
   private final StudentLearningHistory.Recording owner;
   private final boolean matchesLaunch;
+  private final long attempt;
+  private final long started;
 
   private SoftwareFieldJourney(Context context, Intent launch) {
     app = context.getApplicationContext();
     owner = currentOwner(app);
+    discardResetBookmark();
     String key = owner == null ? null : owner.sessionKey();
+    attempt = launch.hasExtra(EXTRA_OWNER) ? launch.getLongExtra(EXTRA_ATTEMPT, 0) : generation();
+    started = launch.hasExtra(EXTRA_OWNER) ? launch.getLongExtra(EXTRA_STARTED, 0) : startedAt();
     matchesLaunch = !launch.hasExtra(EXTRA_OWNER)
         || java.util.Objects.equals(key, launch.getStringExtra(EXTRA_OWNER));
   }
@@ -34,12 +41,42 @@ public final class SoftwareFieldJourney {
   }
 
   public static Intent ownedIntent(Context context, Intent intent) {
-    StudentLearningHistory.Recording owner = currentOwner(context);
-    return intent.putExtra(EXTRA_OWNER, owner == null ? (String) null : owner.sessionKey());
+    SoftwareFieldJourney current = bind(context, new Intent());
+    return intent.putExtra(EXTRA_OWNER, current.owner == null ? null : current.owner.sessionKey())
+        .putExtra(EXTRA_ATTEMPT, current.attempt).putExtra(EXTRA_STARTED, current.started);
+  }
+
+  private long generation() {
+    return owner == null ? 0 : storage().getLong(owner.sessionKey() + ".attempt", 0);
+  }
+
+  private long startedAt() {
+    if (owner == null) return 0;
+    String key = owner.sessionKey();
+    // A stamp screen opened from an offline cache must also close when its stamp is reset.
+    long stamp = owner.softwareOfficeStampTime();
+    if (stamp > 0 && !storage().getBoolean(key + ".replaying", false)) return stamp;
+    // Old bookmarks did not store a start time. Never turn one into a post-reset trip.
+    return storage().getLong(key + ".started", storage().contains(key) ? 0 : System.currentTimeMillis());
+  }
+
+  private void discardResetBookmark() {
+    if (owner == null || owner.tourResetCutoff() == 0) return;
+    String key = owner.sessionKey();
+    if (!storage().contains(key) || storage().getLong(key + ".started", 0) > owner.tourResetCutoff()) return;
+    storage().edit().remove(key).remove(key + ".started").remove(key + ".replaying")
+        .remove(key + ".ARRIVED").remove(key + ".OFFICE").putLong(key + ".attempt", generation() + 1).apply();
   }
 
   public boolean isCurrent() {
-    return matchesLaunch && (owner != null ? owner.isCurrent() : currentOwner(app) == null);
+    return matchesLaunch && (owner == null ? currentOwner(app) == null
+        : owner.isCurrent() && generation() == attempt
+            && (owner.tourResetCutoff() == 0 || started > owner.tourResetCutoff()));
+  }
+
+  public static boolean hasStamp(Context context) {
+    StudentLearningHistory.Recording current = currentOwner(context);
+    return current != null && current.hasSoftwareOfficeVisit();
   }
 
   /** Close an open activity immediately if logout or a switch revokes the captured owner. */
@@ -57,7 +94,7 @@ public final class SoftwareFieldJourney {
 
   public Stage stage() {
     if (owner == null || !isCurrent()) return Stage.NONE;
-    if (owner.hasSoftwareOfficeVisit()) return Stage.COMPLETE;
+    if (!isReplay() && owner.hasSoftwareOfficeVisit()) return Stage.COMPLETE;
     String value = storage().getString(owner.sessionKey(), "");
     switch (value) {
       case "WALKING": return Stage.WALKING;
@@ -70,7 +107,32 @@ public final class SoftwareFieldJourney {
 
   public void reached(Stage next) {
     if (owner == null || !isCurrent() || next == Stage.COMPLETE || next.ordinal() <= stage().ordinal()) return;
-    storage().edit().putString(owner.sessionKey(), next.name()).apply();
+    storage().edit().putString(owner.sessionKey(), next.name())
+        .putLong(owner.sessionKey() + ".started", started).apply();
+  }
+
+  boolean isReplay() {
+    return owner != null && isCurrent() && storage().getBoolean(owner.sessionKey() + ".replaying", false);
+  }
+
+  /** Complete a local replay. The original visit timestamp and outbox are untouched. */
+  boolean finishReplay() {
+    if (!isReplay() || stage() != Stage.OFFICE) return false;
+    String key = owner.sessionKey();
+    storage().edit().remove(key + ".replaying").remove(key).remove(key + ".started")
+        .remove(key + ".ARRIVED").remove(key + ".OFFICE").apply();
+    return true;
+  }
+
+  /** Called only when the student chooses to walk the completed course again. */
+  public static Intent replayIntent(Context context) {
+    SoftwareFieldJourney course = bind(context, new Intent());
+    if (course.stage() != Stage.COMPLETE) return resumeIntent(context);
+    String key = course.owner.sessionKey();
+    course.storage().edit().putLong(key + ".attempt", course.attempt + 1)
+        .putLong(key + ".started", System.currentTimeMillis()).putBoolean(key + ".replaying", true)
+        .putString(key, Stage.WALKING.name()).remove(key + ".ARRIVED").remove(key + ".OFFICE").apply();
+    return RouteMapActivity.softwareFieldVisitIntent(context);
   }
 
   /** Store only the number of clues opened, never a camera frame, bearing or entered room value. */

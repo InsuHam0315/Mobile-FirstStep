@@ -2,6 +2,7 @@ package com.example.firststep.game.composition.identity;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
@@ -92,10 +93,15 @@ public final class StudentLearningHistory {
 
     public boolean isCurrent() { return current(owner); }
 
-    /** UI-thread snapshot of the existing office stamp, including a locally committed pending upload. */
-    public boolean hasSoftwareOfficeVisit() {
-      return current(owner) && state.softwareOfficeVisitedAtMillis > 0;
+    public long tourResetCutoff() { return resetCutoffs.getLong(owner.key, 0); }
+
+    /** Timestamp of the office stamp, including a locally committed pending upload. */
+    public long softwareOfficeStampTime() {
+      return current(owner) && state.softwareOfficeVisitedAtMillis > tourResetCutoff()
+          ? state.softwareOfficeVisitedAtMillis : 0;
     }
+
+    public boolean hasSoftwareOfficeVisit() { return softwareOfficeStampTime() > 0; }
 
     /** Store the first software office visit recorded by the course for this account. */
     public void completeSoftwareOfficeVisit(Consumer<Boolean> saved) {
@@ -107,7 +113,8 @@ public final class StudentLearningHistory {
       worker.execute(() -> {
         long visitedAt = 0;
         try {
-          if (current(owner)) {
+          if (current(owner) && now > tourResetCutoff()) {
+            discardVisitThrough(owner, tourResetCutoff());
             ContentValues values = new ContentValues();
             values.put("owner", owner.key);
             values.put("visited_at_millis", now);
@@ -200,11 +207,12 @@ public final class StudentLearningHistory {
   private final String projectId;
   private final Predicate<String> authorized;
   private final SQLiteOpenHelper storage;
+  private final SharedPreferences resetCutoffs;
   private final Handler main = new Handler(Looper.getMainLooper());
   private final Executor worker = Executors.newSingleThreadExecutor();
   private final Set<Consumer<State>> observers = new HashSet<>();
   private volatile Owner owner;
-  private State state = emptyState(Status.NO_ACCOUNT);
+  private volatile State state = emptyState(Status.NO_ACCOUNT);
 
   StudentLearningHistory(Context context, FirebaseAuth auth, FirebaseFirestore db, String projectId,
       Predicate<String> authorized) {
@@ -222,6 +230,7 @@ public final class StudentLearningHistory {
     this.db = db;
     this.projectId = projectId;
     this.authorized = authorized;
+    resetCutoffs = context.getSharedPreferences("software_tour_reset_cutoffs", Context.MODE_PRIVATE);
     storage = new SQLiteOpenHelper(context, databaseName, null, 3) {
       @Override public void onCreate(SQLiteDatabase database) {
         database.execSQL("CREATE TABLE history (owner TEXT PRIMARY KEY NOT NULL, rows TEXT NOT NULL)");
@@ -465,68 +474,75 @@ public final class StudentLearningHistory {
     captured.syncingVisit = true;
     try {
       Visit visit = readSoftwareOfficeVisit(captured);
-      DocumentReference ref = visitDocument(captured);
-      if (visit.pending) {
-        publishVisit(captured, VisitStatus.PENDING, visit.atMillis);
-        uploadVisit(captured, ref, visit.atMillis);
-      } else {
-        if (visit.atMillis > 0) publishVisit(captured, VisitStatus.LOADING, visit.atMillis);
-        restoreVisit(captured, ref);
+      if (visit.atMillis > resetCutoffs.getLong(captured.key, 0)) {
+        publishVisit(captured, visit.pending ? VisitStatus.PENDING : VisitStatus.LOADING, visit.atMillis);
       }
+      reconcileVisit(captured, visit.atMillis);
     } catch (Exception failure) {
       visitFailure(captured);
     }
   }
 
-  private void restoreVisit(Owner captured, DocumentReference ref) {
-    ref.get(Source.SERVER).addOnCompleteListener(worker, task -> {
-      if (!current(captured)) return;
-      if (!task.isSuccessful()) {
-        visitFailure(captured);
-        return;
+  private static final class VisitSync {
+    final long cutoff;
+    final long visitedAt;
+    VisitSync(long cutoff, long visitedAt) { this.cutoff = cutoff; this.visitedAt = visitedAt; }
+  }
+
+  /** Reading the reset marker inside the transaction also protects a replaying offline upload
+   * when an administrator resets the account concurrently with synchronization. */
+  private void reconcileVisit(Owner captured, long localAt) {
+    DocumentReference visit = visitDocument(captured);
+    DocumentReference reset = db.collection("users").document(captured.uid)
+        .collection("tourResets").document("current");
+    db.runTransaction(transaction -> {
+      requireVisitOwner(captured);
+      DocumentSnapshot marker = transaction.get(reset);
+      long cutoff = resetCutoffs.getLong(captured.key, 0);
+      if (marker.exists()) {
+        Object value = marker.get("cutoffMillis");
+        if (!(value instanceof Long) || (Long) value <= 0 || (Long) value > MAX_DATE) {
+          throw new IllegalArgumentException("Invalid tour reset cutoff");
+        }
+        cutoff = Math.max(cutoff, (Long) value);
       }
+      long remoteAt = decodeVisit(transaction.get(visit));
+      requireVisitOwner(captured);
+      long accepted = remoteAt > cutoff ? remoteAt : 0;
+      if (localAt > cutoff && (accepted == 0 || localAt < accepted)) {
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("schemaVersion", 1);
+        fields.put("visitedAtMillis", localAt);
+        transaction.set(visit, fields);
+        accepted = localAt;
+      }
+      return new VisitSync(cutoff, accepted);
+    }).addOnCompleteListener(worker, task -> {
+      if (!current(captured)) return;
+      if (!task.isSuccessful()) { visitFailure(captured); return; }
       try {
-        DocumentSnapshot snapshot = task.getResult();
-        if (snapshot.getMetadata().hasPendingWrites()) {
-          throw new IllegalStateException("Office visit server acknowledgement pending");
+        VisitSync result = task.getResult();
+        if (result.cutoff > resetCutoffs.getLong(captured.key, 0)) {
+          resetCutoffs.edit().putLong(captured.key, result.cutoff).apply();
         }
-        long remoteAt = decodeVisit(snapshot);
-        // A course can finish while the get is in flight.
-        Visit local = readSoftwareOfficeVisit(captured);
-        if (local.atMillis > 0 && (remoteAt == 0 || local.atMillis < remoteAt)) {
-          uploadVisit(captured, ref, local.atMillis);
+        discardVisitThrough(captured, result.cutoff);
+        // A new visit may have been saved since the transaction started. Keep its pending row.
+        Visit latest = readSoftwareOfficeVisit(captured);
+        if (latest.atMillis > 0 && (result.visitedAt == 0 || latest.atMillis < result.visitedAt)) {
+          captured.syncingVisit = false;
+          syncVisit(captured);
         } else {
-          finishVisitSync(captured, remoteAt);
+          finishVisitSync(captured, result.visitedAt);
         }
-      } catch (Exception failure) {
+      } catch (Exception storageFailure) {
         visitFailure(captured);
       }
     });
   }
 
-  private void uploadVisit(Owner captured, DocumentReference ref, long localAt) {
-    db.runTransaction(transaction -> {
-      requireVisitOwner(captured);
-      long remoteAt = decodeVisit(transaction.get(ref));
-      requireVisitOwner(captured);
-      if (remoteAt > 0 && remoteAt <= localAt) return remoteAt;
-      Map<String, Object> fields = new HashMap<>();
-      fields.put("schemaVersion", 1);
-      fields.put("visitedAtMillis", localAt);
-      transaction.set(ref, fields);
-      return localAt;
-    }).addOnCompleteListener(worker, task -> {
-      if (!current(captured)) return;
-      if (!task.isSuccessful()) {
-        visitFailure(captured);
-        return;
-      }
-      try {
-        finishVisitSync(captured, task.getResult());
-      } catch (Exception failure) {
-        visitFailure(captured);
-      }
-    });
+  private void discardVisitThrough(Owner captured, long cutoff) {
+    if (cutoff > 0) storage.getWritableDatabase().delete("software_office_visit",
+        "owner = ? AND visited_at_millis <= ?", new String[]{captured.key, Long.toString(cutoff)});
   }
 
   private void requireVisitOwner(Owner captured) {
@@ -564,7 +580,8 @@ public final class StudentLearningHistory {
     if (!current(captured)) return;
     try {
       Visit local = readSoftwareOfficeVisit(captured);
-      publishVisit(captured, local.pending ? VisitStatus.PENDING : VisitStatus.FAILED, local.atMillis);
+      long at = local.atMillis > resetCutoffs.getLong(captured.key, 0) ? local.atMillis : 0;
+      publishVisit(captured, local.pending && at > 0 ? VisitStatus.PENDING : VisitStatus.FAILED, at);
     } catch (Exception storageFailure) {
       publishVisit(captured, VisitStatus.FAILED, 0);
     }
@@ -578,6 +595,7 @@ public final class StudentLearningHistory {
   private void publishVisit(Owner captured, VisitStatus status, long atMillis) {
     main.post(() -> {
       if (current(captured)) {
+        if (atMillis > 0 && atMillis <= resetCutoffs.getLong(captured.key, 0)) return;
         if (status == VisitStatus.LOADING && state.softwareOfficeVisitStatus != VisitStatus.LOADING)
           return;
         update(new State(state.status, state.entries, state.syncPending, status, atMillis));
