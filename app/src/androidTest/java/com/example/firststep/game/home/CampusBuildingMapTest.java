@@ -49,6 +49,16 @@ public final class CampusBuildingMapTest {
         }
     }
 
+    @Test public void campusTourOpensInsideAppAndClosesBackToMap() {
+        try (ActivityScenario<RouteMapActivity> ignored =
+                     ActivityScenario.launch(RouteMapActivity.browseIntent(context))) {
+            onView(withId(R.id.map_official_tour)).perform(click());
+            onView(withId(R.id.campus_web_root)).check(matches(isDisplayed()));
+            onView(withId(R.id.campus_web_close)).perform(click());
+            onView(withId(R.id.map_official_tour)).check(matches(isDisplayed()));
+        }
+    }
+
     @Test public void officeShortcutOpensThePublishedBuildingDirectly() {
         try (ActivityScenario<RouteMapActivity> ignored =
                      ActivityScenario.launch(RouteMapActivity.digitalInformationHallIntent(context))) {

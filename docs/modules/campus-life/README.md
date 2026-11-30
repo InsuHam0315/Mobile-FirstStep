@@ -1,12 +1,14 @@
 # Campus life
 
-The signed-in launcher in `IdentityActivity` shows a common university header, a building and room search, and shortcuts to three school-maintained services. Selecting a department changes the secondary section. The official dining board, shuttle timetable and academic calendar open in the browser. The app does not cache their schedules.
+The signed-in launcher in `IdentityActivity` shows a common university header, a building and room search, and shortcuts to three school-maintained services. Selecting a department changes the secondary section. The official dining board, shuttle timetable and academic calendar open in the in-app university web viewer. The app does not cache their schedules.
 
 `RouteMapActivity.buildingSearchIntent(context)` opens the search field inside the main map tab. All, Library and Dining filters combine with text search and survive recreation. Use `StudentTourActivity.destinationIntent(context, department)` for a visit. Software and Korean open their published office references directly on the map. The other five display official office information with separate school plan and campus map actions. A building selection is a published address; it carries no geofence. The map's location control reads the student's position when the student grants permission.
 
 `StudentTourActivity.intent(context, department)` opens a department introduction. `resourcesIntent` displays the department's material and referenced sources. `learningIntent` starts the online course or restores the student's software learning draft. Only the learning entry can open a recording session. Published office information, videos and the campus plan do not write learning or visit history. The detailed field measurement and registration gate stays with the existing authored-episode module.
 
 The baseline is `student-home@4ea94b0`. Implementation ownership was split between public_home, destination_map and tour_field. Integration checked the launcher shortcuts, updated normal navigation tests and refined the school services and search controls. See the branch journal and task manifest for verification.
+
+My Page opens with the student profile and visit and experience records. Tapping the profile opens the editor. Building search and the university virtual tour remain available from the map, which credits its tile provider once on the map.
 
 ## Verification on 2026-11-29
 

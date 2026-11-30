@@ -1,5 +1,9 @@
 {
   "schemaVersion": 1,
+  "campusPolish": {
+    "applicationCommit": "f139d24",
+    "coverage": "Welcome, home search, map controls and attribution, in-app university web viewer, My Page history and profile editor."
+  },
   "softwareFieldTour": {
     "officeCloudSync": {
       "applicationCommit": "0b63a7ddeb4640cbcc791510795c9c315cff6b91",
