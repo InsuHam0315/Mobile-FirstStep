@@ -1,0 +1,10 @@
+<resources>
+    <color name="timetable_surface">#111933</color>
+    <style name="TimetableDetailDialog" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="android:colorBackground">@color/timetable_surface</item>
+        <item name="android:colorBackgroundFloating">@color/timetable_surface</item>
+        <item name="android:textColorPrimary">@color/game_glass_text</item>
+        <item name="android:textColorSecondary">@color/game_glass_muted</item>
+        <item name="colorAccent">#B9C9FF</item>
+    </style>
+</resources>

@@ -3,7 +3,7 @@
     <string name="timetable_register">시간표에 수업 담기</string>
     <string name="timetable_manage">시간표 관리</string>
     <string name="timetable_term">2026학년도 2학기</string>
-    <string name="timetable_search">과목명·과목번호·교수명·강의실 검색</string>
+    <string name="timetable_search">과목명, 교수명, 강의실 검색</string>
     <string name="timetable_course">AI기반모바일프로그래밍</string>
     <string name="timetable_schedule">화·목 11:00–13:00 · 3–4교시</string>
     <string name="timetable_room">디지털정보관 · 151-102호</string>
@@ -35,7 +35,7 @@
     <string name="timetable_done_marker">%1$s · 방문 체크 완료</string>
     <string name="timetable_loading">시간표를 불러오는 중…</string>
     <string name="timetable_error">강의 목록을 불러오지 못했어요. 시간표 관리를 다시 열어주세요.</string>
-    <string name="timetable_refine">앞쪽 %1$d개 분반을 표시해요. 검색어를 더 입력해 보세요.</string>
+    <string name="timetable_refine">개설 수업 · 처음 %1$d개 분반</string>
     <string name="timetable_registered_list">내 시간표 · %1$d개 분반</string>
     <string name="timetable_registered_mark">등록됨 · %1$s</string>
     <string name="timetable_section">%1$s분반</string>
@@ -44,4 +44,8 @@
     <string name="timetable_no_pin">이 강의실의 지도 위치는 아직 확인되지 않았어요.</string>
     <string name="timetable_select_room">수업과 강의실 선택</string>
     <string name="timetable_no_visit_room">등록한 수업에 미리 방문할 교내 강의실이 없어요.</string>
+    <string name="timetable_result_count">검색 결과 · %1$d개 분반</string>
+    <string name="timetable_enrolled_short">내 시간표에 담김</string>
+    <string name="timetable_unpublished_time">수업 시간 미정</string>
+    <string name="timetable_conflicting_times">수업 시간 확인 필요</string>
 </resources>

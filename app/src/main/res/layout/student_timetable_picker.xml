@@ -1,12 +1,77 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:paddingHorizontal="20dp" android:orientation="vertical">
-    <EditText android:id="@+id/timetable_query" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:inputType="text" android:singleLine="true"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/timetable_surface"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="16dp"
+    android:orientation="vertical"
+    android:focusableInTouchMode="true">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="#ACBAEF"
+                android:text="@string/timetable_term" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25sp"
+                android:textColor="#FFFFFF"
+                android:text="@string/timetable_register"
+                android:textStyle="bold" />
+        </LinearLayout>
+        <Button
+            android:id="@+id/picker_close"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:minWidth="48dp"
+            android:textColor="#D0D9FF"
+            android:text="@string/timetable_close" />
+    </LinearLayout>
+    <EditText
+        android:id="@+id/timetable_query"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="52dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/timetable_search_surface"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#B9C5E1"
+        android:drawableStart="@drawable/map_search_lens"
+        android:drawablePadding="12dp"
+        android:paddingHorizontal="14dp"
+        android:inputType="text"
+        android:imeOptions="actionSearch"
+        android:singleLine="true"
+        android:textSize="15sp"
         android:hint="@string/timetable_search" />
-    <TextView android:id="@+id/timetable_course_result" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:paddingVertical="6dp"
+    <TextView
+        android:id="@+id/timetable_course_result"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="13sp"
+        android:textColor="#BAC7E8"
+        android:paddingVertical="12dp"
         android:accessibilityLiveRegion="polite" />
-    <ListView android:id="@+id/timetable_sections" android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+    <ListView
+        android:id="@+id/timetable_sections"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="#35415D"
+        android:dividerHeight="1dp"
+        android:clipToPadding="false"
+        android:paddingBottom="20dp" />
 </LinearLayout>

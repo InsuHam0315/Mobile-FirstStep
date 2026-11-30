@@ -176,12 +176,15 @@ final class StudentCoursePanel {
         EditText query = form.findViewById(R.id.timetable_query);
         TextView status = form.findViewById(R.id.timetable_course_result);
         ListView list = form.findViewById(R.id.timetable_sections);
-        AlertDialog picker = new AlertDialog.Builder(activity).setTitle(R.string.timetable_term).setView(form)
-                .setNegativeButton(R.string.timetable_close, null).create();
+        AlertDialog picker = new AlertDialog.Builder(activity).setView(form).create();
         dialog = picker;
         picker.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         picker.show();
+        form.findViewById(R.id.picker_close).setOnClickListener(v -> picker.dismiss());
+        android.view.Window window = picker.getWindow();
+        window.setBackgroundDrawableResource(R.color.timetable_surface);
+        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
         Runnable search = () -> {
             String term = query.getText().toString().trim();
             Set<Integer> ids = target.registeredIds();
@@ -197,15 +200,22 @@ final class StudentCoursePanel {
                 boolean capped = !mine && rows.size() > SEARCH_LIMIT;
                 List<CourseSection> visible = capped ? rows.subList(0, SEARCH_LIMIT) : rows;
                 status.setText(mine ? activity.getString(R.string.timetable_registered_list, rows.size())
-                        : capped ? activity.getString(R.string.timetable_refine, SEARCH_LIMIT) : "");
-                List<String> labels = new ArrayList<>();
-                for (CourseSection course : visible) {
-                    String name = title(course);
-                    if (ids.contains(course.id)) name = activity.getString(R.string.timetable_registered_mark, name);
-                    labels.add(join("\n", name, join(" · ", course.courseCode, course.instructor, course.department),
-                            join(" · ", course.scheduleRaw, course.roomRaw)));
-                }
-                list.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_list_item_1, labels));
+                        : capped ? activity.getString(R.string.timetable_refine, SEARCH_LIMIT) : activity.getString(R.string.timetable_result_count, rows.size()));
+                list.setAdapter(new ArrayAdapter<CourseSection>(activity, R.layout.timetable_section_row, visible) {
+                    @Override public View getView(int position, View recycled, android.view.ViewGroup parent) {
+                        View row = recycled != null ? recycled : activity.getLayoutInflater()
+                                .inflate(R.layout.timetable_section_row, parent, false);
+                        CourseSection course = getItem(position);
+                        String section = activity.getString(R.string.timetable_section, course.section);
+                        String state = ids.contains(course.id) ? text(R.string.timetable_enrolled_short) : "";
+                        ((TextView) row.findViewById(R.id.course_row_section)).setText(join("  ·  ", section, state));
+                        ((TextView) row.findViewById(R.id.course_row_title)).setText(course.title);
+                        ((TextView) row.findViewById(R.id.course_row_people))
+                                .setText(join(" · ", course.instructor, course.department, course.courseCode));
+                        ((TextView) row.findViewById(R.id.course_row_time)).setText(meetingSummary(course));
+                        return row;
+                    }
+                });
                 list.setOnItemClickListener((parent, row, position, id) -> {
                     picker.dismiss();
                     confirmCourse(target, visible.get(position));
@@ -220,11 +230,25 @@ final class StudentCoursePanel {
         search.run();
     }
 
+    private String meetingSummary(CourseSection course) {
+        if (course.scheduleConflict) return text(R.string.timetable_conflicting_times);
+        List<String> meetings = new ArrayList<>();
+        for (CourseMeeting meeting : course.meetings) {
+            if (meeting.weekday < 1 || meeting.weekday > 7) continue;
+            String day = "월화수목금토일".substring(meeting.weekday - 1, meeting.weekday);
+            String periods = meeting.periodStart == meeting.periodEnd ? String.valueOf(meeting.periodStart)
+                    : meeting.periodStart + "–" + meeting.periodEnd;
+            meetings.add(join("   ·   ", day + " " + periods + "교시", cleanRoom(meeting.roomRaw)));
+        }
+        if (!meetings.isEmpty()) return TextUtils.join("\n", meetings);
+        return join(" · ", text(R.string.timetable_unpublished_time), cleanRoom(course.roomRaw));
+    }
+
     private void confirmCourse(StudentTimetable target, CourseSection course) {
         boolean registered = target.registeredIds().contains(course.id);
-        dialog = new AlertDialog.Builder(activity).setTitle(title(course))
+        dialog = new AlertDialog.Builder(activity, R.style.TimetableDetailDialog).setTitle(title(course))
                 .setMessage(join("\n", join(" · ", course.courseCode, course.instructor, course.department),
-                        course.scheduleRaw, roomName(course.roomRaw)))
+                        meetingSummary(course)))
                 .setPositiveButton(registered ? R.string.timetable_remove : R.string.timetable_add, (d, w) -> {
                     if (timetable != target) return;
                     target.setRegistered(course.id, !registered);
@@ -326,7 +350,7 @@ final class StudentCoursePanel {
         boolean mobile = MobileCourse.ROOM.equals(key);
         String message = join("\n", roomName(room), mobile ? text(R.string.timetable_room_guide) : "",
                 map == null ? text(R.string.timetable_no_pin) : "");
-        AlertDialog.Builder card = new AlertDialog.Builder(activity).setTitle(title(course)).setMessage(message)
+        AlertDialog.Builder card = new AlertDialog.Builder(activity, R.style.TimetableDetailDialog).setTitle(title(course)).setMessage(message)
                 .setNegativeButton(R.string.timetable_close, null);
         if (map != null) card.setPositiveButton(R.string.timetable_open_map, (d, w) -> navigate.accept(map));
         addCheckButton(card, key, R.string.timetable_check_here);
