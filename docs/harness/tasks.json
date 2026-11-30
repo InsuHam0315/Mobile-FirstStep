@@ -1,5 +1,11 @@
 {
   "schemaVersion": 1,
+  "campusLandmarksAndCourseCatalog": {
+    "application": "c96179a",
+    "catalogSha256": "A8BBFF06762639C0D1C739196F30EBB41281EFEC18C1D69A5E1395AB10CCC215",
+    "apkSha256": "16184C8A268C3C623A5E39F1AE7A085490DDD450426B1BF45133633B62594E8C",
+    "verification": "277 JVM tests, lint and debug build; 7 Android tests for map and timetable on a separate emulator."
+  },
   "campusLauncherAndTimetable": {
     "base": "938ee3b",
     "application": "5d52c0c",

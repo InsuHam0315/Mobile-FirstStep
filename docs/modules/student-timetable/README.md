@@ -1,17 +1,13 @@
-# Student timetable and self-guided campus visits
+# 2026학년도 2학기 시간표
 
-The home dashboard offers opt-in registration for one verified offering in the 2026 autumn term. Students can search by course name, room or code. The next/current class uses Korea time. Explore offers two common facilities (Central Library and First Student Center), the registered classroom, and the existing department tours.
+홈에서 과목명, 학과, 교수명, 학수번호 또는 강의실로 분반을 검색하고 여러 수업을 담을 수 있다. 수강편람의 학부 개설 과목 1,236개, 1,718개 분반을 앱에 포함한다. 시간표와 강의실 확인 여부는 이 기기의 로그인 계정별로 보관한다.
 
-## Sources and boundaries
+## 자료와 갱신
 
-- The [2026-2 university registration notice and timetable attachment](https://www.kunsan.ac.kr/board/view.kunsan?boardId=BBS_0000009&dataSid=1384672&menuCd=DOM_000000105001002000) lists offering 117655, AI기반모바일프로그래밍, Tuesday and Thursday periods 3–4 in Digital Information Hall 102. The supplied clock times are 11:00–13:00. The building number is 151.
-- The semester calendar excludes the Chuseok class on September 24 and the Friday makeup on Tuesday December 8. The Thursday makeup on December 10 is included. Exam appointments have not been imported.
-- Registration and checklists use app-private preferences scoped by signed-in user on this installation. Checking a destination is a reversible student action. Opening the map awards no visit or game progress. Firebase office visit history is a separate feature. No timetable authentication, crawling of personal schedules, attendance tracking, or new field geofence is involved.
+[학교 수강편람 공지](https://www.kunsan.ac.kr/board/view.kunsan?boardId=BBS_0000009&dataSid=1384672&menuCd=DOM_000000105001002000)의 엑셀 네 개에서 분반을 가져왔다. 같은 분반의 중복 게재는 하나로 묶고 원본 행을 보존한다. 시간 미기재 234개와 자료 간 시간이 다른 2개 분반은 검색할 수 있으며 다음 수업 계산에서는 제외한다.
 
-## Integration
+원본 파일 주소와 파일명은 `python scripts/timetable/import_2026_2.py --sources`로 확인한다. 원본 네 개를 같은 폴더에 저장하고 openpyxl을 설치한 뒤 `python scripts/timetable/import_2026_2.py <원본폴더>`를 실행하면 파일 해시를 확인하고 SQLite 자료를 다시 만든다.
 
-- MobileCourse.nextStart(epochMillis) returns a meeting start in epoch milliseconds, including an ongoing meeting, or -1 when the term's teaching is over.
-- StudentTimetable(context, uid) owns the local enrollment and destination check flags.
-- StudentCoursePanel in game/ui/identity binds the home and explore views; IdentityActivity supplies the current UID and cancels callbacks on pause. Map destinations use RouteMapActivity.mobileProgrammingRoomIntent(context) and RouteMapActivity.buildingIntent(context, buildingId).
-- Course ownership is separate from the map catalog and the home university feeds. The course catalog has one offering; other offerings and future semesters require verified source data.
-- JVM MobileCourseTest passed both term-boundary and weekly-schedule tests. IdentityFakeSmokeTest.timetableRegistrationRoomCheckAndRemovalAreOwnerScoped covers registration, recreation, room self-check and removal in an Android test; execution depends on the integrated map and emulator build.
+## 수업과 방문 기록
+
+다음 수업은 한국 시간과 학기 중 보강 일정을 기준으로 계산한다. 시험별 시간은 별도 자료가 필요하다. 디지털정보관 151-102호의 AI기반모바일프로그래밍은 학생이 확인한 화·목 11시 시작을 적용한다. 강의실 직접 확인과 Firebase에 저장하는 학과 사무실 방문 기록은 각각 관리한다. 지도는 위치가 등록된 건물로 연결한다.
