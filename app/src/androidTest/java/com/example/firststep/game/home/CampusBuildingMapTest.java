@@ -125,7 +125,7 @@ public final class CampusBuildingMapTest {
     private static void assertPublishedDetails() {
         onView(allOf(withId(android.R.id.message), withText(containsString("1층 151-104호")))).inRoot(isDialog())
                 .check(matches(isDisplayed()));
-        onView(withText(R.string.map_building_source)).inRoot(isDialog()).check(matches(isDisplayed()));
+        onView(withText("학교 출처 보기")).check(doesNotExist());
     }
 
     @Test public void searchShortcutRetainsCategoryAndFindsDining() {

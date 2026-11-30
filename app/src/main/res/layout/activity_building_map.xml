@@ -52,6 +52,10 @@
                 <ImageView android:id="@+id/map_room_entrance" android:layout_width="match_parent"
                     android:layout_height="160dp" android:src="@drawable/digital_information_entrance"
                     android:scaleType="centerCrop" android:contentDescription="@string/map_digital_photo" />
+                <TextView android:id="@+id/map_class_building_info" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                    android:textColor="@color/game_glass_text" android:textSize="15sp"
+                    android:lineSpacingExtra="3dp" android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

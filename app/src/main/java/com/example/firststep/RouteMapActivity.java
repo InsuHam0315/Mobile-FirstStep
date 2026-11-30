@@ -358,7 +358,10 @@ public final class RouteMapActivity extends SessionActivity {
             guidePhoto.setVisibility(image == 0 ? View.GONE : View.VISIBLE);
             guidePhoto.setOnClickListener(classroom ? null : v -> showBuildingDetails());
             guidePhoto.setClickable(!classroom);
-            String directions = detail;
+            TextView buildingInfo = findViewById(R.id.map_class_building_info);
+            buildingInfo.setText(building.detail);
+            buildingInfo.setVisibility(classroom ? View.VISIBLE : View.GONE);
+            String directions = building.detail;
             if (classroom) {
                 String room = getIntent().getStringExtra(EXTRA_CLASS_ROOM);
                 boolean is102 = digitalHall && (mobileRoom || "디지털정보관-102".equals(room));
@@ -473,8 +476,6 @@ public final class RouteMapActivity extends SessionActivity {
         AlertDialog.Builder details = new AlertDialog.Builder(this)
                 .setTitle(selected.name)
                 .setMessage(classLabel != null ? classLabel : fieldVisit ? getString(description) : (mobileRoom ? getString(R.string.map_mobile_directions) : getString(description, selected.detail)))
-                .setNeutralButton(R.string.map_building_source, (dialog, which) ->
-                        openLink(selected.sourceUrl))
                 .setNegativeButton(R.string.map_dialog_close, null);
         if (selected == CampusBuildingDirectory.DIGITAL_INFORMATION_HALL
                 && !mobileRoom && !getIntent().hasExtra(EXTRA_BUILDING_ID)) {
