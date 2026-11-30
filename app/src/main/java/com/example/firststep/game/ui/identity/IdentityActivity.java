@@ -662,6 +662,14 @@ public final class IdentityActivity extends SessionActivity {
     visible(R.id.student_record_refresh, state.status == StudentLearningHistory.Status.FAILED || state.syncPending);
   }
 
+  private Intent savedPlaceIntent(String facilityId) {
+    switch (facilityId) {
+      case "library-central": return RouteMapActivity.buildingIntent(this, "central-library");
+      case "library-hwangryong": return RouteMapActivity.buildingIntent(this, "hwangryong-library");
+      default: return RouteMapActivity.facilityBrowseIntent(this, facilityId);
+    }
+  }
+
   private void renderProgress(AccountHomeState s) {
     int[] shortcuts = {R.id.student_home_saved, R.id.student_home_saved_second, R.id.student_home_saved_third};
     int count = s.favoritesAvailable ? Math.min(shortcuts.length, s.favorites.size()) : 0;
@@ -674,7 +682,7 @@ public final class IdentityActivity extends SessionActivity {
       String id = homeReader == null ? null : homeReader.savedPlaceId(i, name);
       shortcut.setText(name);
       shortcut.setOnClickListener(v -> openChild(id == null ? FacilityDirectoryActivity.favoritesIntent(this)
-          : RouteMapActivity.facilityBrowseIntent(this, id)));
+          : savedPlaceIntent(id)));
     }
     boolean available = s.status != AccountHomeState.Status.UNAVAILABLE;
     ((View) findViewById(R.id.game_main_progress).getParent()).setVisibility(available ? View.VISIBLE : View.GONE);

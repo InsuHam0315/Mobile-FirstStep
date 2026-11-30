@@ -106,6 +106,14 @@ public final class CampusWebActivity extends SessionActivity {
         ((TextView) findViewById(R.id.campus_web_origin)).setText(Uri.parse(url).getHost());
       }
 
+      @Override public void onPageCommitVisible(WebView view, String url) {
+        keepBusLinksInPage(view, url);
+      }
+
+      @Override public void onPageFinished(WebView view, String url) {
+        keepBusLinksInPage(view, url);
+      }
+
       @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
         if (request.isForMainFrame()) showError(request.getUrl().toString());
       }
@@ -116,6 +124,13 @@ public final class CampusWebActivity extends SessionActivity {
     });
     if (state == null || web.restoreState(state) == null) web.loadUrl(initial);
     else ((TextView) findViewById(R.id.campus_web_origin)).setText(Uri.parse(web.getUrl() == null ? initial : web.getUrl()).getHost());
+  }
+
+  private void keepBusLinksInPage(WebView view, String url) {
+    if (!allows(url) || !"DOM_000000105006002003".equals(Uri.parse(url).getQueryParameter("menuCd"))) return;
+    // The official board marks these downloads target=_blank. Route them through the same
+    // WebView navigator so the app can recognize and open the university PDF.
+    view.evaluateJavascript("Array.from(document.links).filter(a=>a.pathname==='/board/download.kunsan').forEach(a=>a.target='_self')", null);
   }
 
   private boolean openBusDocument(String initial, String target) {
