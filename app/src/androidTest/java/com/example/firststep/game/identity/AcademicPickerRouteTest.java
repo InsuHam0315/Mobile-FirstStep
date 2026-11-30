@@ -134,7 +134,11 @@ public final class AcademicPickerRouteTest {
   private static void tap(int id) { identityView(id).perform(reveal(), click()); }
   private static void choose(int id, String value) {
     awaitFocusedActivity(IdentityActivity.class, R.id.game_identity_root);
-    tap(id); onData(is(value)).inRoot(androidx.test.espresso.matcher.RootMatchers.isPlatformPopup()).perform(click());
+    // Material ignores another tap for a short interval after a menu dismisses.
+    // The cascade test repeatedly opens the same field faster than a person can.
+    SystemClock.sleep(android.view.ViewConfiguration.getDoubleTapTimeout() + 100L);
+    tap(id);
+    onData(is(value)).inRoot(androidx.test.espresso.matcher.RootMatchers.isPlatformPopup()).perform(click());
     awaitFocusedActivity(IdentityActivity.class, R.id.game_identity_root);
   }
   private static void waitEnabled(ActivityScenario<IdentityActivity> s, int id) {
