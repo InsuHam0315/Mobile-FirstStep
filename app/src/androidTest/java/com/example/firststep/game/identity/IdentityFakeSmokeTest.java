@@ -404,6 +404,30 @@ public final class IdentityFakeSmokeTest {
     onView(row).perform(click());
   }
 
+  @Test public void changingAccountDismissesOpenPickerAndClearsPreviousSchedule() {
+    Context context = ApplicationProvider.getApplicationContext();
+    fake.uid = "timetable-switch-with-course";
+    com.example.firststep.game.timetable.StudentTimetable stored =
+        new com.example.firststep.game.timetable.StudentTimetable(context, fake.uid);
+    int course = new com.example.firststep.game.timetable.CourseCatalog(context)
+        .search("117655", 1).get(0).id;
+    stored.setRegistered(course, true);
+    try (ActivityScenario<IdentityActivity> screen = launch()) {
+      main(() -> fake.serverLatest(profile("First")));
+      awaitView(withId(R.id.student_next_class));
+      tap(R.id.timetable_manage);
+      awaitView(withId(R.id.timetable_query));
+      main(() -> fake.switchTo("timetable-switch-empty"));
+      main(() -> fake.serverLatest(profile("Second")));
+      onView(withId(R.id.timetable_query)).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
+      onView(withId(R.id.student_next_class)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+      awaitView(withId(R.id.timetable_sync_status));
+      assertTrue(stored.registeredIds().contains(course));
+    } finally {
+      stored.setRegistered(course, false);
+    }
+  }
+
   @Test public void timetableRegistrationRoomCheckAndRemovalAreOwnerScoped() {
     Context context = ApplicationProvider.getApplicationContext();
     fake.uid = "timetable-ui-owner";

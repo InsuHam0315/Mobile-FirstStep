@@ -490,7 +490,7 @@ public final class IdentityActivity extends SessionActivity {
     String selectedDepartment = homeChoice.getDepartment();
     boolean hasDepartment = !selectedDepartment.isEmpty();
     boolean hasTour = model.localReady && StudentTourActivity.supports(selectedDepartment);
-    courses.bind(s.getUid(), resumed && entered && tab == HOME);
+    courses.bind(s.getUid(), entered && tab == HOME);
 
     TextView exploreDepartment = findViewById(R.id.student_explore_department);
     exploreDepartment.setText(hasTour ? selectedDepartment : hasDepartment

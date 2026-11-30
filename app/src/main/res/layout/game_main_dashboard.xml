@@ -28,6 +28,18 @@
         <Button android:id="@+id/timetable_manage" style="@style/GameCampusGlassQuiet"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="@string/timetable_register" />
+        <LinearLayout android:id="@+id/timetable_sync_row"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="horizontal"
+            android:paddingHorizontal="8dp" android:visibility="gone">
+            <TextView android:id="@+id/timetable_sync_status" style="@style/GameCampusGlassText"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:paddingVertical="6dp" android:textSize="13sp"
+                android:accessibilityLiveRegion="polite" />
+            <Button android:id="@+id/timetable_sync_retry" style="@style/GameCampusGlassQuiet"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:text="@string/timetable_sync_retry" android:visibility="gone" />
+        </LinearLayout>
         <TextView android:id="@+id/student_saved_heading" style="@style/GameCampusGlassText"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="@string/student_saved_heading"

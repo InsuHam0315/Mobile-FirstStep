@@ -36,7 +36,7 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** Renders device-local course selection and student-reported previsit checks for the current UID. */
+/** Binds the active account’s timetable and device-local classroom checks to the student screens. */
 final class StudentCoursePanel {
     private static final int SEARCH_LIMIT = 30;
     private static final ExecutorService CATALOG_WORK = Executors.newSingleThreadExecutor();
@@ -51,6 +51,9 @@ final class StudentCoursePanel {
     private AlertDialog dialog;
     private String owner;
     private StudentTimetable timetable;
+    private StudentTimetable.SyncState syncState;
+    private Set<Integer> requestedIds;
+    private Runnable refreshPicker;
     private boolean homeVisible;
     private int enrollmentVersion;
 
@@ -62,6 +65,9 @@ final class StudentCoursePanel {
         clockTime.setTimeZone(MobileCourse.zone());
         meetingTime.setTimeZone(MobileCourse.zone());
         activity.findViewById(R.id.timetable_manage).setOnClickListener(v -> chooseCourse());
+        activity.findViewById(R.id.timetable_sync_retry).setOnClickListener(v -> {
+            if (timetable != null) timetable.retrySync();
+        });
         activity.findViewById(R.id.course_common_open).setOnClickListener(v -> chooseCommonStop());
         activity.findViewById(R.id.course_class_open).setOnClickListener(v -> chooseClassroom(enrolled, false));
     }
@@ -70,10 +76,25 @@ final class StudentCoursePanel {
         homeVisible = home;
         if (!Objects.equals(owner, uid)) {
             dismiss();
+            StudentTimetable previous = timetable;
             owner = uid;
             timetable = uid == null ? null : new StudentTimetable(activity, uid);
+            if (previous != null) previous.stopSync();
             enrolled = Collections.emptyList();
-            refreshEnrollment();
+            requestedIds = null;
+            syncState = null;
+            ++enrollmentVersion;
+            if (timetable != null) {
+                StudentTimetable target = timetable;
+                syncState = StudentTimetable.SyncState.PENDING;
+                refreshEnrollment();
+                target.startSync(state -> handler.post(() -> {
+                    if (timetable != target || activity.isDestroyed() || activity.isFinishing()) return;
+                    syncState = state;
+                    renderSyncStatus();
+                    refreshEnrollment();
+                }));
+            }
         }
         render();
     }
@@ -95,9 +116,12 @@ final class StudentCoursePanel {
     }
 
     private void refreshEnrollment() {
-        final int version = ++enrollmentVersion;
         if (timetable == null) return;
         Set<Integer> ids = timetable.registeredIds();
+        if (ids.equals(requestedIds)) return;
+        requestedIds = ids;
+        final int version = ++enrollmentVersion;
+        if (refreshPicker != null) refreshPicker.run();
         if (ids.isEmpty()) {
             enrolled = Collections.emptyList();
             render();
@@ -106,6 +130,7 @@ final class StudentCoursePanel {
         readCourses(() -> catalog.enrolled(ids), rows -> {
             if (version != enrollmentVersion) return;
             if (rows == null) {
+                requestedIds = null;
                 label(R.id.course_class_progress, text(R.string.timetable_error));
                 return;
             }
@@ -115,9 +140,8 @@ final class StudentCoursePanel {
     }
 
     void pause() {
-        homeVisible = false;
+        bind(null, false);
         handler.removeCallbacks(clockTick);
-        dismiss();
     }
 
     private void renderMeeting() {
@@ -151,7 +175,24 @@ final class StudentCoursePanel {
         handler.postDelayed(clockTick, 60000 - (now % 60000));
     }
 
+    private void renderSyncStatus() {
+        View statusRow = activity.findViewById(R.id.timetable_sync_row);
+        statusRow.setVisibility(syncState == null ? View.GONE : View.VISIBLE);
+        if (syncState == null) return;
+        int message;
+        switch (syncState) {
+            case SYNCED: message = R.string.timetable_sync_saved; break;
+            case OFFLINE: message = R.string.timetable_sync_offline; break;
+            case ERROR: message = R.string.timetable_sync_error; break;
+            default: message = R.string.timetable_sync_pending;
+        }
+        label(R.id.timetable_sync_status, text(message));
+        activity.findViewById(R.id.timetable_sync_retry).setVisibility(
+                syncState == StudentTimetable.SyncState.ERROR ? View.VISIBLE : View.GONE);
+    }
+
     private void render() {
+        renderSyncStatus();
         StudentWeekView week = activity.findViewById(R.id.student_week_grid);
         week.show(enrolled, course -> confirmCourse(timetable, course));
         boolean registered = !enrolled.isEmpty();
@@ -196,14 +237,16 @@ final class StudentCoursePanel {
         android.view.Window window = picker.getWindow();
         window.setBackgroundDrawableResource(R.color.timetable_surface);
         window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+        int[] request = {0};
         Runnable search = () -> {
+            int version = ++request[0];
             String term = query.getText().toString().trim();
             Set<Integer> ids = target.registeredIds();
             boolean mine = term.isEmpty() && !ids.isEmpty();
             list.setAdapter(null);
             status.setText(R.string.timetable_loading);
             readCourses(() -> mine ? catalog.enrolled(ids) : catalog.search(term, SEARCH_LIMIT + 1), rows -> {
-                if (timetable != target || !picker.isShowing() || !term.equals(query.getText().toString().trim())) return;
+                if (timetable != target || !picker.isShowing() || version != request[0]) return;
                 if (rows == null || rows.isEmpty()) {
                     status.setText(rows == null ? R.string.timetable_error : R.string.timetable_empty_search);
                     return;
@@ -233,6 +276,10 @@ final class StudentCoursePanel {
                 });
             });
         };
+        refreshPicker = search;
+        picker.setOnDismissListener(ignored -> {
+            if (refreshPicker == search) refreshPicker = null;
+        });
         query.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { search.run(); }
@@ -416,6 +463,7 @@ final class StudentCoursePanel {
     private void label(int id, String value) { ((TextView) activity.findViewById(id)).setText(value); }
     private String text(int id) { return activity.getString(id); }
     private void dismiss() {
+        refreshPicker = null;
         if (dialog != null) {
             dialog.dismiss();
             dialog = null;
