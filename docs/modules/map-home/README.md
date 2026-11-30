@@ -20,6 +20,8 @@ The SDK displays the basemap and its logo. Building and room search, entrance ph
 
 [CampusBuildingMapTest](../../../app/src/androidTest/java/com/example/firststep/game/home/CampusBuildingMapTest.java) covers building selection and search. The [launcher and timetable checkpoint](../../harness/tasks.json) records the emulator checks for the current map and saved-library regression.
 
+The library field visit launches `RouteMapActivity.libraryArrivalIntent(context)` with an activity-result launcher. It returns Android `RESULT_OK` only on a fresh foreground GPS observation fully inside the configured Hwangryong Library (112) entrance region, including horizontal uncertainty. Back leaves the result canceled. Browse markers and the Central Library (111) location are separate. The bundled `res/raw/library_field_entrance.properties` stays disabled until an on-site survey identifies the entrance coordinates and operating radius. The library map shows the building pin while disabled and can display the user's coordinates on request. Record the survey reference, latitude, longitude and radius in the bundled configuration before enabling it. Only the app's foreground callback consumes live Android locations. Maximum age is 10 seconds and maximum reported horizontal uncertainty is 15 metres.
+
 ## Earlier game Home (H05 and H10C)
 
 H05 presents local progress, facility search, detail, favorites, map, profile placeholder and ending status. H10C uses the same host/controller seam with a smaller DEMO Home and its own progress namespace.

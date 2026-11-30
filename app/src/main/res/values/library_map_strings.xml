@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_library_building">황룡도서관 · 112동</string>
+    <string name="map_library_description">황룡도서관 위치 지도</string>
+    <string name="map_library_unverified">황룡도서관 출입구를 현장에서 확인하는 중이에요. 지금은 건물 위치를 둘러볼 수 있어요.</string>
+    <string name="map_library_waiting">%1$s\n황룡도서관 출입구 %2$dm 이내에서 GPS로 도착을 확인해요.</string>
+    <string name="map_library_distance">황룡도서관 출입구까지 직선 %1$dm · 정확도 약 %2$dm\n위치 오차를 포함해 입구 %3$dm 이내에 도착하면 다음 단계가 열려요.</string>
+    <string name="map_library_weak">위치 정확도 약 %1$dm · 출입구 바깥에서 신호가 안정될 때까지 기다려 주세요.</string>
+</resources>

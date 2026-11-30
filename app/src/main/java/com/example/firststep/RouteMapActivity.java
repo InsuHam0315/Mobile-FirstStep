@@ -38,6 +38,8 @@ import com.example.firststep.game.ui.tours.SoftwareFieldDiscoveryActivity;
 import com.example.firststep.game.ui.tours.SoftwareFieldJourney;
 import com.example.firststep.game.device.authored.ArrivalPolicy;
 import com.example.firststep.location.LocationController;
+import com.example.firststep.game.device.authored.ArrivalRegion;
+import com.example.firststep.map.LibraryFieldEntrance;
 import com.example.firststep.map.SoftwareFieldEntrance;
 import com.example.firststep.map.CampusBuildingDirectory;
 import com.example.firststep.map.CampusBuildingDirectory.Building;
@@ -63,6 +65,7 @@ public final class RouteMapActivity extends SessionActivity {
     private static final String STATE_BUILDING_QUERY = "building_query";
     private static final String STATE_BUILDING_CATEGORY = "building_category";
     private static final String EXTRA_SOFTWARE_VISIT = "firststep.campus_map.software_visit";
+    private static final String EXTRA_LIBRARY_ARRIVAL = "firststep.campus_map.library_arrival";
     private static final String STATE_PERMISSION_ASKED = "field_permission_asked";
     private static final int LOCATION_PERMISSION = 730;
 
@@ -98,6 +101,12 @@ public final class RouteMapActivity extends SessionActivity {
         return SoftwareFieldJourney.ownedIntent(context, digitalInformationHallIntent(context).putExtra(EXTRA_SOFTWARE_VISIT, true));
     }
 
+    /** Returns RESULT_OK only for a foreground GPS fix inside the surveyed library entrance region. */
+    public static Intent libraryArrivalIntent(Context context) {
+        return tourDestinationIntent(context, LibraryFieldEntrance.BUILDING_ID)
+                .putExtra(EXTRA_LIBRARY_ARRIVAL, true);
+    }
+
     public static Intent humanitiesOfficeIntent(Context context) {
         return browseIntent(context).putExtra(EXTRA_TOUR_DESTINATION, true)
                 .putExtra(EXTRA_BUILDING_ID, CampusBuildingDirectory.HUMANITIES_OFFICE.id);
@@ -128,7 +137,8 @@ public final class RouteMapActivity extends SessionActivity {
     private String classLabel, classRoom;
     private boolean mapFirst, mobileRoom, tourDestination;
     private String pendingDialog;
-    private boolean fieldVisit, permissionAsked, resumed, cameraOpening;
+    private boolean fieldVisit, libraryVisit, permissionAsked, resumed, arrivalHandled;
+    private ArrivalRegion fieldRegion;
     private int fieldLocationRequest;
     private SoftwareFieldJourney fieldJourney;
     private Runnable stopWatchingField;
@@ -166,7 +176,11 @@ public final class RouteMapActivity extends SessionActivity {
                 && CampusBuildingDirectory.DIGITAL_INFORMATION_HALL.id.equals(
                         getIntent().getStringExtra(EXTRA_BUILDING_ID));
         tourDestination = getIntent().getBooleanExtra(EXTRA_TOUR_DESTINATION, false);
-        mapFirst = browseOnly && !fieldVisit && (getIntent().getBooleanExtra(EXTRA_MAIN_NAV, false)
+        libraryVisit = browseOnly && tourDestination && getIntent().getBooleanExtra(EXTRA_LIBRARY_ARRIVAL, false)
+                && LibraryFieldEntrance.BUILDING_ID.equals(getIntent().getStringExtra(EXTRA_BUILDING_ID));
+        if (fieldVisit) fieldRegion = SoftwareFieldEntrance.REGION;
+        if (libraryVisit) fieldRegion = LibraryFieldEntrance.verifiedRegion(this);
+        mapFirst = browseOnly && !fieldVisit && !libraryVisit && (getIntent().getBooleanExtra(EXTRA_MAIN_NAV, false)
                 || getIntent().getBooleanExtra(EXTRA_MAP_FIRST, false));
         classLabel = (state == null) ? getIntent().getStringExtra(EXTRA_CLASS_LABEL) : state.getString(EXTRA_CLASS_LABEL);
         classRoom = state != null && state.containsKey(EXTRA_CLASS_ROOM)
@@ -231,7 +245,7 @@ public final class RouteMapActivity extends SessionActivity {
         List<Mission> missions = browseOnly ? Collections.emptyList() : MissionRepository.getInstance(this).getMissions();
         map.configure(missions,new com.example.firststep.map.CampusMapView.Listener(){
             public void status(String text) {
-                if (!following && !fieldVisit && !locationFeedback) renderStatus(text);
+                if (!following && !fieldVisit && !libraryVisit && !locationFeedback) renderStatus(text);
             }
             public void panned(){followCenter=false;}
             public void selectedBuilding(Building selected) {
@@ -272,14 +286,19 @@ public final class RouteMapActivity extends SessionActivity {
             campus.setText(R.string.map_field_entrance);
             map.setContentDescription(getString(R.string.map_field_description));
         }
+        if (libraryVisit) {
+            campus.setText(fieldRegion == null ? R.string.map_library_building : R.string.map_field_entrance);
+            map.setContentDescription(getString(R.string.map_library_description));
+        }
         campus.setOnClickListener(v -> {
             followCenter = false;
-            if (fieldVisit) map.center(SoftwareFieldEntrance.REGION.latitude, SoftwareFieldEntrance.REGION.longitude);
+            if (fieldRegion != null) map.center(fieldRegion.latitude, fieldRegion.longitude);
+            else if (libraryVisit && building != null) map.center(building.latitude, building.longitude);
             else map.campus();
         });
         findViewById(R.id.map_retry).setOnClickListener(v->map.retry());
         findViewById(R.id.map_location).setOnClickListener(v -> {
-            if (fieldVisit) retryFieldLocation();
+            if (fieldRegion != null) retryFieldLocation();
             else locate();
         });
         View routeButton = findViewById(R.id.map_route);
@@ -360,16 +379,18 @@ public final class RouteMapActivity extends SessionActivity {
         }
         Button selected = findViewById(R.id.map_building_selection);
         if (tourDestination && building != null) map.showBuildingPins(building, true);
-        map.markVisitEntrance(digitalHall ? SoftwareFieldEntrance.REGION : null);
+        map.markVisitEntrance(digitalHall ? SoftwareFieldEntrance.REGION : fieldRegion);
         if (digitalHall && !fieldVisit) {
             map.setContentDescription(getString(R.string.map_office_revisit_description));
-        } else if (!fieldVisit) {
+        } else if (!fieldVisit && !libraryVisit) {
             map.setContentDescription(getString(R.string.map_browse_description));
         }
         selected.setVisibility(building == null ? View.GONE : View.VISIBLE);
         if (building == null) return;
-        selected.setText(fieldVisit ? getString(R.string.map_field_destination)
-                : getString(R.string.map_building_selection, building.name, mobileRoom ? getString(R.string.map_mobile_room) : classLabel != null ? classLabel : building.detail));
+        if (libraryVisit) selected.setText(R.string.map_library_building);
+        else if (fieldVisit) selected.setText(R.string.map_field_destination);
+        else selected.setText(getString(R.string.map_building_selection, building.name,
+                mobileRoom ? getString(R.string.map_mobile_room) : classLabel != null ? classLabel : building.detail));
         selected.setOnClickListener(v -> showBuildingDetails());
     }
 
@@ -630,6 +651,10 @@ public final class RouteMapActivity extends SessionActivity {
 
     private void showStatus(String text) {
         locationFeedback = true;
+        if (libraryVisit && fieldRegion == null) {
+            String notice = getString(R.string.map_library_unverified);
+            text = text.isEmpty() ? notice : text + "\n" + notice;
+        }
         renderStatus(text);
     }
 
@@ -725,9 +750,16 @@ public final class RouteMapActivity extends SessionActivity {
         });location.start();
     }
     private void resumeFieldLocation() {
-        if (isFinishing() || cameraOpening) return;
-        if (!fieldJourney.isCurrent()) { finish(); return; }
-        fieldJourney.reached(SoftwareFieldJourney.Stage.WALKING);
+        if (isFinishing() || arrivalHandled) return;
+        if (fieldVisit) {
+            if (!fieldJourney.isCurrent()) { finish(); return; }
+            fieldJourney.reached(SoftwareFieldJourney.Stage.WALKING);
+        }
+        if (fieldRegion == null) {
+            showStatus("");
+            if (locationWanted && LocationController.hasPermission(this)) locate();
+            return;
+        }
         if (!LocationController.hasPermission(this)) {
             showStatus(getString(R.string.map_field_permission));
             if (!permissionAsked) requestFieldPermission();
@@ -762,7 +794,7 @@ public final class RouteMapActivity extends SessionActivity {
     }
 
     private void startFieldLocation() {
-        if (!resumed || isFinishing() || cameraOpening) return;
+        if (fieldRegion == null || !resumed || isFinishing() || arrivalHandled) return;
         stopLocation();
         int request = fieldLocationRequest;
         location = new LocationController(this, (fix, message) -> {
@@ -770,8 +802,8 @@ public final class RouteMapActivity extends SessionActivity {
             handler.removeCallbacksAndMessages(null);
             if (fix == null) {
                 map.current(null);
-                showStatus(getString(R.string.map_field_waiting, message,
-                        Math.round(SoftwareFieldEntrance.REGION.radiusMeters)));
+                showStatus(getString(libraryVisit ? R.string.map_library_waiting : R.string.map_field_waiting,
+                        message, Math.round(fieldRegion.radiusMeters)));
                 return;
             }
             long now = SystemClock.elapsedRealtimeNanos();
@@ -780,13 +812,13 @@ public final class RouteMapActivity extends SessionActivity {
             ArrivalPolicy.Fix observation = new ArrivalPolicy.Fix(fix.getLatitude(), fix.getLongitude(),
                     fix.hasAccuracy() ? fix.getAccuracy() : Float.NaN, fix.getElapsedRealtimeNanos(), synthetic);
             ArrivalPolicy.Verdict verdict = acceptFieldFix(observation, now);
-            if (cameraOpening) return;
+            if (arrivalHandled) return;
             boolean validPosition = verdict == ArrivalPolicy.Verdict.NOT_ARRIVED
                     || verdict == ArrivalPolicy.Verdict.LOW_ACCURACY;
             map.current(validPosition ? fix : null);
             if (validPosition) {
                 if (followCenter) map.center(fix.getLatitude(), fix.getLongitude());
-                long remaining = SoftwareFieldEntrance.REGION.maxFixAgeNanos - (now - observation.elapsedRealtimeNanos);
+                long remaining = fieldRegion.maxFixAgeNanos - (now - observation.elapsedRealtimeNanos);
                 handler.postDelayed(() -> {
                     map.current(null);
                     showStatus(getString(R.string.map_field_stale));
@@ -798,24 +830,31 @@ public final class RouteMapActivity extends SessionActivity {
 
     /** Consumes foreground evidence. Only the Android listener above supplies live fixes. */
     ArrivalPolicy.Verdict acceptFieldFix(ArrivalPolicy.Fix fix, long nowElapsedRealtimeNanos) {
-        if (!fieldVisit || !resumed || isFinishing() || cameraOpening || !fieldJourney.isCurrent()
+        if (fieldRegion == null || !resumed || isFinishing() || arrivalHandled
+                || (fieldVisit && !fieldJourney.isCurrent())
                 || !LocationController.hasPermission(this)) return ArrivalPolicy.Verdict.INVALID;
-        ArrivalPolicy.Verdict verdict = ArrivalPolicy.evaluate(SoftwareFieldEntrance.REGION, fix, nowElapsedRealtimeNanos);
+        ArrivalPolicy.Verdict verdict = ArrivalPolicy.evaluate(fieldRegion, fix, nowElapsedRealtimeNanos);
         switch (verdict) {
             case ADMITTED:
-                cameraOpening = true;
+                arrivalHandled = true;
                 stopLocation();
-                fieldJourney.reached(SoftwareFieldJourney.Stage.ARRIVED);
-                startActivity(SoftwareFieldJourney.ownedIntent(this, new Intent(this, SoftwareFieldDiscoveryActivity.class)));
+                if (libraryVisit) {
+                    setResult(RESULT_OK);
+                } else {
+                    fieldJourney.reached(SoftwareFieldJourney.Stage.ARRIVED);
+                    startActivity(SoftwareFieldJourney.ownedIntent(this,
+                            new Intent(this, SoftwareFieldDiscoveryActivity.class)));
+                }
                 finish();
                 break;
             case NOT_ARRIVED:
-                long distance = Math.round(SoftwareFieldEntrance.REGION.distanceMetersTo(fix.latitude, fix.longitude));
-                showStatus(getString(R.string.map_field_distance, distance,
-                        Math.round(fix.accuracyMeters), Math.round(SoftwareFieldEntrance.REGION.radiusMeters)));
+                long distance = Math.round(fieldRegion.distanceMetersTo(fix.latitude, fix.longitude));
+                showStatus(getString(libraryVisit ? R.string.map_library_distance : R.string.map_field_distance,
+                        distance, Math.round(fix.accuracyMeters), Math.round(fieldRegion.radiusMeters)));
                 break;
             case LOW_ACCURACY:
-                showStatus(getString(R.string.map_field_weak, Math.round(fix.accuracyMeters)));
+                showStatus(getString(libraryVisit ? R.string.map_library_weak : R.string.map_field_weak,
+                        Math.round(fix.accuracyMeters)));
                 break;
             case MOCK:
                 showStatus(getString(R.string.map_field_mock));
@@ -836,7 +875,7 @@ public final class RouteMapActivity extends SessionActivity {
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
         if (request != LOCATION_PERMISSION) return;
-        if (fieldVisit) {
+        if (fieldRegion != null) {
             if (LocationController.hasPermission(this)) startFieldLocation();
             else showStatus(getString(R.string.map_field_permission));
         } else if (LocationController.hasPermission(this)) locate();
@@ -859,8 +898,8 @@ public final class RouteMapActivity extends SessionActivity {
         resumed = true;
         if (map == null) return;
         map.active(true);
-        if (fieldVisit) {
-            stopWatchingField = fieldJourney.watchOwner(this::finish);
+        if (fieldVisit || libraryVisit) {
+            if (fieldVisit) stopWatchingField = fieldJourney.watchOwner(this::finish);
             resumeFieldLocation();
         }
         else if (locationWanted || (mapFirst && LocationController.hasPermission(this))) {
