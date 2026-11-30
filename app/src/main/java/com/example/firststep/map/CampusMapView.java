@@ -43,6 +43,10 @@ public final class CampusMapView extends FrameLayout implements ComponentCallbac
     private static final CameraPosition CAMPUS = new CameraPosition(new LatLng(35.9456011, 126.6802365), 16);
     private final List<Marker> markers = new ArrayList<>();
     private final TextView providerStatus;
+    private final android.widget.LinearLayout errorPanel;
+    private final android.widget.Button retryButton;
+    private final Runnable checkRender = () -> checkFirstRender();
+
     private MapView sdkView;
     private NaverMapSdk.OnAuthFailedListener authFailed;
     private List<Mission> missions = Collections.emptyList();
@@ -65,7 +69,17 @@ public final class CampusMapView extends FrameLayout implements ComponentCallbac
         providerStatus.setPadding(dp(12), dp(10), dp(12), dp(10));
         providerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         providerStatus.setVisibility(GONE);
-        addView(providerStatus, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        errorPanel = new android.widget.LinearLayout(context);
+        errorPanel.setOrientation(android.widget.LinearLayout.VERTICAL);
+        errorPanel.setGravity(Gravity.CENTER);
+        errorPanel.setBackgroundColor(0xF0213150);
+        errorPanel.setVisibility(GONE);
+        errorPanel.addView(providerStatus);
+        retryButton = new android.widget.Button(context);
+        retryButton.setText(R.string.game_campus_map_retry);
+        retryButton.setOnClickListener(v -> retry());
+        errorPanel.addView(retryButton);
+        addView(errorPanel, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
     }
 
     public void configure(List<Mission> missions, Listener listener) {
@@ -86,15 +100,25 @@ public final class CampusMapView extends FrameLayout implements ComponentCallbac
                 .logoMargin(dp(8), 0, 0, dp(8)));
         sdkView = view;
         authFailed = error -> post(() -> {
-            if (sdkView == view && !closed) showStatus(R.string.map_provider_auth_failed);
+            if (sdkView == view && !closed) {
+                authError = true;
+                showStatus(R.string.map_provider_auth_failed);
+            }
         });
         NaverMapSdk.getInstance(getContext()).setOnAuthFailedListener(authFailed);
         view.setId(R.id.naver_map_view);
         addView(view, 0, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         view.onCreate(null);
+        postDelayed(checkRender, 20000);
         view.getMapAsync(ready -> {
             if (sdkView != view || closed) return;
             map = ready;
+            map.addOnLoadListener(() -> {
+                if (sdkView == view && !closed && !authError) {
+                    removeCallbacks(checkRender);
+                    errorPanel.setVisibility(GONE);
+                }
+            });
             map.getUiSettings().setZoomControlEnabled(false);
             map.getUiSettings().setLocationButtonEnabled(false);
             map.addOnCameraChangeListener((reason, animated) -> {
@@ -127,7 +151,14 @@ public final class CampusMapView extends FrameLayout implements ComponentCallbac
         releaseProvider();
     }
 
+    private boolean authError;
+    private void checkFirstRender() {
+        if (!closed && !authError && (map == null || !map.isFullyRendered())) showStatus(R.string.map_loading_failed);
+    }
+
     private void releaseProvider() {
+        removeCallbacks(checkRender);
+        authError = false;
         if (sdkView == null) return;
         if (started) {
             sdkView.onPause();
@@ -153,11 +184,13 @@ public final class CampusMapView extends FrameLayout implements ComponentCallbac
         if (closed) return;
         if (map != null) camera = map.getCameraPosition();
         releaseProvider();
-        providerStatus.setVisibility(GONE);
+        errorPanel.setVisibility(GONE);
         createProvider();
     }
 
     private void showStatus(int text) {
+        errorPanel.setVisibility(VISIBLE);
+        retryButton.setVisibility(text == R.string.map_provider_missing ? GONE : VISIBLE);
         providerStatus.setText(text);
         providerStatus.setVisibility(VISIBLE);
     }

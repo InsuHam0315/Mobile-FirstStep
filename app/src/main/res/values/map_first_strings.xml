@@ -1,7 +1,9 @@
 <resources>
     <string name="map_first_search">교내 검색</string>
-    <string name="map_first_more">지도 옵션</string>
-    <string name="map_first_ellipsis">⋯</string>
+    <string name="map_frame_campus">캠퍼스 전체 보기</string>
+    <string name="map_info_symbol">ⓘ</string>
+    <string name="map_loading_failed">지도를 불러오지 못했어요. 네트워크 연결을 확인해 주세요.</string>
+    <string name="map_facility_guide">시설 안내</string>
     <string name="map_first_cross">×</string>
     <string name="map_place_dismiss">장소 정보 접기</string>
     <string name="map_digital_photo">디지털정보관 유리문 출입구 사진</string>

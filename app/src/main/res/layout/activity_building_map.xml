@@ -16,10 +16,6 @@
                     android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
                     android:text="@string/map_toolbar_roadmap" android:textColor="@color/game_glass_text"
                     android:backgroundTint="@color/game_campus_map_background" />
-                <Button android:id="@+id/map_more_actions" style="@style/GameCampusMapControl"
-                    android:layout_width="52dp" android:layout_height="wrap_content" android:layout_marginStart="6dp"
-                    android:contentDescription="@string/map_first_more" android:text="@string/map_first_ellipsis"
-                    android:backgroundTint="@color/game_campus_map_background" />
             </LinearLayout>
             <LinearLayout android:id="@+id/map_feedback_panel" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:background="@color/game_campus_map_background" android:paddingStart="12dp"
@@ -30,9 +26,20 @@
                     android:layout_height="wrap_content" android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
-        <Button android:id="@+id/map_location" style="@style/GameCampusMapLocation" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_gravity="bottom|end"
-            android:layout_marginEnd="10dp" android:layout_marginBottom="34dp" android:text="@string/game_campus_map_location" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_gravity="bottom" android:layout_marginHorizontal="8dp" android:layout_marginBottom="32dp"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <Button android:id="@+id/map_info_button" style="@style/GameCampusMapControl"
+                android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/map_information"
+                android:text="@string/map_info_symbol" android:backgroundTint="@color/game_campus_map_background" />
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <Button android:id="@+id/map_frame_campus" style="@style/GameCampusMapControl"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/map_frame_campus"
+                android:backgroundTint="@color/game_campus_map_background" />
+            <Button android:id="@+id/map_location" style="@style/GameCampusMapLocation"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="6dp" android:text="@string/game_campus_map_location" />
+        </LinearLayout>
     </FrameLayout>
     <include layout="@layout/map_place_sheet"
         android:id="@+id/map_place_card"

@@ -235,7 +235,12 @@ public final class RouteMapActivity extends SessionActivity {
         if (resumed) map.active(true);
         if (mapFirst) {
             findViewById(R.id.map_building_lookup).setOnClickListener(v -> showBuildingSearch());
-            findViewById(R.id.map_more_actions).setOnClickListener(v -> showMapOptions());
+            findViewById(R.id.map_info_button).setOnClickListener(v -> showMapInformation());
+            findViewById(R.id.map_frame_campus).setOnClickListener(v -> {
+                selectBuilding(null, null);
+                followCenter = false;
+                map.frameBuildings();
+            });
             findViewById(R.id.map_official_tour).setOnClickListener(v -> openLink(CampusBuildingDirectory.OFFICIAL_TOUR));
             findViewById(R.id.map_location).setOnClickListener(v -> locate());
             showBuildingContext();
@@ -283,21 +288,6 @@ public final class RouteMapActivity extends SessionActivity {
         else routeButton.setOnClickListener(v->{locationWanted=false;stopLocation();map.close();map=null;route();});
         findViewById(R.id.map_back).setOnClickListener(v->finish());
     }
-    private void showMapOptions() {
-        MapActionSheet sheet = new MapActionSheet(this, getString(R.string.map_first_more));
-        sheet.action(R.string.game_campus_map_zoom_in, () -> map.zoom(1));
-        sheet.action(R.string.game_campus_map_zoom_out, () -> map.zoom(-1));
-        sheet.action(R.string.game_campus_map_campus, () -> {
-            followCenter = false;
-            map.frameBuildings();
-        });
-        sheet.action(R.string.map_facility_lookup,
-                () -> lookupFacility.launch(FacilityDirectoryActivity.mapLookupIntent(this)));
-        sheet.action(R.string.game_campus_map_retry, () -> map.retry());
-        sheet.action(R.string.map_information, this::showMapInformation);
-        sheet.show();
-    }
-
     private void showMapInformation() {
         MapActionSheet sheet = new MapActionSheet(this, getString(R.string.map_information));
         sheet.message(getString(R.string.map_information_details));
@@ -368,6 +358,25 @@ public final class RouteMapActivity extends SessionActivity {
         selected.setOnClickListener(v -> showBuildingDetails());
     }
 
+    private List<Facility> searchFacilities() {
+        try {
+            return new FacilityRepository(this).load();
+        } catch (Exception unavailable) {
+            android.util.Log.w("CampusMap", "Facility directory unavailable", unavailable);
+            return Collections.emptyList();
+        }
+    }
+
+    private static Building facilityBuilding(String id) {
+        switch (id) {
+            case "library-central": return CampusBuildingDirectory.find("central-library");
+            case "library-hwangryong": return CampusBuildingDirectory.find("hwangryong-library");
+            case "student-dormitory": return CampusBuildingDirectory.find("residence-hall");
+            case "career-plus": return CampusBuildingDirectory.find("second-student-center");
+            default: return null;
+        }
+    }
+
     private void showBuildingSearch() {
         View body = getLayoutInflater().inflate(R.layout.campus_building_search, null);
         EditText query = body.findViewById(R.id.building_search_query);
@@ -381,11 +390,18 @@ public final class RouteMapActivity extends SessionActivity {
             chip.setTag(category);
             if (category == buildingCategory) filter.check(chip.getId());
         }
-        ArrayAdapter<Building> adapter = new ArrayAdapter<Building>(this, R.layout.campus_search_result, android.R.id.text1) {
+        ArrayAdapter<Object> adapter = new ArrayAdapter<Object>(this, R.layout.campus_search_result, android.R.id.text1) {
             @Override public View getView(int position, View recycled, android.view.ViewGroup parent) {
                 View row = super.getView(position, recycled, parent);
                 TextView number = row.findViewById(android.R.id.text2);
-                Building entry = getItem(position);
+                Object result = getItem(position);
+                if (result instanceof Facility) {
+                    ((TextView) row.findViewById(android.R.id.text1)).setText(((Facility) result).name);
+                    number.setText(R.string.map_facility_guide);
+                    number.setVisibility(View.VISIBLE);
+                    return row;
+                }
+                Building entry = (Building) result;
                 boolean numbered = entry != null && !entry.number.isEmpty();
                 number.setVisibility(numbered ? View.VISIBLE : View.GONE);
                 if (numbered) number.setText(getString(R.string.map_building_number, entry.number));
@@ -396,15 +412,24 @@ public final class RouteMapActivity extends SessionActivity {
         results.setEmptyView(body.findViewById(R.id.building_search_empty));
         results.setAdapter(adapter);
         TextView count = body.findViewById(R.id.building_search_count);
+        final List<Facility> facilities = mapFirst ? searchFacilities() : Collections.emptyList();
         Runnable refresh = () -> {
             List<Building> matches = CampusBuildingDirectory.search(buildingQuery, buildingCategory);
             adapter.setNotifyOnChange(false);
             adapter.clear();
             adapter.addAll(matches);
+            if (mapFirst && buildingCategory == Category.ALL) {
+                for (Facility facility : facilities) {
+                    if (!com.example.firststep.facility.FacilitySearch.matches(facility, buildingQuery)) continue;
+                    Building destination = facilityBuilding(facility.id);
+                    if (destination == null) adapter.add(facility);
+                    else if (adapter.getPosition(destination) < 0) adapter.add(destination);
+                }
+            }
             adapter.notifyDataSetChanged();
             results.setSelection(0);
             count.setText(getString(buildingQuery.trim().isEmpty() && buildingCategory == Category.ALL
-                    ? R.string.map_search_locations : R.string.map_search_count, matches.size()));
+                    ? R.string.map_search_locations : R.string.map_search_count, adapter.getCount()));
         };
         refresh.run();
         body.findViewById(R.id.building_search_close).setOnClickListener(v -> dismissBuildingDialog());
@@ -435,7 +460,18 @@ public final class RouteMapActivity extends SessionActivity {
             @Override public void afterTextChanged(Editable editable) {}
         });
         results.setOnItemClickListener((parent, row, index, id) -> {
-            Building selected = adapter.getItem(index);
+            Object item = adapter.getItem(index);
+            if (item instanceof Facility) {
+                Facility facility = (Facility) item;
+                dismissBuildingDialog();
+                MapActionSheet guide = new MapActionSheet(this, facility.name);
+                guide.message(facility.summary);
+                guide.action(R.string.map_facility_guide, () -> openLink(facility.officialUrl));
+                guide.closeAction();
+                guide.show();
+                return;
+            }
+            Building selected = (Building) item;
             selectBuilding(selected, CampusBuildingDirectory.classroomForSearch(selected, buildingQuery));
             dismissBuildingDialog();
             if (!mapFirst) showBuildingDetails();
