@@ -256,3 +256,28 @@ test('reserved guest and anonymous UIDs cannot use the timetable even with a soc
     await assertFails(setDoc(doc(account, path, '12'), {selected:true}));
   }
 });
+
+test('campus library checkpoint restores only for its signed-in owner and cannot regress', async () => {
+  const uid = 'library-owner', account = student(uid);
+  const path = ['users', uid, 'campusJourneys', 'central-library-v1'];
+  const row = (step, completedAtMillis = 0) => ({schemaVersion: 1, step, completedAtMillis});
+  const ref = doc(account, ...path);
+  await assertFails(getDoc(ref));
+  await assertSucceeds(setDoc(doc(account, 'users', uid), profile(uid)));
+  await assertSucceeds(setDoc(ref, row(1)));
+  await assertSucceeds(setDoc(ref, row(2)));
+  assert.deepEqual((await assertSucceeds(getDoc(doc(student(uid), ...path)))).data(), row(2));
+  await assertFails(setDoc(ref, row(1)));
+  for (const bad of [row(0), row(4), row(2, 50), row(3), {...row(3, 42), gpsVerified: true}])
+    await assertFails(setDoc(ref, bad));
+  await assertSucceeds(setDoc(ref, row(3, 500)));
+  await assertFails(setDoc(ref, row(3, 501)));
+  await assertSucceeds(setDoc(ref, row(3, 450)));
+  assert.deepEqual((await assertSucceeds(getDoc(doc(student(uid, 'oidc.kakao'), ...path)))).data(), row(3, 450));
+  for (const denied of [db(), student('another-student'), student(uid, 'anonymous')]) {
+    await assertFails(getDoc(doc(denied, ...path)));
+    await assertFails(setDoc(doc(denied, ...path), row(3, 440)));
+  }
+  await assertFails(deleteDoc(ref));
+  await assertFails(setDoc(doc(account, 'users', uid, 'campusJourneys', 'unapproved'), row(1)));
+});
