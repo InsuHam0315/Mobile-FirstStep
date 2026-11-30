@@ -132,7 +132,7 @@ public final class CampusBuildingMapTest {
 
             scenario.recreate();
             assertPublishedDetails();
-            onView(withText(R.string.map_dialog_close)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.map_place_dismiss)).inRoot(isDialog()).perform(click());
             onView(withId(R.id.map_building_selection)).check(matches(isDisplayed()));
             onView(withId(R.id.map_official_tour)).check(matches(isDisplayed()));
             onView(withId(R.id.map_facility_lookup)).check(matches(isDisplayed()));
@@ -159,7 +159,7 @@ public final class CampusBuildingMapTest {
                     .check(matches(withText(containsString("1층 151-104호"))))
                     .perform(click());
             assertPublishedDetails();
-            onView(withText(R.string.map_building_office)).check(doesNotExist());
+            onView(withId(R.id.map_place_office)).check(matches(org.hamcrest.Matchers.not(isDisplayed())));
         }
     }
 
@@ -191,9 +191,11 @@ public final class CampusBuildingMapTest {
                 } catch (java.io.IOException e) { throw new AssertionError(e); }
                 finally { shot.recycle(); }
             }
-            onView(withId(R.id.map_building_selection)).perform(click());
-            onView(withId(android.R.id.message)).inRoot(isDialog()).check(matches(withText(containsString("151-102호"))));
-            onView(withText(R.string.map_building_office)).check(doesNotExist());
+            onView(withId(R.id.map_building_selection)).check(matches(org.hamcrest.Matchers.not(
+                    androidx.test.espresso.matcher.ViewMatchers.isClickable())));
+            onView(withId(R.id.map_class_building_info)).perform(androidx.test.espresso.action.ViewActions.scrollTo())
+                    .check(matches(withText(containsString("151-104호"))));
+            onView(withId(R.id.map_place_office)).check(matches(org.hamcrest.Matchers.not(isDisplayed())));
         }
     }
 
@@ -214,7 +216,7 @@ public final class CampusBuildingMapTest {
     }
 
     private static void assertPublishedDetails() {
-        onView(allOf(withId(android.R.id.message), withText(containsString("1층 151-104호")))).inRoot(isDialog())
+        onView(allOf(withId(R.id.map_room_directions), withText(containsString("1층 151-104호")))).inRoot(isDialog())
                 .check(matches(isDisplayed()));
         onView(withText("학교 출처 보기")).check(doesNotExist());
     }
@@ -228,10 +230,9 @@ public final class CampusBuildingMapTest {
             onView(withHint(R.string.map_building_query)).inRoot(isDialog())
                     .perform(awaitKeyboard(true), closeSoftKeyboard(), awaitKeyboard(false));
             onView(withText("제1학생회관")).inRoot(isDialog()).perform(click());
-            onView(withId(R.id.map_building_selection)).perform(click());
-            onView(allOf(withId(android.R.id.message), withText(containsString("학생식당"))))
-                    .check(matches(isDisplayed()));
-            onView(withText(R.string.map_dialog_close)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.map_room_directions)).check(matches(withText(containsString("학생식당"))));
+            onView(withId(R.id.map_room_entrance)).check(matches(isDisplayed()));
+            onView(withId(R.id.map_place_dismiss)).perform(click());
             onView(withId(R.id.game_main_navigation)).check(matches(isDisplayed()));
         }
     }
