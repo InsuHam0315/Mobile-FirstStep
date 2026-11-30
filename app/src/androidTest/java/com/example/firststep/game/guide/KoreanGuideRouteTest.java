@@ -62,7 +62,9 @@ public final class KoreanGuideRouteTest {
   private void openSoftwarePracticeFromExplore() throws Exception {
     tap(R.id.game_nav_tour);
     tap(R.id.journey_more);
-    tap(R.id.student_explore_learning);
+    tap(R.id.student_explore_selected);
+    onView(withText(R.string.story_details)).perform(reveal(), click());
+    onView(withText(R.string.student_tour_learning)).perform(reveal(), click());
     tap(R.id.student_tour_more);
     onView(withText(R.string.student_tour_existing_software)).perform(click());
   }
@@ -70,6 +72,7 @@ public final class KoreanGuideRouteTest {
   private void returnToStudentHome() throws Exception {
     tap(R.id.student_tour_more);
     onView(withText(R.string.student_tour_close)).perform(click());
+    tap(R.id.story_back);
     tap(R.id.game_nav_home);
     awaitActivity(IdentityActivity.class, a -> a.findViewById(R.id.game_main_dashboard).isShown());
   }

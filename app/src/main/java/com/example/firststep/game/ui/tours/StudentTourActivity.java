@@ -28,7 +28,6 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.firststep.R;
 import com.example.firststep.RouteMapActivity;
-import com.example.firststep.map.CampusBuildingDirectory;
 import com.example.firststep.game.content.StudentTourCatalog;
 import com.example.firststep.game.ui.guide.GuideActivity;
 import com.example.firststep.game.ui.identity.IdentityActivity;
@@ -43,6 +42,9 @@ import java.util.function.IntConsumer;
 public final class StudentTourActivity extends SessionActivity {
   private static final String EXTRA_DEPARTMENT = "student_tour_department";
   private static final String EXTRA_SCREEN = "student_tour_screen";
+  private static final String EXTRA_LEARNING_ENTRY = "student_tour_learning_entry";
+  private static final String ENTRY_QUIZ = "quiz";
+  private static final String ENTRY_MOTION = "motion";
   private static final String KOREAN_GUIDE_ACTION = "com.example.firststep.guide.KOREAN";
   private Screen screen;
   private StudentTourViewModel model;
@@ -166,8 +168,14 @@ public final class StudentTourActivity extends SessionActivity {
       }
       ready = true;
       model.restoreRoute();
-      if (saved == null && screen == Screen.LEARNING && model.page == StudentTourViewModel.Page.INTRO
-          && getIntent().getBooleanExtra("open_department_quiz", false)) model.beginQuiz();
+      if (saved == null && screen == Screen.LEARNING && model.tour != null) {
+        // A chosen activity takes precedence over the last screen, keeping answers and position.
+        String entry = getIntent().getStringExtra(EXTRA_LEARNING_ENTRY);
+        if (ENTRY_MOTION.equals(entry)) model.page = StudentTourViewModel.Page.INTRO;
+        if (ENTRY_QUIZ.equals(entry) && model.page != StudentTourViewModel.Page.RESULT) {
+          model.page = StudentTourViewModel.Page.QUIZ;
+        }
+      }
       render();
     });
     model.history.observe(this, this::showHistory);
@@ -337,13 +345,13 @@ public final class StudentTourActivity extends SessionActivity {
       View more = story.findViewById(R.id.student_tour_more);
       more.setVisibility(View.VISIBLE);
       more.setOnClickListener(this::showIntroMenu);
-      button(actions, R.string.student_tour_open_desk, true, () -> move(StudentTourViewModel.Page.DESK));
+      button(actions, R.string.student_tour_discovery_open, true, () -> move(StudentTourViewModel.Page.DISCOVERY));
     } else if (software || "korean".equals(model.tour.id)) {
       previewNext = button(actions, R.string.student_tour_visit, true,
           () -> startActivity(destinationIntent(this, model.tour.name)));
       updatePreviewNext();
     } else {
-      button(actions, R.string.student_tour_learning, true, this::openDepartmentQuiz);
+      button(actions, R.string.student_tour_quiz_title, true, this::openDepartmentQuiz);
     }
 
     LinearLayout extra = story.findViewById(R.id.story_extra);
@@ -366,18 +374,22 @@ public final class StudentTourActivity extends SessionActivity {
     storyLink(extra, R.string.student_tour_resources,
         () -> startActivity(resourcesIntent(this, model.tour.name)));
     if (screen == Screen.OVERVIEW) {
+      storyLink(extra, R.string.student_tour_learning,
+          () -> startActivity(learningIntent(this, model.tour.name)
+              .putExtra(EXTRA_LEARNING_ENTRY, ENTRY_MOTION)));
       if (software || "korean".equals(model.tour.id)) {
-        storyLink(extra, R.string.student_tour_learning,
-            () -> startActivity(learningIntent(this, model.tour.name)));
+        storyLink(extra, R.string.student_tour_quiz_title, this::openDepartmentQuiz);
       } else {
         storyLink(extra, R.string.story_visit_office,
             () -> startActivity(destinationIntent(this, model.tour.name)));
       }
+    } else if (learning) {
+      storyLink(extra, R.string.student_tour_open_desk, () -> move(StudentTourViewModel.Page.DESK));
     }
   }
 
   private void openDepartmentQuiz() {
-    startActivity(learningIntent(this, model.tour.name).putExtra("open_department_quiz", true));
+    startActivity(learningIntent(this, model.tour.name).putExtra(EXTRA_LEARNING_ENTRY, ENTRY_QUIZ));
   }
 
   private void updatePreviewNext() {
@@ -409,11 +421,6 @@ public final class StudentTourActivity extends SessionActivity {
   private void destination() {
     hero(model.tour.name, getString(R.string.student_tour_visit_title), false);
     officeDetails();
-    body(content, getString(R.string.student_tour_no_destination_map));
-    button(content, R.string.student_tour_campus_plan, true,
-        () -> openSource(CampusBuildingDirectory.OFFICIAL_TOUR));
-    button(content, R.string.student_tour_campus_map, false,
-        () -> startActivity(RouteMapActivity.browseIntent(this)));
     button(content, R.string.student_tour_previous, false, this::back);
   }
 
@@ -549,12 +556,6 @@ public final class StudentTourActivity extends SessionActivity {
       render();
       return true;
     });
-    if (!"software".equals(model.tour.id)) {
-      menu.getMenu().add(R.string.student_tour_discovery_open).setOnMenuItemClickListener(item -> {
-        move(StudentTourViewModel.Page.DISCOVERY);
-        return true;
-      });
-    }
     boolean korean = "korean".equals(model.tour.id);
     if (korean || "software".equals(model.tour.id)) {
       menu.getMenu().add(korean ? R.string.student_tour_existing_korean : R.string.student_tour_existing_software)

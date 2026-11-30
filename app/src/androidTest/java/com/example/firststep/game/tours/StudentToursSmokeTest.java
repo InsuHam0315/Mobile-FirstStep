@@ -78,6 +78,12 @@ public final class StudentToursSmokeTest {
         onView(withId(R.id.story_extra)).check(matches(withEffectiveVisibility(Visibility.GONE)));
         String primary = name.equals("소프트웨어학과") || name.equals("국어국문학과") ? "탐방 시작" : "학과 퀴즈";
         onView(withText(primary)).perform(reveal()).check(matches(isDisplayed()));
+        tap("자료와 더 알아보기");
+        onView(withText(R.string.student_tour_learning)).perform(reveal(), click());
+        onView(withText(R.string.student_tour_discovery_open)).perform(reveal(), click());
+        onView(withText(R.string.student_tour_discovery_tap)).perform(reveal()).check(matches(isDisplayed()));
+        pressBack();
+        onView(withId(R.id.story_back)).perform(reveal(), click());
         onView(withId(R.id.story_back)).perform(reveal(), click());
       }
     }
@@ -146,6 +152,8 @@ public final class StudentToursSmokeTest {
         }
         assertTrue("Expected active official media playback or usable original-page fallback", finished[0]);
       }
+      // During playback the platform MediaController briefly owns a separate focusable window.
+      awaitText("자료와 더 알아보기");
       tap("자료와 더 알아보기");
       scenario.recreate();
       awaitText("소프트웨어학과");
@@ -197,12 +205,10 @@ public final class StudentToursSmokeTest {
       tap("학과 방문 정보");
       awaitText("방문 안내");
       onView(withText("자연과학대학 3호관 2층")).perform(reveal()).check(matches(isDisplayed()));
-      onView(withText(R.string.student_tour_no_destination_map)).perform(reveal())
-          .check(matches(isDisplayed()));
+      onView(withText("학교 캠퍼스 투어 보기")).check(doesNotExist());
+      onView(withText("캠퍼스 지도 보기")).check(doesNotExist());
+      onView(withText(R.string.student_tour_office_source)).perform(reveal()).check(matches(isDisplayed()));
       onView(withText("퀴즈 준비 학습")).check(doesNotExist());
-      tap("캠퍼스 지도 보기");
-      onView(withId(R.id.campus_map)).check(matches(isDisplayed()));
-      pressBack();
       tap("이전");
       tap("학과 자료");
       awaitText("놀이에서 발견하는 성장");
@@ -222,7 +228,7 @@ public final class StudentToursSmokeTest {
     try (ActivityScenario<StudentTourActivity> scenario =
              ActivityScenario.launch(StudentTourActivity.learningIntent(context, "아동학과"))) {
       awaitText("놀이에서 발견하는 성장");
-      menuItem("강린 찾기");
+      tap("강린 찾기");
       onView(withId(R.id.game_student_tour_character)).check(matches(withEffectiveVisibility(Visibility.GONE)));
       tap("버튼으로 강린 찾기");
       onView(withText("강린을 찾았어요!")).perform(reveal()).check(matches(isDisplayed()));
@@ -269,6 +275,7 @@ public final class StudentToursSmokeTest {
              ActivityScenario.launch(StudentTourActivity.learningIntent(context))) {
       awaitText("아동학과");
       tap("아동학과");
+      tap("자료와 더 알아보기");
       tap("퀴즈 준비 학습");
       tap("발달 모습을 관찰하기");
       tap("다음");
