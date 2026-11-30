@@ -236,8 +236,9 @@ public final class ReskinVisualSmokeTest {
   private static boolean hasVisibleMapAndCredit(RouteMapActivity activity) {
     CampusMapView map = activity.findViewById(R.id.campus_map);
     Rect viewport = new Rect();
-    if (!map.getLocalVisibleRect(viewport) || viewport.isEmpty()) return false;
-    Rect credit = map.attributionBoundsForTest();
+    if (!map.getGlobalVisibleRect(viewport) || viewport.isEmpty()) return false;
+    Rect credit = new Rect();
+    if (!activity.findViewById(R.id.map_attribution).getGlobalVisibleRect(credit)) return false;
     // Reserve at least two 48dp touch-target heights for the drawable map above the credit.
     int minimumMapHeight = (int) Math.ceil(96 * map.getResources().getDisplayMetrics().density);
     return !credit.isEmpty() && viewport.contains(credit)

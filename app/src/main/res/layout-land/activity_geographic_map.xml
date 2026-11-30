@@ -11,26 +11,26 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="horizontal">
-        <LinearLayout
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_margin="8dp"
-            android:orientation="vertical">
+            android:layout_margin="8dp">
             <com.example.firststep.map.CampusMapView
                 android:id="@+id/campus_map"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
+                android:layout_height="match_parent"
                 android:background="@drawable/game_reskin_card"
                 android:clipToOutline="true" />
             <TextView
                 android:id="@+id/map_attribution"
                 style="@style/GameCampusMapAttribution"
-                android:layout_width="match_parent"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="6dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/game_campus_map_attribution" />
-        </LinearLayout>
+        </FrameLayout>
         <com.example.firststep.game.ui.visual.ArtworkGlassLayout
             android:layout_width="240dp"
             android:layout_height="match_parent"
@@ -55,7 +55,7 @@
                         android:visibility="gone">
                         <Button
                             android:id="@+id/map_building_lookup"
-                            style="@style/GameCampusMapLocation"
+                            style="@style/GameCampusMapControl"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -93,7 +93,7 @@
                         style="@style/GameCampusMapStatus"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/game_campus_map_loading" />
+                        android:visibility="gone" />
                     <TextView
                         android:id="@+id/map_facility_context"
                         style="@style/GameCampusMapStatus"

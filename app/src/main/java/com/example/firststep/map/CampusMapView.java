@@ -42,6 +42,7 @@ public final class CampusMapView extends View {
   private Location current;
   private ArrivalRegion visitEntrance;
   private final Path entrancePin = new Path();
+  private boolean overlayCredit;
   private float previousX, previousY, downX, downY;
   private boolean moved, mapGesture, selectableGesture;
   private final float scale;
@@ -58,9 +59,15 @@ public final class CampusMapView extends View {
                 listener.status(
                     failed
                         ? "일부 지도를 불러오지 못했어요. 네트워크를 확인하고 다시 불러오기를 눌러 주세요."
-                        : "지도 데이터: OpenStreetMap");
+                        : "");
             });
     setContentDescription(context.getString(com.example.firststep.R.string.map_browse_description));
+  }
+
+  /** Full-screen maps provide a separately focusable credit in their overlay. */
+  public void useOverlayCredit() {
+    overlayCredit = true;
+    invalidate();
   }
 
   public void configure(List<Mission> missions, Listener listener) {
@@ -212,6 +219,7 @@ public final class CampusMapView extends View {
       paint.setColor(0xFF2262A2);
       canvas.drawCircle(x, y, 5 * scale, paint);
     }
+    if (overlayCredit) return;
     attributionBounds.set(viewport.left, currentMapRect.bottom, viewport.right, viewport.bottom);
     attributionPaint.setColor(Color.WHITE);
     canvas.drawRect(attributionBounds, attributionPaint);
@@ -246,6 +254,10 @@ public final class CampusMapView extends View {
   private boolean calculateMapRegion() {
     currentMapRect.setEmpty();
     if (!getLocalVisibleRect(viewport)) return false;
+    if (overlayCredit) {
+      currentMapRect.set(viewport);
+      return true;
+    }
     attributionPaint.setTextSize(12 * getResources().getDisplayMetrics().scaledDensity);
     attributionPaint.setTextAlign(Paint.Align.LEFT);
     attributionPaint.getFontMetrics(attributionMetrics);

@@ -2,7 +2,7 @@
 <resources>
     <color name="game_campus_map_background">#111D43</color>
     <string name="game_campus_map_loading">지도 불러오는 중 · 미션 지점은 현장 확인 후 표시합니다.</string>
-    <string name="game_campus_map_attribution">© OpenStreetMap contributors · 지도 출처/이용 조건</string>
+    <string name="game_campus_map_attribution">© OpenStreetMap</string>
     <string name="game_campus_map_zoom_in">확대</string>
     <string name="game_campus_map_zoom_out">축소</string>
     <string name="game_campus_map_campus">학교</string>
@@ -29,9 +29,12 @@
         <item name="android:paddingBottom">5dp</item>
     </style>
     <style name="GameCampusMapAttribution">
-        <item name="android:textColor">@color/game_glass_text</item>
+        <item name="android:textColor">#172233</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:minHeight">48dp</item>
+        <item name="android:background">#F2FFFFFF</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:focusable">true</item>
         <item name="android:paddingStart">8dp</item>
         <item name="android:paddingEnd">8dp</item>
         <item name="android:gravity">center</item>

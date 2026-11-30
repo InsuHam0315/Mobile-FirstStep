@@ -123,6 +123,7 @@ public final class RouteMapActivity extends SessionActivity {
     private com.example.firststep.map.CampusMapView map;
     private com.example.firststep.location.LocationController location;
     private android.widget.TextView status;
+    private boolean locationFeedback;
     private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -172,9 +173,13 @@ public final class RouteMapActivity extends SessionActivity {
         }
         if (mainNavigation) findViewById(R.id.map_back).setVisibility(View.GONE);
         map=findViewById(R.id.campus_map);status=findViewById(R.id.map_status);
+        locationFeedback = false;
+        map.useOverlayCredit();
         List<Mission> missions = browseOnly ? Collections.emptyList() : MissionRepository.getInstance(this).getMissions();
         map.configure(missions,new com.example.firststep.map.CampusMapView.Listener(){
-            public void status(String text){if(!following && !fieldVisit)status.setText(text);}
+            public void status(String text) {
+                if (!following && !fieldVisit && !locationFeedback) renderStatus(text);
+            }
             public void panned(){followCenter=false;}
             public void selected(Mission m){new androidx.appcompat.app.AlertDialog.Builder(RouteMapActivity.this).setTitle(m.place).setMessage(m.explanation+"\n\n도착 확인과 미션 시작은 코스 화면에서 진행해 주세요.").setPositiveButton("확인",null).show();}
         });
@@ -370,6 +375,26 @@ public final class RouteMapActivity extends SessionActivity {
         }
     }
 
+    private void showStatus(String text) {
+        locationFeedback = true;
+        renderStatus(text);
+    }
+
+    private void renderStatus(String text) {
+        status.setText(text);
+        status.setVisibility(text == null || text.isEmpty() ? View.GONE : View.VISIBLE);
+        updateFeedbackPanel();
+    }
+
+    private void updateFeedbackPanel() {
+        View panel = findViewById(R.id.map_feedback_panel);
+        if (panel != null) {
+            boolean visible = status.getVisibility() == View.VISIBLE
+                    || findViewById(R.id.map_facility_context).getVisibility() == View.VISIBLE;
+            panel.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+    }
+
     private void showFacilityContext() {
         TextView context = findViewById(R.id.map_facility_context);
         if (context == null) return;
@@ -377,10 +402,12 @@ public final class RouteMapActivity extends SessionActivity {
         final String selected = facilityId;
         if (selected == null) {
             context.setVisibility(View.GONE);
+            updateFeedbackPanel();
             return;
         }
         context.setText(R.string.map_facility_context_loading);
         context.setVisibility(View.VISIBLE);
+        updateFeedbackPanel();
         Context app = getApplicationContext();
         facilityWorker.execute(() -> {
             String name = null;
@@ -428,20 +455,20 @@ public final class RouteMapActivity extends SessionActivity {
         stopLocation();following=true;followCenter=true;locationWanted=true;
         location=new com.example.firststep.location.LocationController(this,(fix,message)->{
             if(map==null)return;
-            if(fix==null){map.current(null);status.setText(message);return;}
+            if(fix==null){map.current(null);showStatus(message);return;}
             long age=android.os.SystemClock.elapsedRealtime()-fix.getElapsedRealtimeNanos()/1000000;
-            if(!fix.hasAccuracy()||age<0||age>10000){map.current(null);status.setText("최신 위치를 기다리고 있어요.");return;}
+            if(!fix.hasAccuracy()||age<0||age>10000){map.current(null);showStatus("최신 위치를 기다리고 있어요.");return;}
             map.current(fix);if(followCenter)map.center(fix.getLatitude(),fix.getLongitude());
             boolean emulator=android.os.Build.HARDWARE.contains("ranchu")||android.os.Build.HARDWARE.contains("goldfish");
             String origin=emulator?"에뮬레이터 위치 · 가상 좌표":fix.isFromMockProvider()?"모의 위치 · 시험용 좌표":"현재 위치";
-            status.setText(String.format(java.util.Locale.KOREA,"%s\n위도 %.6f · 경도 %.6f · 정확도 약 %dm",origin,fix.getLatitude(),fix.getLongitude(),Math.round(fix.getAccuracy())));
-            handler.removeCallbacksAndMessages(null);handler.postDelayed(()->{if(map!=null){map.current(null);status.setText("최신 위치 수신 대기 중 · 오래된 위치 표시는 지웠어요.");}},Math.max(0,10000-age));
+            showStatus(String.format(java.util.Locale.KOREA,"%s\n위도 %.6f · 경도 %.6f · 정확도 약 %dm",origin,fix.getLatitude(),fix.getLongitude(),Math.round(fix.getAccuracy())));
+            handler.removeCallbacksAndMessages(null);handler.postDelayed(()->{if(map!=null){map.current(null);showStatus("최신 위치 수신 대기 중 · 오래된 위치 표시는 지웠어요.");}},Math.max(0,10000-age));
         });location.start();
     }
     private void resumeFieldLocation() {
         if (isFinishing() || cameraOpening) return;
         if (!LocationController.hasPermission(this)) {
-            status.setText(R.string.map_field_permission);
+            showStatus(getString(R.string.map_field_permission));
             if (!permissionAsked) requestFieldPermission();
             return;
         }
@@ -482,7 +509,7 @@ public final class RouteMapActivity extends SessionActivity {
             handler.removeCallbacksAndMessages(null);
             if (fix == null) {
                 map.current(null);
-                status.setText(getString(R.string.map_field_waiting, message,
+                showStatus(getString(R.string.map_field_waiting, message,
                         Math.round(SoftwareFieldEntrance.REGION.radiusMeters)));
                 return;
             }
@@ -501,7 +528,7 @@ public final class RouteMapActivity extends SessionActivity {
                 long remaining = SoftwareFieldEntrance.REGION.maxFixAgeNanos - (now - observation.elapsedRealtimeNanos);
                 handler.postDelayed(() -> {
                     map.current(null);
-                    status.setText(R.string.map_field_stale);
+                    showStatus(getString(R.string.map_field_stale));
                 }, Math.max(1, remaining / 1_000_000));
             }
         });
@@ -522,17 +549,17 @@ public final class RouteMapActivity extends SessionActivity {
                 break;
             case NOT_ARRIVED:
                 long distance = Math.round(SoftwareFieldEntrance.REGION.distanceMetersTo(fix.latitude, fix.longitude));
-                status.setText(getString(R.string.map_field_distance, distance,
+                showStatus(getString(R.string.map_field_distance, distance,
                         Math.round(fix.accuracyMeters), Math.round(SoftwareFieldEntrance.REGION.radiusMeters)));
                 break;
             case LOW_ACCURACY:
-                status.setText(getString(R.string.map_field_weak, Math.round(fix.accuracyMeters)));
+                showStatus(getString(R.string.map_field_weak, Math.round(fix.accuracyMeters)));
                 break;
             case MOCK:
-                status.setText(R.string.map_field_mock);
+                showStatus(getString(R.string.map_field_mock));
                 break;
             default:
-                status.setText(R.string.map_field_stale);
+                showStatus(getString(R.string.map_field_stale));
         }
         return verdict;
     }
@@ -549,9 +576,9 @@ public final class RouteMapActivity extends SessionActivity {
         if (request != LOCATION_PERMISSION) return;
         if (fieldVisit) {
             if (LocationController.hasPermission(this)) startFieldLocation();
-            else status.setText(R.string.map_field_permission);
+            else showStatus(getString(R.string.map_field_permission));
         } else if (LocationController.hasPermission(this)) locate();
-        else status.setText("위치 권한 없이도 지도를 둘러볼 수 있어요.");
+        else showStatus("위치 권한 없이도 지도를 둘러볼 수 있어요.");
     }
 
     @Override protected void onPause() {
