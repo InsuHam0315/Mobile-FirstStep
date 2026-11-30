@@ -64,8 +64,9 @@ public final class LibraryDiscoveryResultTest {
   @Test public void touchingVisibleKangrinReturnsSuccess() {
     try (ActivityScenario<CommonLibraryActivity> scene = openDiscovery()) {
       FieldLookControls.startManualSearch();
-      FieldLookControls.turnTowardKangrin();
+      FieldLookControls.summonKangrin();
       onView(withId(R.id.field_discovery_kangrin)).perform(click());
+      FieldLookControls.finishDialogue();
       onView(withId(R.id.library_task_title)).check(matches(withText(R.string.library_intro_title)));
     }
   }

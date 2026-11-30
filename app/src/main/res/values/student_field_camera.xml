@@ -13,10 +13,6 @@
     <string name="field_arrival_camera">카메라로 찾기</string>
     <string name="field_more_hint">힌트 보기</string>
     <string name="field_next_hint">다음 힌트</string>
-    <string name="field_hint_left">강린은 지금 보고 있는 방향보다 왼쪽에 있어요.</string>
-    <string name="field_hint_right">강린은 지금 보고 있는 방향보다 오른쪽에 있어요.</string>
-    <string name="field_hint_turn_left">왼쪽으로 조금씩 움직이거나 ‘왼쪽으로 보기’를 눌러보세요. 강린이 보이면 눌러 주세요.</string>
-    <string name="field_hint_turn_right">오른쪽으로 조금씩 움직이거나 ‘오른쪽으로 보기’를 눌러보세요. 강린이 보이면 눌러 주세요.</string>
     <string name="field_office_hint_one">디지털정보관 유리문 안으로 들어가 1층 안내판에서 소프트웨어학과를 찾아보세요.</string>
     <string name="field_office_hint_two">강의실을 지나 소프트웨어학과 사무실 문패를 보세요. ‘151-’ 뒤 세 자리로도 입력할 수 있어요.</string>
     <string name="field_office_stamp">디지털정보관 방문 도장</string>

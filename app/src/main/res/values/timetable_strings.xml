@@ -56,12 +56,4 @@
     <string name="timetable_sync_offline">오프라인 · 연결되면 시간표를 동기화해요</string>
     <string name="timetable_sync_error">시간표를 계정과 동기화하지 못했어요</string>
     <string name="timetable_sync_retry">다시 시도</string>
-    <string name="home_checklist_title">내 방문 체크리스트</string>
-    <string name="home_checklist_summary">내 방문 체크리스트 · %1$d/%2$d</string>
-    <string name="home_checklist_open_label">%1$s  ▴</string>
-    <string name="home_checklist_closed_label">%1$s  ▾</string>
-    <string name="home_checklist_expanded">접기</string>
-    <string name="home_checklist_collapsed">펼치기</string>
-    <string name="home_checklist_room">%1$s 문패 확인</string>
-    <string name="home_checklist_facility">%1$s 방문</string>
 </resources>

@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
+import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -23,14 +24,16 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import com.example.firststep.BuildConfig;
 import com.example.firststep.R;
 import com.example.firststep.game.auth.AuthPort;
 import com.example.firststep.game.composition.identity.H07VariantFactory;
 import com.example.firststep.game.composition.identity.SessionActivity;
 import com.example.firststep.game.device.DiscoveryCamera;
 import com.example.firststep.game.presentation.discovery.DiscoveryState.CameraStatus;
+import com.example.firststep.game.speech.IntroSpeech;
 
-/** Search for Kangrin using the camera or manual controls at the current tour stop. */
+/** Call Kangrin by shaking the phone or covering the light sensor, then tap Kangrin at the tour stop. */
 public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
   private static final String ASKED = "camera_permission_requested";
   private static final String FALLBACK = "camera_free_selected";
@@ -40,16 +43,23 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
   private TextView statusText;
   private Button retry;
   private Button alternative;
-  private FieldLookInput lookInput;
-  private FieldLookSearch search;
-  private View manualControls;
-  private boolean manual;
-  private boolean sensorAvailable;
+  private FieldSummonInput summonInput;
+  private View manualSummon;
+  private boolean summoned;
+  private boolean sensorAvailable = true;
   private int insetLeft;
   private int insetRight;
   private int displayedHint;
-  private static final String REMAINING = "look_remaining";
-  private static final String MANUAL = "look_manual";
+  private static final String SUMMONED = "kangrin_summoned";
+  private static final String DIALOGUE_LINE = "dialogue_line";
+  private View dialogue;
+  private TextView dialogueText;
+  private TextView dialogueStatus;
+  private Button dialogueNext;
+  private String[] lines;
+  private int line = -1;
+  private boolean leaving;
+  private IntroSpeech speech;
   private DiscoveryCamera camera;
   private CameraStatus status = CameraStatus.STARTING;
   private boolean requested;
@@ -59,6 +69,11 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
   private boolean choseMode;
   private int hintLevel;
   private static final String LIBRARY = "com.example.firststep.discovery.HWANGRYONG_LIBRARY";
+  // Debug-only emulator entry: skips the GPS gate and records no progress, arrival or result.
+  private static final String PREVIEW = "com.example.firststep.debug.KANGRIN_PREVIEW";
+  private boolean preview;
+  private boolean previewLibrary;
+  private boolean libraryVisit;
   private static final String LIBRARY_OWNER = "library.discovery.owner";
   private AuthPort encounterAuth;
   private String encounterOwner;
@@ -78,6 +93,7 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
   }
 
   private boolean currentOwner() {
+    if (preview) return true;
     if (encounterAuth == null) return journey.isCurrent();
     return encounterOwner != null && !encounterOwner.isEmpty() && !encounterOwner.equalsIgnoreCase("guest")
         && !encounterOwner.equalsIgnoreCase("anonymous") && encounterOwner.equals(encounterAuth.currentUid());
@@ -91,7 +107,10 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
+    preview = BuildConfig.DEBUG && PREVIEW.equals(getIntent().getAction());
+    previewLibrary = preview && getIntent().getBooleanExtra("library", false);
     cameraEncounter = CAMERA_ENCOUNTER.equals(getIntent().getAction());
+    libraryVisit = LIBRARY.equals(getIntent().getAction()) || previewLibrary;
     if (cameraEncounter || LIBRARY.equals(getIntent().getAction())) {
       encounterAuth = H07VariantFactory.create(getApplicationContext()).auth();
       encounterOwner = getIntent().getStringExtra(LIBRARY_OWNER);
@@ -105,13 +124,14 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     cameraFree = state != null && state.getBoolean(FALLBACK);
     WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     setContentView(R.layout.student_field_discovery);
-    if (encounterAuth != null) {
+    dialogue = findViewById(R.id.field_dialogue);
+    if (libraryVisit) {
       ImageView photo = findViewById(R.id.field_arrival_photo);
       photo.setImageResource(R.drawable.campus_photo_hwangryong_library);
     }
-    search = state != null && state.containsKey(REMAINING)
-        ? new FieldLookSearch(state.getFloat(REMAINING)) : FieldLookSearch.newVisit();
-    manual = state != null && state.getBoolean(MANUAL);
+    summoned = state != null && state.getBoolean(SUMMONED);
+    line = state == null ? -1 : state.getInt(DIALOGUE_LINE, -1);
+    found = line >= 0;
     View root = findViewById(R.id.field_discovery_root);
     ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
       Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
@@ -120,6 +140,7 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
       insetRight = bars.right;
       findViewById(R.id.field_look_header).setPadding(bars.left + dp(16), bars.top + dp(8), bars.right + dp(16), dp(8));
       findViewById(R.id.field_look_footer).setPadding(bars.left + dp(16), dp(12), bars.right + dp(16), bars.bottom + dp(8));
+      dialogue.setPadding(bars.left + dp(12), bars.top, bars.right + dp(12), bars.bottom + dp(12));
       return insets;
     });
     previewHost = findViewById(R.id.field_discovery_preview);
@@ -127,25 +148,9 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     statusText = findViewById(R.id.field_discovery_hint);
     retry = findViewById(R.id.field_discovery_retry);
     alternative = findViewById(R.id.field_discovery_alternative);
-    manualControls = findViewById(R.id.field_look_controls);
-    lookInput = new FieldLookInput(this, heading -> {
-      if (!manual && resumed && playable()) {
-        search.observe(heading);
-        updateTarget();
-      }
-    });
-    findViewById(R.id.field_look_manual).setOnClickListener(v -> {
-      manual = true;
-      lookInput.stop();
-      render(status);
-    });
-    findViewById(R.id.field_look_sensor).setOnClickListener(v -> {
-      search = new FieldLookSearch(search.remainingDegrees());
-      manual = false;
-      render(status);
-    });
-    findViewById(R.id.field_look_left).setOnClickListener(v -> { search.step(-15f); updateTarget(); });
-    findViewById(R.id.field_look_right).setOnClickListener(v -> { search.step(15f); updateTarget(); });
+    manualSummon = findViewById(R.id.field_look_manual);
+    summonInput = new FieldSummonInput(this, this::summon);
+    manualSummon.setOnClickListener(v -> summon());
     previewHost.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, oright, ob) -> updateTarget());
     kangrin.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, oright, ob) -> {
       if (r - l != oright - ol || b - t != ob - ot) updateTarget();
@@ -155,7 +160,7 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     kangrin.setOnClickListener(v -> discover());
     findViewById(R.id.field_more_hint).setOnClickListener(v -> {
       hintLevel = Math.min(2, hintLevel + 1);
-      if (journey != null) journey.rememberHint(SoftwareFieldJourney.Stage.ARRIVED, hintLevel);
+      if (journey != null && !preview) journey.rememberHint(SoftwareFieldJourney.Stage.ARRIVED, hintLevel);
       updateTarget();
     });
     retry.setOnClickListener(v -> {
@@ -173,12 +178,34 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
       render(CameraStatus.FALLBACK);
     });
     findViewById(R.id.field_discovery_back).setOnClickListener(v -> finish());
+    dialogueText = findViewById(R.id.field_dialogue_text);
+    dialogueStatus = findViewById(R.id.field_dialogue_status);
+    dialogueNext = findViewById(R.id.field_dialogue_next);
+    lines = getResources().getStringArray(libraryVisit ? R.array.field_dialogue_library
+        : cameraEncounter ? R.array.field_dialogue_camera : R.array.field_dialogue_software);
+    if (line >= lines.length) line = lines.length - 1;
+    speech = new IntroSpeech(this, null, message -> {
+      dialogueStatus.setText(message);
+      dialogueStatus.setVisibility(View.VISIBLE);
+    });
+    dialogueNext.setOnClickListener(v -> advance());
+    findViewById(R.id.field_dialogue_box).setOnClickListener(v -> advance());
+    findViewById(R.id.field_dialogue_replay).setOnClickListener(v -> speech.speak(lines[line]));
+    findViewById(R.id.field_dialogue_skip).setOnClickListener(v -> leave());
+    if (found) showDialogue(false);
+  }
+
+  @Override protected void onDestroy() {
+    speech.close();
+    super.onDestroy();
   }
 
   @Override protected void onResume() {
     super.onResume();
     resumed = true;
-    if (encounterAuth == null) {
+    if (preview) {
+      stopWatching = null;
+    } else if (encounterAuth == null) {
       stopWatching = journey.watchOwner(this::finish);
     } else {
       AuthPort.Subscription subscription = encounterAuth.observe(uid -> {
@@ -187,7 +214,8 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
       stopWatching = subscription::cancel;
     }
     if (!currentOwner()) { finish(); return; }
-    if (found || isFinishing()) return;
+    if (found) { showDialogue(false); return; }
+    if (isFinishing()) return;
     if (!choseMode) { render(CameraStatus.STARTING); return; }
     if (cameraFree) render(CameraStatus.FALLBACK);
     else if (!hasPermission() && !requested) askPermission();
@@ -197,8 +225,8 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
   @Override protected void onPause() {
     resumed = false;
     if (stopWatching != null) { stopWatching.run(); stopWatching = null; }
-    lookInput.stop();
-    search = new FieldLookSearch(search.remainingDegrees());
+    summonInput.stop();
+    speech.stop();
     closeCamera();
     super.onPause();
   }
@@ -208,8 +236,8 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     out.putInt("look_hint_level", hintLevel);
     out.putBoolean(ASKED, requested);
     out.putBoolean(FALLBACK, cameraFree);
-    out.putFloat(REMAINING, search.remainingDegrees());
-    out.putBoolean(MANUAL, manual);
+    out.putBoolean(SUMMONED, summoned);
+    out.putInt(DIALOGUE_LINE, found ? line : -1);
     super.onSaveInstanceState(out);
   }
 
@@ -266,24 +294,18 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     status = next;
     findViewById(R.id.field_arrival_photo).setVisibility(choseMode ? View.GONE : View.VISIBLE);
     ((TextView) findViewById(R.id.field_discovery_title)).setText(
-        choseMode ? R.string.field_discovery_title : encounterAuth != null
+        choseMode ? R.string.field_discovery_title : libraryVisit
             ? R.string.library_discovery_title : R.string.field_arrival_title);
     boolean playable = next == CameraStatus.READY || next == CameraStatus.FALLBACK;
     boolean blocked = next == CameraStatus.DENIED || next == CameraStatus.ERROR
         || next == CameraStatus.UNAVAILABLE;
     retry.setVisibility((!choseMode || blocked) ? View.VISIBLE : View.GONE);
     alternative.setVisibility(!cameraEncounter && (!choseMode || blocked) ? View.VISIBLE : View.GONE);
-    if (playable && resumed) {
-      sensorAvailable = lookInput.start();
-      if (!sensorAvailable) manual = true;
-      if (manual) lookInput.stop();
+    if (playable && resumed && !summoned) {
+      sensorAvailable = summonInput.start();
     } else {
-      lookInput.stop();
+      summonInput.stop();
     }
-    findViewById(R.id.field_look_manual).setVisibility(playable && !manual ? View.VISIBLE : View.GONE);
-    manualControls.setVisibility(playable && manual ? View.VISIBLE : View.GONE);
-    findViewById(R.id.field_look_sensor).setVisibility(playable && manual && sensorAvailable
-        ? View.VISIBLE : View.GONE);
     updateTarget();
     retry.setText(next == CameraStatus.DENIED
         && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
@@ -304,13 +326,11 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     int hint;
     if (!choseMode) hint = R.string.field_arrival_choice;
     else if (playable()) {
-      if (search.isVisible()) hint = R.string.field_look_found;
-      else if (hintLevel >= 2) hint = search.remainingDegrees() < 0
-          ? R.string.field_hint_turn_left : R.string.field_hint_turn_right;
-      else if (hintLevel == 1) hint = search.remainingDegrees() < 0
-          ? R.string.field_hint_left : R.string.field_hint_right;
-      else if (manual) hint = R.string.field_look_manual_hint;
-      else hint = status == CameraStatus.FALLBACK ? R.string.field_look_fallback : R.string.field_look_hint;
+      if (summoned) hint = R.string.field_look_found;
+      else if (!sensorAvailable) hint = R.string.field_summon_manual_hint;
+      else if (hintLevel >= 2) hint = R.string.field_summon_hint_cover;
+      else if (hintLevel == 1) hint = R.string.field_summon_hint_shake;
+      else hint = status == CameraStatus.FALLBACK ? R.string.field_summon_fallback : R.string.field_summon_hint;
     } else if (status == CameraStatus.DENIED) hint = R.string.field_camera_denied;
     else if (status == CameraStatus.ERROR || status == CameraStatus.UNAVAILABLE) hint = R.string.field_camera_unavailable;
     else hint = R.string.field_camera_starting;
@@ -321,11 +341,14 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
   }
 
   private void updateTarget() {
-    if (kangrin == null || search == null) return;
-    boolean visible = resumed && playable() && search.isVisible();
+    if (kangrin == null || summonInput == null) return;
+    boolean visible = resumed && playable() && summoned && !found;
     kangrin.setVisibility(visible ? View.VISIBLE : View.GONE);
+    manualSummon.setVisibility(playable() && !summoned && (!sensorAvailable || hintLevel >= 1)
+        ? View.VISIBLE : View.GONE);
     Button hintButton = findViewById(R.id.field_more_hint);
-    hintButton.setVisibility(playable() && !visible && hintLevel < 2 ? View.VISIBLE : View.GONE);
+    hintButton.setVisibility(playable() && !visible && !found && sensorAvailable && hintLevel < 2
+        ? View.VISIBLE : View.GONE);
     String hintLabel = getString(hintLevel == 0 ? R.string.field_more_hint : R.string.field_next_hint);
     if (!hintLabel.contentEquals(hintButton.getText())) hintButton.setText(hintLabel);
     updateHint();
@@ -333,7 +356,7 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
       int width = kangrin.getWidth() > 0 ? kangrin.getWidth() : kangrin.getLayoutParams().width;
       int height = kangrin.getHeight() > 0 ? kangrin.getHeight() : kangrin.getLayoutParams().height;
       float available = Math.max(0, previewHost.getWidth() - insetLeft - insetRight - width);
-      kangrin.setX(insetLeft + available * Math.max(0f, Math.min(1f, search.horizontalFraction())));
+      kangrin.setX(insetLeft + available / 2f);
       View header = findViewById(R.id.field_look_header);
       View footer = findViewById(R.id.field_look_footer);
       float top = header.getBottom();
@@ -342,13 +365,66 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     }
   }
 
+  private void summon() {
+    if (!resumed || found || summoned || !playable()) return;
+    summoned = true;
+    summonInput.stop();
+    updateTarget();
+    kangrin.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+    kangrin.setScaleX(0.2f);
+    kangrin.setScaleY(0.2f);
+    kangrin.setAlpha(0f);
+    kangrin.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(320)
+        .setInterpolator(new OvershootInterpolator()).start();
+  }
+
   private void discover() {
-    if (!resumed || found || !playable() || !search.isVisible()) return;
+    if (!resumed || found || !playable() || !summoned) return;
     if (!currentOwner()) { finish(); return; }
     found = true;
     kangrin.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-    lookInput.stop();
+    summonInput.stop();
+    line = 0;
+    showDialogue(true);
+    View character = findViewById(R.id.field_dialogue_kangrin);
+    character.setTranslationX(-dp(160));
+    character.animate().translationX(0f).setDuration(380)
+        .setInterpolator(new OvershootInterpolator(0.8f)).start();
+  }
+
+  /** Kangrin introduces the building in a dialogue box over the live view, read aloud when speech is available. */
+  private void showDialogue(boolean speak) {
+    kangrin.setVisibility(View.GONE);
+    findViewById(R.id.field_look_header).setVisibility(View.GONE);
+    findViewById(R.id.field_look_footer).setVisibility(View.GONE);
+    if (camera == null) findViewById(R.id.field_arrival_photo).setVisibility(View.VISIBLE);
+    dialogue.setVisibility(View.VISIBLE);
+    dialogueText.setText(lines[line]);
+    dialogueNext.setText(line == lines.length - 1 ? R.string.field_dialogue_continue : R.string.field_dialogue_next);
+    dialogueStatus.setVisibility(View.GONE);
+    if (speak) speech.speak(lines[line]);
+  }
+
+  private void advance() {
+    if (!found || leaving) return;
+    if (line < lines.length - 1) {
+      line++;
+      showDialogue(true);
+    } else {
+      leave();
+    }
+  }
+
+  private void leave() {
+    if (!found || leaving) return;
+    if (!currentOwner()) { finish(); return; }
+    leaving = true;
+    speech.stop();
     closeCamera();
+    if (preview) {
+      finish();
+      return;
+    }
     if (cameraEncounter) {
       new com.example.firststep.game.tours.CampusJourneyStore(this, encounterOwner).collectCameraStamp();
       android.widget.Toast.makeText(this, R.string.camera_stamp_collected, android.widget.Toast.LENGTH_SHORT).show();

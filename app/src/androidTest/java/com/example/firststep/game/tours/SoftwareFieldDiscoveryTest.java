@@ -38,17 +38,25 @@ public final class SoftwareFieldDiscoveryTest {
         new Intent(context, SoftwareFieldDiscoveryActivity.class))) {
       onView(withText(R.string.field_arrival_camera)).perform(click());
       FieldLookControls.startManualSearch();
-      FieldLookControls.turnTowardKangrin();
+      FieldLookControls.summonKangrin();
       camera.moveToState(Lifecycle.State.CREATED);
       camera.moveToState(Lifecycle.State.RESUMED);
       camera.recreate();
-      FieldLookControls.await(R.id.field_look_right);
-      onView(withId(R.id.field_discovery_kangrin)).check(matches(isDisplayed()));
-      for (int i = 0; i < 6; i++) onView(withId(R.id.field_look_left)).perform(click());
-      onView(withId(R.id.field_discovery_kangrin)).check(matches(not(isDisplayed())));
-      FieldLookControls.turnTowardKangrin();
-      assertEquals("Finding the correct direction alone must not open the intro", 0, intro.getHits());
+      FieldLookControls.await(R.id.field_discovery_kangrin);
+      onView(withId(R.id.field_look_manual)).check(matches(not(isDisplayed())));
+      assertEquals("Calling Kangrin alone must not open the intro", 0, intro.getHits());
       onView(withId(R.id.field_discovery_kangrin)).perform(click());
+      String[] lines = context.getResources().getStringArray(R.array.field_dialogue_software);
+      onView(withId(R.id.field_dialogue_text)).check(matches(withText(lines[0])));
+      camera.recreate();
+      FieldLookControls.await(R.id.field_dialogue_next);
+      onView(withId(R.id.field_dialogue_text)).check(matches(withText(lines[0])));
+      for (int i = 1; i < lines.length; i++) {
+        onView(withId(R.id.field_dialogue_next)).perform(click());
+        onView(withId(R.id.field_dialogue_text)).check(matches(withText(lines[i])));
+      }
+      assertEquals("Reading the introduction must not open the next screen early", 0, intro.getHits());
+      onView(withId(R.id.field_dialogue_next)).check(matches(withText(R.string.field_dialogue_continue))).perform(click());
       instrumentation.waitForIdleSync();
       assertEquals(1, intro.getHits());
     } finally {
