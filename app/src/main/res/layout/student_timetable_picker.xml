@@ -1,7 +1,12 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent"
-    android:layout_height="wrap_content" android:padding="20dp" android:orientation="vertical">
-    <EditText android:id="@+id/timetable_query" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:inputType="text" android:singleLine="true" android:hint="@string/timetable_search" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingHorizontal="20dp" android:orientation="vertical">
+    <EditText android:id="@+id/timetable_query" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:inputType="text" android:singleLine="true"
+        android:hint="@string/timetable_search" />
     <TextView android:id="@+id/timetable_course_result" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textAppearance="?android:attr/textAppearanceMedium" />
+        android:layout_height="wrap_content" android:paddingVertical="6dp"
+        android:accessibilityLiveRegion="polite" />
+    <ListView android:id="@+id/timetable_sections" android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 </LinearLayout>

@@ -384,36 +384,70 @@ public final class IdentityFakeSmokeTest {
       screen.onActivity(a -> { assertEquals("fake-B", a.stateForTest().getUid()); assertEquals("B", a.stateForTest().getDraft().getName()); });
     }
   }
+  private static void awaitView(Matcher<View> matcher) {
+    long end = SystemClock.elapsedRealtime() + 15000;
+    while (true) {
+      try {
+        onView(matcher).check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
+        return;
+      } catch (androidx.test.espresso.NoMatchingViewException | AssertionError pending) {
+        if (SystemClock.elapsedRealtime() >= end) throw pending;
+        SystemClock.sleep(50);
+      }
+    }
+  }
+
+  private static void chooseSection(String query, String expectedTitle) {
+    onView(withId(R.id.timetable_query)).perform(replaceText(query), closeSoftKeyboard());
+    Matcher<View> row = withText(org.hamcrest.Matchers.containsString(expectedTitle));
+    awaitView(row);
+    onView(row).perform(click());
+  }
+
   @Test public void timetableRegistrationRoomCheckAndRemovalAreOwnerScoped() {
     Context context = ApplicationProvider.getApplicationContext();
     fake.uid = "timetable-ui-owner";
     com.example.firststep.game.timetable.StudentTimetable stored =
         new com.example.firststep.game.timetable.StudentTimetable(context, fake.uid);
-    stored.setRegistered(false);
+    for (int id : stored.registeredIds()) stored.setRegistered(id, false);
     stored.setChecked("151-102", false);
     try (ActivityScenario<IdentityActivity> screen = launch()) {
       main(() -> fake.serverLatest(profile("Student")));
       tap(R.id.timetable_manage);
-      onView(withId(R.id.timetable_query)).perform(replaceText("xyz"), closeSoftKeyboard());
-      onView(withText(R.string.timetable_add)).check(matches(notEnabled()));
-      onView(withId(R.id.timetable_query)).perform(replaceText("151-102"), closeSoftKeyboard());
+      onView(withId(R.id.timetable_query)).perform(replaceText("xyzxyzxyz"), closeSoftKeyboard());
+      awaitView(withText(R.string.timetable_empty_search));
+      chooseSection("151-102", "AI기반모바일프로그래밍");
       onView(withText(R.string.timetable_add)).perform(click());
+
+      tap(R.id.timetable_manage);
+      chooseSection("빅 데이터 프로젝", "AI기반빅데이터프로젝트");
+      onView(withText(R.string.timetable_add)).perform(click());
+      assertEquals(2, stored.registeredIds().size());
       screen.recreate();
-      onView(withId(R.id.student_next_class)).check(matches(isDisplayed()));
+      awaitView(withId(R.id.student_next_class));
       tap(R.id.game_nav_tour);
       tap(R.id.course_class_open);
+      onView(withText(org.hamcrest.Matchers.containsString("AI기반모바일프로그래밍"))).perform(click());
       onView(withText(R.string.timetable_check_here)).perform(click());
       onView(withId(R.id.course_class_progress)).check(matches(withText(
-          org.hamcrest.Matchers.containsString("1 / 1"))));
+          org.hamcrest.Matchers.containsString("1 / 2"))));
+
       tap(R.id.game_nav_home);
       tap(R.id.timetable_manage);
+      chooseSection("117655", "AI기반모바일프로그래밍");
+      onView(withText(R.string.timetable_remove)).perform(click());
+      assertEquals(1, stored.registeredIds().size());
+      tap(R.id.timetable_manage);
+      chooseSection("117654", "AI기반빅데이터프로젝트");
       onView(withText(R.string.timetable_remove)).perform(click());
       onView(withId(R.id.student_next_class)).check(matches(withEffectiveVisibility(Visibility.GONE)));
       assertTrue(stored.checked("151-102"));
-      assertFalse(new com.example.firststep.game.timetable.StudentTimetable(context, "timetable-ui-other")
-          .checked("151-102"));
+      com.example.firststep.game.timetable.StudentTimetable other =
+          new com.example.firststep.game.timetable.StudentTimetable(context, "timetable-ui-other");
+      assertFalse(other.checked("151-102"));
+      assertTrue(other.registeredIds().isEmpty());
     } finally {
-      stored.setRegistered(false);
+      for (int id : stored.registeredIds()) stored.setRegistered(id, false);
       stored.setChecked("151-102", false);
     }
   }
