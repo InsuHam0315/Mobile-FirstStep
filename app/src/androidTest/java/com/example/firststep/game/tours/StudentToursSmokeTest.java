@@ -122,6 +122,30 @@ public final class StudentToursSmokeTest {
         android.view.ViewGroup media = activity.findViewById(R.id.story_media);
         assertTrue(media.getChildCount() >= 2);
       });
+      if ("true".equals(InstrumentationRegistry.getArguments().getString("checkOfficialMedia"))) {
+        boolean[] finished = {false};
+        long deadline = android.os.SystemClock.uptimeMillis() + 40_000L;
+        while (!finished[0] && android.os.SystemClock.uptimeMillis() < deadline) {
+          scenario.onActivity(activity -> {
+            android.widget.LinearLayout media = activity.findViewById(R.id.story_media);
+            if (media.getChildCount() == 3 && media.getChildAt(2) instanceof android.widget.FrameLayout) {
+              android.widget.FrameLayout frame = (android.widget.FrameLayout) media.getChildAt(2);
+              android.widget.VideoView video = (android.widget.VideoView) frame.getChildAt(0);
+              if (video.isPlaying() && video.getCurrentPosition() > 300) {
+                android.util.Log.i("OfficialMediaQA", "Official software video decoded and playing");
+                finished[0] = true;
+              }
+            } else if (media.getChildAt(0) instanceof android.widget.Button
+                && activity.getString(R.string.story_video_original).contentEquals(
+                    ((android.widget.Button) media.getChildAt(0)).getText())) {
+              android.util.Log.i("OfficialMediaQA", "Network playback failed; official board fallback offered");
+              finished[0] = true;
+            }
+          });
+          if (!finished[0]) android.os.SystemClock.sleep(250);
+        }
+        assertTrue("Expected active official media playback or usable original-page fallback", finished[0]);
+      }
       tap("자료와 더 알아보기");
       scenario.recreate();
       awaitText("소프트웨어학과");

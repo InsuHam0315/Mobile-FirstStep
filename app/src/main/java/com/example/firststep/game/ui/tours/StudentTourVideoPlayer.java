@@ -26,6 +26,7 @@ final class StudentTourVideoPlayer {
   private TextView status;
   private int offset;
   private boolean playRequested;
+  private final Runnable loadTimeout = this::showOriginalPageOption;
 
   StudentTourVideoPlayer(Activity activity, LinearLayout container, StudentTourOffice office,
       int offset, Runnable openOriginal) {
@@ -66,6 +67,7 @@ final class StudentTourVideoPlayer {
     playRequested = true;
     player.setOnPreparedListener(ignored -> {
       if (video != player) return;
+      container.removeCallbacks(loadTimeout);
       status.setVisibility(View.GONE);
       if (offset > 0) player.seekTo(offset);
       if (playRequested) player.start();
@@ -77,17 +79,21 @@ final class StudentTourVideoPlayer {
       play.setVisibility(View.VISIBLE);
     });
     player.setOnErrorListener((ignored, what, extra) -> {
-      if (video == player) {
-        resetPlayer();
-        status.setText(R.string.story_video_error);
-        status.setVisibility(View.VISIBLE);
-        play.setText(R.string.story_video_original);
-        play.setOnClickListener(view -> openOriginal.run());
-        play.setVisibility(View.VISIBLE);
-      }
+      if (video == player) showOriginalPageOption();
       return true;
     });
     player.setVideoURI(Uri.parse(office.videoStream));
+    container.postDelayed(loadTimeout, 30_000L);
+  }
+
+  private void showOriginalPageOption() {
+    if (video == null) return;
+    resetPlayer();
+    status.setText(R.string.story_video_error);
+    status.setVisibility(View.VISIBLE);
+    play.setText(R.string.story_video_original);
+    play.setOnClickListener(view -> openOriginal.run());
+    play.setVisibility(View.VISIBLE);
   }
 
   int position() {
@@ -108,6 +114,7 @@ final class StudentTourVideoPlayer {
   }
 
   private void resetPlayer() {
+    container.removeCallbacks(loadTimeout);
     if (video == null) return;
     VideoView previous = video;
     video = null;
