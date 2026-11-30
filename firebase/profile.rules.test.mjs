@@ -281,3 +281,32 @@ test('campus library checkpoint restores only for its signed-in owner and cannot
   await assertFails(deleteDoc(ref));
   await assertFails(setDoc(doc(account, 'users', uid, 'campusJourneys', 'unapproved'), row(1)));
 });
+
+test('tour reset cutoffs are admin-written, owner-readable and fence only old tour completions', async () => {
+  const uid = 'reset-owner', account = student(uid), cutoff = 700;
+  const marker = 'users/' + uid + '/tourResets/current';
+  const library = 'users/' + uid + '/campusJourneys/central-library-v1';
+  const libraryRow = (step, completedAtMillis = 0) => ({schemaVersion: 1, step, completedAtMillis});
+  await setDoc(doc(account, 'users', uid), profile(uid));
+  await assertFails(setDoc(doc(account, marker), {cutoffMillis: cutoff}));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), marker), {cutoffMillis: cutoff}));
+  assert.equal((await assertSucceeds(getDoc(doc(account, marker)))).get('cutoffMillis'), cutoff);
+  await assertFails(getDoc(doc(student('different-owner'), marker)));
+  await assertFails(getDoc(doc(db(), marker)));
+  await assertFails(getDocs(collection(account, 'users/' + uid + '/tourResets')));
+  await assertFails(updateDoc(doc(account, marker), {cutoffMillis: 1}));
+  await assertFails(deleteDoc(doc(account, marker)));
+  for (const stale of [cutoff - 1, cutoff]) {
+    await assertFails(setDoc(doc(account, visitPath(uid)), visit({visitedAtMillis: stale})));
+    await assertFails(setDoc(doc(account, library), libraryRow(3, stale)));
+  }
+  await assertSucceeds(setDoc(doc(account, library), libraryRow(1)));
+  await assertSucceeds(setDoc(doc(account, library), libraryRow(3, cutoff + 1)));
+  await assertSucceeds(setDoc(doc(account, visitPath(uid)), visit({visitedAtMillis: cutoff + 1})));
+  await assertFails(updateDoc(doc(account, visitPath(uid)), {visitedAtMillis: cutoff}));
+  await assertFails(updateDoc(doc(account, library), {completedAtMillis: cutoff}));
+  await assertSucceeds(setDoc(doc(account, history(uid), software), course()));
+  const other = student('reset-control');
+  await setDoc(doc(other, 'users/reset-control'), profile('reset-control'));
+  await assertSucceeds(setDoc(doc(other, visitPath('reset-control')), visit({visitedAtMillis: cutoff})));
+});
