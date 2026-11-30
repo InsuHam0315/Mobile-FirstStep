@@ -10,12 +10,20 @@ import java.util.regex.Pattern;
 public final class CourseSection {
     private static final Pattern SEPARATORS = Pattern.compile("[\\s·-]+");
     public final int id;
+    public final boolean scheduleConflict;
     public final String courseCode, section, title, department, instructor, scheduleRaw, roomRaw;
     public final List<CourseMeeting> meetings;
     private final String searchText;
 
     CourseSection(int id, String courseCode, String section, String title, String department,
                   String instructor, String scheduleRaw, String roomRaw, List<CourseMeeting> meetings) {
+        this(id, courseCode, section, title, department, instructor, scheduleRaw, roomRaw, meetings, false);
+    }
+
+    CourseSection(int id, String courseCode, String section, String title, String department,
+                  String instructor, String scheduleRaw, String roomRaw, List<CourseMeeting> meetings,
+                  boolean scheduleConflict) {
+        this.scheduleConflict = scheduleConflict;
         this.id = id;
         this.courseCode = courseCode;
         this.section = section;

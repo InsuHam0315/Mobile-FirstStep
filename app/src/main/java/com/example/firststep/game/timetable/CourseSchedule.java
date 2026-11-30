@@ -8,7 +8,7 @@ import java.util.List;
 /** Autumn 2026 taught meetings in Korea time, including designated university makeup days. */
 public final class CourseSchedule {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
-    private static final LocalDate FIRST = LocalDate.of(2026, 9, 1);
+    private static final LocalDate FIRST = LocalDate.of(2026, 8, 31);
     private static final LocalDate LAST = LocalDate.of(2026, 12, 10);
 
     private CourseSchedule() {}
@@ -38,9 +38,9 @@ public final class CourseSchedule {
                 for (CourseMeeting meeting : course.meetings) {
                     if (meeting.weekday != weekday || meeting.weekday < 1
                             || meeting.periodStart < 1 || meeting.periodStart > meeting.periodEnd
-                            || meeting.periodEnd > 10) continue;
+                            || meeting.periodEnd > 13) continue;
                     // The student supplied a separate 11:00 start for offering 117655.
-                    int minute = "117655".equals(course.courseCode) && meeting.periodStart == 3
+                    int minute = course.id == 11765501 && meeting.periodStart == 3
                             && meeting.periodEnd == 4 ? 0 : 10;
                     long start = midnight + ((8 + meeting.periodStart) * 60L + minute) * 60000L;
                     long end = midnight + (9 + meeting.periodEnd) * 3600000L;

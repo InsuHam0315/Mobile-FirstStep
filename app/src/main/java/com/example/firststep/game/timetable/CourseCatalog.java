@@ -82,12 +82,12 @@ public final class CourseCatalog {
         }
         List<CourseSection> sections = new ArrayList<>();
         try (Cursor rows = db.rawQuery("SELECT id, course_code, section, title, department, instructor, "
-                + "schedule_raw, room_raw FROM sections ORDER BY title, course_code, section, id", null)) {
+                + "schedule_raw, room_raw, schedule_status FROM sections ORDER BY title, course_code, section, id", null)) {
             while (rows.moveToNext()) {
                 int id = rows.getInt(0);
                 sections.add(new CourseSection(id, value(rows, 1), value(rows, 2), value(rows, 3),
                         value(rows, 4), value(rows, 5), value(rows, 6), value(rows, 7),
-                        meetings.getOrDefault(id, Collections.emptyList())));
+                        meetings.getOrDefault(id, Collections.emptyList()), "conflict".equals(value(rows, 8))));
             }
         }
         return Collections.unmodifiableList(sections);

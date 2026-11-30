@@ -49,9 +49,16 @@ public class CourseScheduleTest {
         assertEquals(time(10, 16, 9, 10), CourseSchedule.next(Collections.singletonList(friday), time(10, 9, 0, 0)).startMillis);
     }
 
+    @Test public void firstMondayAndEveningPeriodsUseKoreanClock() {
+        CourseSection evening = section(1, 1, 11, 13);
+        CourseSchedule.Occurrence first = CourseSchedule.next(Collections.singletonList(evening), time(8, 15, 0, 0));
+        assertEquals(time(8, 31, 19, 10), first.startMillis);
+        assertEquals(time(8, 31, 22, 0), first.endMillis);
+    }
+
     @Test public void excludesMissingPeriodsAndDatesBeyondTerm() {
         assertNull(CourseSchedule.next(Collections.singletonList(section(1, 1, 0, 0)), time(9, 1, 0, 0)));
-        assertNull(CourseSchedule.next(Collections.singletonList(section(1, 2, 11, 11)), time(9, 1, 0, 0)));
+        assertNull(CourseSchedule.next(Collections.singletonList(section(1, 2, 14, 14)), time(9, 1, 0, 0)));
         assertNull(CourseSchedule.next(Collections.singletonList(section(1, 4, 3, 4)), time(12, 11, 0, 0)));
     }
 }
