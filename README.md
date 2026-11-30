@@ -18,7 +18,7 @@
 3. 네이버 클라우드 Maps에서 Dynamic Map을 선택하고 Android 패키지 이름 `com.example.firststep`을 등록합니다. 발급받은 Key ID를 저장소 루트의 `firststep.local.properties`에 `naverMapKeyId=발급값`으로 저장한 뒤 빌드합니다.
 4. 실행 구성에서 **app**을 선택하고 Android 7.0(API 24) 이상의 기기 또는 에뮬레이터에서 실행합니다. 첫 화면에서 Google 또는 카카오로 로그인합니다.
 
-프로필 사진과 동기화를 마친 방문·체험 기록은 Firebase 계정에 연결됩니다. 등록한 시간표와 자율 방문 체크는 해당 기기의 사용자별 저장소에 보관합니다. [계정 데이터](docs/modules/firebase/README.md) · [시간표와 자율 방문](docs/modules/student-timetable/README.md)
+프로필 사진과 동기화를 마친 방문·체험 기록은 Firebase 계정에 연결됩니다. 시간표에 담은 분반은 같은 계정의 다른 기기에서도 복원됩니다. 기존 시간표를 옮길 때는 수업을 담았던 기기에 새 버전을 업데이트하고 같은 계정으로 홈을 한 번 여세요. 자율 방문 체크는 기기별로 보관합니다. [계정 데이터](docs/modules/firebase/README.md) · [시간표와 자율 방문](docs/modules/student-timetable/README.md)
 
 ## 검증
 

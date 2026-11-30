@@ -545,21 +545,25 @@ public final class StudentLearningHistoryEmulatorTest {
     return Tasks.await(task, TIMEOUT_SECONDS, TimeUnit.SECONDS);
   }
 
-  private static final class Client implements AutoCloseable {
+  public static final class Client implements AutoCloseable {
     final Context context;
-    final FirebaseApp app;
+    public final FirebaseApp app;
     final FirebaseAuth auth;
-    final FirebaseFirestore db;
+    public final FirebaseFirestore db;
 
     Client(Context context, String label) {
+      this(context, label, AUTH_PORT, FIRESTORE_PORT);
+    }
+
+    public Client(Context context, String label, int authPort, int storePort) {
       this.context = context;
       app = FirebaseApp.initializeApp(context, new FirebaseOptions.Builder().setProjectId(PROJECT)
           .setApplicationId("1:1234567890:android:" + label).setApiKey("local-history-" + label)
           .build(), "StudentHistorySdk-" + label);
       auth = FirebaseAuth.getInstance(app);
-      auth.useEmulator(HOST, AUTH_PORT);
+      auth.useEmulator(HOST, authPort);
       db = FirebaseFirestore.getInstance(app);
-      db.useEmulator(HOST, FIRESTORE_PORT);
+      db.useEmulator(HOST, storePort);
       db.setFirestoreSettings(new FirebaseFirestoreSettings.Builder(db.getFirestoreSettings())
           .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build()).build());
     }
@@ -568,7 +572,7 @@ public final class StudentLearningHistoryEmulatorTest {
       return new StudentLearningHistory(context, auth, db, PROJECT, localDatabase);
     }
 
-    String signIn(String subject) throws Exception {
+    public String signIn(String subject) throws Exception {
       String mockCredential = new JSONObject().put("sub", subject)
           .put("email", subject + "@example.invalid").put("email_verified", true).toString();
       FirebaseUser user = await(auth.signInWithCredential(GoogleAuthProvider.getCredential(
