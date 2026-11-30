@@ -65,6 +65,19 @@ service cloud.firestore {
         && request.resource.data.visitedAtMillis < resource.data.visitedAtMillis;
       allow list, delete: if false;
     }
+    match /users/{uid}/privateProfile/avatar {
+      function photoOwner() {
+        return owner(uid) && request.auth.token.firebase.sign_in_provider in ['google.com', 'oidc.kakao'];
+      }
+      function validPhoto() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['jpeg']) && d.keys().hasOnly(['jpeg'])
+          && d.jpeg is bytes && d.jpeg.size() >= 1 && d.jpeg.size() <= 65536;
+      }
+      allow get, delete: if photoOwner();
+      allow create, update: if photoOwner() && validPhoto();
+      allow list: if false;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

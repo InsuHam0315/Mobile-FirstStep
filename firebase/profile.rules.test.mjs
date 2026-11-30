@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {test,before,after,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,serverTimestamp,Timestamp,getFirestore,connectFirestoreEmulator,runTransaction} from 'firebase/firestore';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,serverTimestamp,Timestamp,getFirestore,connectFirestoreEmulator,runTransaction,Bytes} from 'firebase/firestore';
 import {initializeApp,deleteApp} from 'firebase/app';
 import {getAuth,connectAuthEmulator,createUserWithEmailAndPassword,signOut} from 'firebase/auth';
 let env;const projectId='demo-firststep-h07';
@@ -167,4 +167,42 @@ test('office visit validates exact schema and only accepts an earlier valid time
   await assertSucceeds(setDoc(ref, visit({visitedAtMillis:1})));
   assert.deepEqual((await getDoc(ref)).data(), visit({visitedAtMillis:1}));
   await assertFails(deleteDoc(ref));
+});
+
+
+test('avatar permits only the owner Google or Kakao fixed document, including delete', async () => {
+  const uid = 'avatar-owner';
+  const path = `users/${uid}/privateProfile/avatar`;
+  for (const provider of ['google.com', 'oidc.kakao']) {
+    const account = student(uid, provider), ref = doc(account, path);
+    assert.equal((await assertSucceeds(getDoc(ref))).exists(), false);
+    await assertSucceeds(setDoc(ref, {jpeg:Bytes.fromUint8Array(new Uint8Array([1]))}));
+    await assertSucceeds(updateDoc(ref, {jpeg:Bytes.fromUint8Array(new Uint8Array(65536))}));
+    assert.equal((await assertSucceeds(getDoc(ref))).data().jpeg.toUint8Array().length, 65536);
+    for (const other of [db(), db(uid), student('another-owner'), student('another-kakao', 'oidc.kakao'),
+      student(uid, 'anonymous'), student(uid, 'password'), student(uid, 'oidc.other')]) {
+      const target = doc(other, path);
+      await assertFails(getDoc(target));
+      await assertFails(setDoc(target, {jpeg:Bytes.fromUint8Array(new Uint8Array([1]))}));
+      await assertFails(updateDoc(target, {jpeg:Bytes.fromUint8Array(new Uint8Array([1]))}));
+      await assertFails(deleteDoc(target));
+    }
+    await assertFails(getDocs(collection(account, `users/${uid}/privateProfile`)));
+    await assertFails(getDoc(doc(account, `users/${uid}/privateProfile/other`)));
+    await assertFails(setDoc(doc(account, `users/${uid}/privateProfile/other`), {jpeg:Bytes.fromUint8Array(new Uint8Array([1]))}));
+    await assertSucceeds(deleteDoc(ref));
+  }
+});
+
+test('avatar validates exact bytes field on create and update', async () => {
+  const uid = 'avatar-validation', account = student(uid), ref = doc(account, `users/${uid}/privateProfile/avatar`);
+  const valid = {jpeg:Bytes.fromUint8Array(new Uint8Array([1]))};
+  const invalid = [{}, {jpeg:null}, {jpeg:'abc'}, {jpeg:[1]},
+    {jpeg:Bytes.fromUint8Array(new Uint8Array())},
+    {jpeg:Bytes.fromUint8Array(new Uint8Array(65537))}, {...valid, extra:true}];
+  for (const value of invalid) await assertFails(setDoc(ref, value));
+  await assertSucceeds(setDoc(ref, valid));
+  for (const value of invalid) await assertFails(setDoc(ref, value));
+  await assertFails(updateDoc(ref, {extra:true}));
+  await assertSucceeds(deleteDoc(ref));
 });
