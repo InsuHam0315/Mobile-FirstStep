@@ -32,6 +32,8 @@ import com.example.firststep.R;
 import com.example.firststep.game.auth.*;
 import com.example.firststep.game.composition.identity.H07VariantFactory;
 import com.example.firststep.game.presentation.home.entry.CampusChoice;
+import com.example.firststep.game.tours.CampusJourneyStore;
+import com.example.firststep.game.ui.tours.CommonLibraryActivity;
 import com.example.firststep.game.ui.tours.StudentTourActivity;
 import com.example.firststep.game.ui.identity.IdentityActivity;
 import java.util.HashMap;
@@ -530,11 +532,11 @@ public final class IdentityFakeSmokeTest {
     String uid = "library-ui-" + java.util.UUID.randomUUID();
     fake.uid = uid;
     Context context = ApplicationProvider.getApplicationContext();
-    com.example.firststep.game.tours.CampusJourneyStore progress =
-        new com.example.firststep.game.tours.CampusJourneyStore(context, uid);
-    String course = com.example.firststep.game.tours.CampusJourneyStore.LIBRARY;
-    Class<com.example.firststep.game.ui.tours.CommonLibraryActivity> type =
-        com.example.firststep.game.ui.tours.CommonLibraryActivity.class;
+    CampusJourneyStore progress =
+        new CampusJourneyStore(context, uid);
+    String course = CampusJourneyStore.LIBRARY;
+    Class<CommonLibraryActivity> type =
+        CommonLibraryActivity.class;
     try (ActivityScenario<IdentityActivity> screen = launch()) {
       main(() -> fake.serverLatest(profile("Student")));
       tap(R.id.game_nav_tour);
@@ -548,6 +550,7 @@ public final class IdentityFakeSmokeTest {
       });
       androidx.test.espresso.Espresso.pressBack();
       mission = awaitFocusedActivity(type, R.id.library_primary);
+      tap(mission, R.id.library_humanities);
       tap(mission, R.id.library_primary);
       tap(mission, R.id.library_primary);
       main(() -> assertEquals(2, progress.step(course)));
@@ -560,6 +563,9 @@ public final class IdentityFakeSmokeTest {
       main(() -> assertEquals(0, progress.completedAt(course)));
       tap(mission, R.id.library_choose_three);
       displayed(mission, R.id.library_seal);
+      onView(withText(R.string.library_finished_detail)).perform(reveal()).check(matches(isDisplayed()));
+      onView(withText(R.string.library_card_humanities)).perform(reveal()).check(matches(isDisplayed()));
+      onView(withText(R.string.library_card_science)).perform(reveal()).check(matches(isDisplayed()));
       main(() -> assertTrue(progress.completedAt(course) > 0));
       tap(mission, R.id.library_primary);
       awaitFocusedActivity(IdentityActivity.class, R.id.journey_library_start);
@@ -577,6 +583,57 @@ public final class IdentityFakeSmokeTest {
       my();
       onView(withId(R.id.my_library_stamp)).check(matches(withEffectiveVisibility(Visibility.GONE)));
       onView(withId(R.id.my_library_map)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+    }
+  }
+
+  @Test public void scienceBookSurvivesRecreationAndReentryAndUsesSecondFloor() {
+    String uid = "library-science-" + java.util.UUID.randomUUID();
+    fake.uid = uid;
+    Context context = ApplicationProvider.getApplicationContext();
+    Intent launch = CommonLibraryActivity.intent(context, uid);
+    try (ActivityScenario<CommonLibraryActivity> screen =
+             ActivityScenario.launch(launch)) {
+      onView(withId(R.id.library_primary)).check(matches(org.hamcrest.Matchers.not(isEnabled())));
+      tap(R.id.library_science);
+      screen.recreate();
+      onView(withId(R.id.library_science)).check(matches(isChecked()));
+      tap(R.id.library_primary);
+      tap(R.id.library_primary);
+    }
+    try (ActivityScenario<CommonLibraryActivity> screen =
+             ActivityScenario.launch(launch)) {
+      onView(withId(R.id.library_task_body)).check(matches(withText(R.string.library_floor_science)));
+      tap(R.id.library_choose_three);
+      onView(withId(R.id.library_task_feedback)).check(matches(withText(R.string.library_wrong_science)));
+      tap(R.id.library_choose_two);
+      onView(withId(R.id.library_task_body)).check(matches(withText(R.string.library_finished_science)));
+    }
+    fake.uid = "other-" + uid;
+    CampusJourneyStore oldProgress =
+        new CampusJourneyStore(context, fake.uid);
+    oldProgress.advance(CampusJourneyStore.LIBRARY, 0);
+    oldProgress.advance(CampusJourneyStore.LIBRARY, 1);
+    try (ActivityScenario<CommonLibraryActivity> screen =
+             ActivityScenario.launch(CommonLibraryActivity.intent(context, fake.uid))) {
+      onView(withId(R.id.library_task_body)).check(matches(withText(R.string.library_resume_book)));
+      onView(withId(R.id.library_answers)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+      tap(R.id.library_humanities);
+      onView(withId(R.id.library_task_body)).check(matches(withText(R.string.library_floor_task)));
+      tap(R.id.library_choose_three);
+      onView(withId(R.id.library_task_body)).check(matches(withText(R.string.library_finished_detail)));
+    }
+  }
+
+  @Test public void restoredLibraryStampShowsBothRoomsWithoutAssumingABook() {
+    fake.uid = "restored-stamp-" + java.util.UUID.randomUUID();
+    Context context = ApplicationProvider.getApplicationContext();
+    CampusJourneyStore restored = new CampusJourneyStore(context, fake.uid);
+    for (int step = 0; step < 3; step++) restored.advance(CampusJourneyStore.LIBRARY, step);
+    try (ActivityScenario<CommonLibraryActivity> screen =
+             ActivityScenario.launch(CommonLibraryActivity.intent(context, fake.uid))) {
+      onView(withId(R.id.library_task_body)).check(matches(withText(R.string.library_finished_restored)));
+      onView(withText(R.string.library_card_humanities)).perform(reveal()).check(matches(isDisplayed()));
+      onView(withText(R.string.library_card_science)).perform(reveal()).check(matches(isDisplayed()));
     }
   }
 

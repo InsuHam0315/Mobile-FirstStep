@@ -24,6 +24,22 @@
         <TextView android:id="@+id/library_task_title" style="@style/JourneyTitle" android:layout_marginTop="6dp"/>
         <TextView android:id="@+id/library_task_body" style="@style/JourneyDetail"
             android:layout_marginTop="8dp" android:lineSpacingExtra="3dp"/>
+        <RadioGroup android:id="@+id/library_books" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp">
+            <RadioButton android:id="@+id/library_humanities" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:textSize="16sp"
+                android:textColor="#FFFFFF" android:buttonTint="#F5CD78" android:text="@string/library_book_humanities"/>
+            <RadioButton android:id="@+id/library_science" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:textSize="16sp"
+                android:textColor="#FFFFFF" android:buttonTint="#F5CD78" android:text="@string/library_book_science"/>
+        </RadioGroup>
+        <LinearLayout android:id="@+id/library_clue_card" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"
+            android:layout_marginTop="12dp" android:padding="16dp" android:background="#233250">
+            <TextView style="@style/JourneyEyebrow" android:text="@string/library_card_title"/>
+            <TextView style="@style/JourneyDetail" android:layout_marginTop="8dp" android:text="@string/library_card_science"/>
+            <TextView style="@style/JourneyDetail" android:layout_marginTop="6dp" android:text="@string/library_card_humanities"/>
+        </LinearLayout>
         <TextView android:id="@+id/library_task_feedback" style="@style/JourneyEyebrow"
             android:layout_marginTop="6dp" android:accessibilityLiveRegion="polite" android:visibility="gone"/>
         <LinearLayout android:id="@+id/library_answers" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -35,6 +51,7 @@
             <Button android:id="@+id/library_choose_four" style="@style/GameCampusGlassPrimary"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/library_floor_four"/>
         </LinearLayout>
+        <include layout="@layout/library_memory_game"/>
         <Button android:id="@+id/library_primary" style="@style/GameCampusGlassPrimary"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"/>
         <Button android:id="@+id/library_open_map" style="@style/GameCampusGlassSecondary"
