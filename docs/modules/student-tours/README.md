@@ -6,7 +6,7 @@ The library map shows a fresh location and accuracy when the student taps the lo
 
 ## Entry and data contract
 
-My Page presents the digital hall and Hwangryong Library visits as two collectible seals. Each slot uses the existing account's first visit and the collection count is derived from those slots. Replays and online learning do not add stamps. The dated records, map actions and sync feedback appear below the album.
+My Page fills its twelve-place stamp cards in first-visit date order. Digital Information Hall, Hwangryong Library and any previously earned Central Library visit each keep a separate venue identity. Additional verified destinations can supply their own venue ID, display name, seal and first completion timestamp. A filled card opens another blank page. Replays and online lessons do not add impressions. Explore uses the same count, and dated records and map actions are listed below the passport.
 
 The main shell and browse map share `SlidingTabRow`. Its selection pill follows the tapped tab for 240 ms, behind the raised Explore compass. The destination activity starts the indicator at the tab the student left. The Android duration scale controls motion.
 

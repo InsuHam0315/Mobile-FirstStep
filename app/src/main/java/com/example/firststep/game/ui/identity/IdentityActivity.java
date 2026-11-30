@@ -114,6 +114,7 @@ public final class IdentityActivity extends SessionActivity {
     super.onCreate(state);
     EdgeToEdge.enable(this);
     setContentView(R.layout.game_identity_activity);
+    passport = new VisitPassport(findViewById(R.id.visit_passport));
     navigation = findViewById(R.id.game_nav_row);
     returningFromMap = state == null
         ? getIntent().getIntExtra(SlidingTabRow.FROM_TAB, 0) == R.id.game_nav_map
@@ -344,26 +345,21 @@ public final class IdentityActivity extends SessionActivity {
   }
 
   private boolean softwareHistoryEmpty;
-  private boolean officeStampEarned;
+  private VisitPassport passport;
+  private long officeFirstVisit;
 
-  private void renderAlbum(boolean office, boolean library) {
-    ((TextView) findViewById(R.id.album_count)).setText(getString(R.string.stamp_album_count,
-        (office ? 1 : 0) + (library ? 1 : 0)));
-    renderStamp(R.id.album_office, R.string.stamp_album_office, office);
-    renderStamp(R.id.album_library, R.string.stamp_album_library, library);
-  }
-
-  private void renderStamp(int viewId, int title, boolean earned) {
-    TextView slot = findViewById(viewId);
-    slot.setActivated(earned);
-    slot.setText(getString(R.string.stamp_album_slot, getString(title),
-        getString(earned ? R.string.stamp_album_earned : R.string.stamp_album_locked)));
+  private void renderPassport(long hwangryong, long central) {
+    int count = passport.bind(
+        new VisitPassport.Stamp("digital-information-hall", R.string.stamp_album_office, R.drawable.album_stamp_office, officeFirstVisit),
+        new VisitPassport.Stamp("hwangryong-library", R.string.stamp_album_library, R.drawable.album_stamp_library, hwangryong),
+        new VisitPassport.Stamp("central-library", R.string.stamp_album_central, R.drawable.album_stamp_library, central));
+    ((TextView) findViewById(R.id.journey_passport)).setText(getString(R.string.journey_passport, count));
   }
 
   private void renderMyLibraryStamp() {
     long completed = libraryJourney == null ? 0 : libraryJourney.completedAt(CampusJourneyStore.LIBRARY);
     long archived = libraryJourney == null ? 0 : libraryJourney.completedAt(CampusJourneyStore.LEGACY_CENTRAL);
-    renderAlbum(officeStampEarned, completed > 0);
+    renderPassport(completed, archived);
     renderLibraryRecord(R.id.my_library_stamp, R.id.my_library_map, R.string.hwangryong_visit_row, completed);
     renderLibraryRecord(R.id.my_central_library_stamp, R.id.my_central_library_map,
         R.string.central_library_previous_visit, archived);
@@ -406,9 +402,6 @@ public final class IdentityActivity extends SessionActivity {
     String department = model.choice.canonical().getDepartment();
     boolean software = CampusChoice.SOFTWARE_DEPARTMENT.equals(department);
     SoftwareFieldJourney.Stage officeStage = SoftwareFieldJourney.stage(this);
-    int stamps = (SoftwareFieldJourney.hasStamp(this) ? 1 : 0) + (step >= 3 ? 1 : 0);
-    ((TextView) findViewById(R.id.journey_passport)).setText(stamps == 2
-        ? getString(R.string.journey_passport_pair) : getString(R.string.journey_passport, stamps));
     SoftwareFieldJourney.Stage state = software ? officeStage : SoftwareFieldJourney.Stage.NONE;
     if (software) {
       ((TextView) findViewById(R.id.journey_dept_detail)).setText(R.string.journey_software_route);
@@ -797,8 +790,10 @@ public final class IdentityActivity extends SessionActivity {
 
   private void resetVisitHistory(int message) {
     softwareHistoryEmpty = false;
-    officeStampEarned = false;
-    renderAlbum(false, false);
+    officeFirstVisit = 0;
+    renderPassport(0, 0);
+    visible(R.id.my_central_library_stamp, false);
+    visible(R.id.my_central_library_map, false);
     visible(R.id.my_library_stamp, false);
     visible(R.id.my_library_map, false);
     TextView summary = findViewById(R.id.student_visit_history);
@@ -845,7 +840,7 @@ public final class IdentityActivity extends SessionActivity {
     summary.setText(visitSummary);
     visible(R.id.my_visit_start, visit == StudentLearningHistory.VisitStatus.EMPTY && !hasVisit);
     softwareHistoryEmpty = visit == StudentLearningHistory.VisitStatus.EMPTY && !hasVisit;
-    officeStampEarned = hasVisit;
+    officeFirstVisit = hasVisit ? state.softwareOfficeVisitedAtMillis : 0;
     renderMyLibraryStamp();
     visible(R.id.student_visit_map, hasVisit);
     visible(R.id.student_visit_retry, visit == StudentLearningHistory.VisitStatus.FAILED

@@ -482,7 +482,7 @@ public final class IdentityFakeSmokeTest {
       onView(libraryCheck).perform(click()).check(matches(org.hamcrest.Matchers.not(isChecked())));
       tap(R.id.home_checklist_toggle);
       my();
-      onView(withId(R.id.album_count)).check(matches(withText("0 / 2 수집")));
+      onView(withId(R.id.album_count)).check(matches(withText(R.string.stamp_album_empty)));
       tap(R.id.game_nav_home);
       onView(tuesday).perform(reveal(), click());
       onView(withText(R.string.timetable_remove)).perform(click());
@@ -575,8 +575,8 @@ public final class IdentityFakeSmokeTest {
     try (ActivityScenario<IdentityActivity> screen = launch()) {
       main(() -> fake.serverLatest(profile("Student")));
       my();
-      onView(withId(R.id.album_count)).check(matches(withText("0 / 2 수집")));
-      onView(withId(R.id.album_library)).check(matches(withText("황룡도서관\n미수집")));
+      onView(withId(R.id.album_count)).check(matches(withText(R.string.stamp_album_empty)));
+      onView(withContentDescription("1번째 빈 도장 칸")).check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
       tap(R.id.game_nav_tour);
       tap(R.id.journey_library_start);
       Activity mission = awaitFocusedActivity(type, R.id.library_primary);
@@ -621,9 +621,10 @@ public final class IdentityFakeSmokeTest {
       awaitFocusedActivity(IdentityActivity.class, R.id.journey_library_start);
       assertEquals(firstStamp, progress.completedAt(course));
       my();
-      onView(withId(R.id.album_count)).check(matches(withText("1 / 2 수집")));
-      onView(withId(R.id.album_office)).check(matches(withText("디지털정보관\n미수집")));
-      onView(withId(R.id.album_library)).perform(reveal()).check(matches(withText("황룡도서관\n획득")));
+      onView(withId(R.id.album_count)).check(matches(withText("1번째 발자국")));
+      onView(withContentDescription("2번째 빈 도장 칸")).check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
+      onView(withContentDescription(org.hamcrest.Matchers.startsWith("1번째 발자국, 황룡도서관, ")))
+          .perform(reveal()).check(matches(isDisplayed()));
       evidence("stamp-album");
       onView(withId(R.id.my_library_stamp)).perform(reveal())
           .check(matches(withText(org.hamcrest.Matchers.containsString("황룡도서관 · 방문 도장"))));
@@ -724,7 +725,7 @@ public final class IdentityFakeSmokeTest {
     try (ActivityScenario<IdentityActivity> screen = launch()) {
       main(() -> fake.serverLatest(profile("Student")));
       my();
-      onView(withId(R.id.album_count)).check(matches(withText("0 / 2 수집")));
+      onView(withId(R.id.album_count)).check(matches(withText("1번째 발자국")));
       onView(withId(R.id.my_library_stamp)).check(matches(withEffectiveVisibility(Visibility.GONE)));
       onView(withId(R.id.my_central_library_stamp)).perform(reveal())
           .check(matches(withText(org.hamcrest.Matchers.containsString("중앙도서관 · 이전 탐방 기록"))));

@@ -1,6 +1,5 @@
 <resources>
     <string name="journey_passport">내 방문 도장 %1$d개</string>
-    <string name="journey_passport_pair">학과·도서관 도장 한 쌍 완성</string>
     <string name="journey_with_kangrin">강린과 함께하는</string>
     <string name="journey_change_department">프로필에서 학과 변경</string>
     <string name="journey_field_progress">%1$d / 3 단계 · 학과 사무실 방문 도장</string>

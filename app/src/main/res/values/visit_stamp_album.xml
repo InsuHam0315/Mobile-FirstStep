@@ -1,26 +1,18 @@
 <resources>
-    <string name="stamp_album_title">방문 도장 도감</string>
-    <string name="stamp_album_count">%1$d / 2 수집</string>
+    <color name="passport_stamp_ink">#213A70</color>
+    <string name="stamp_album_title">캠퍼스 방문 도장</string>
+    <string name="stamp_album_empty">아직 첫 발자국 전</string>
+    <string name="stamp_album_count">%1$d번째 발자국</string>
     <string name="stamp_album_office">디지털정보관</string>
     <string name="stamp_album_library">황룡도서관</string>
-    <string name="stamp_album_slot">%1$s\n%2$s</string>
-    <string name="stamp_album_locked">미수집</string>
-    <string name="stamp_album_earned">획득</string>
+    <string name="stamp_album_central">중앙도서관</string>
+    <string name="stamp_album_blank">%1$d번째 빈 도장 칸</string>
+    <string name="stamp_album_earned_description">%1$d번째 발자국, %2$s, %3$s</string>
+    <string name="stamp_album_page">%1$d / %2$d쪽</string>
+    <string name="stamp_album_previous">이전 쪽</string>
+    <string name="stamp_album_next">다음 쪽</string>
     <string name="hwangryong_visit_row">황룡도서관 · 방문 도장\n%1$s</string>
     <string name="hwangryong_map_revisit">황룡도서관 지도에서 다시 보기</string>
     <string name="central_library_previous_visit">중앙도서관 · 이전 탐방 기록\n%1$s</string>
     <string name="central_library_previous_map">중앙도서관 지도에서 다시 보기</string>
-    <style name="VisitStampSlot" parent="@android:style/Widget.TextView">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:gravity">center</item>
-        <item name="android:background">@drawable/album_slot</item>
-        <item name="android:padding">12dp</item>
-        <item name="android:drawablePadding">6dp</item>
-        <item name="android:drawableTint">@color/album_stamp_ink</item>
-        <item name="android:textColor">@color/album_slot_label</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:textStyle">bold</item>
-    </style>
 </resources>

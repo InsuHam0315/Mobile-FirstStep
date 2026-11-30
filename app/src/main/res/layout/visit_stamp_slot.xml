@@ -1,0 +1,17 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+    android:orientation="vertical" android:gravity="top|center_horizontal" android:paddingVertical="5dp"
+    android:importantForAccessibility="yes" android:focusable="true">
+    <FrameLayout android:layout_width="52dp" android:layout_height="52dp" android:importantForAccessibility="noHideDescendants">
+        <TextView android:id="@+id/album_position" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="@drawable/passport_empty_ring" android:gravity="center" android:textSize="13sp" android:textColor="#726652"/>
+        <ImageView android:id="@+id/album_seal" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="fitCenter" android:visibility="gone"/>
+    </FrameLayout>
+    <TextView android:id="@+id/album_place" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:importantForAccessibility="no" android:gravity="center" android:textColor="#263353"
+        android:textSize="12sp" android:textStyle="bold" android:visibility="gone"/>
+    <TextView android:id="@+id/album_date" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:importantForAccessibility="no" android:gravity="center" android:textColor="#69512E"
+        android:textSize="11sp" android:visibility="gone"/>
+</LinearLayout>
