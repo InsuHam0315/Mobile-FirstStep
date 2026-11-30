@@ -7,7 +7,8 @@
     <string name="map_digital_photo">디지털정보관 유리문 출입구 사진</string>
     <string name="map_first_description">국립군산대학교 건물 지도. 핀을 누르거나 건물·시설·강의실을 검색하세요. 두 손가락으로 확대할 수 있어요.</string>
     <string name="map_mobile_room">AI기반모바일프로그래밍 · 151-102호</string>
-    <string name="map_mobile_directions">151번 디지털정보관의 유리문 출입구로 들어가 151-102호 표지판을 확인하세요.</string>
+    <string name="map_mobile_directions">1층 · 151-102호\n사진 속 계단 위 유리문으로 들어가세요. 같은 층에서 102호 강의실 문패를 찾으면 됩니다.</string>
     <string name="map_digital_both_rooms">AI기반모바일프로그래밍 · 151-102호\n소프트웨어학과 사무실 · 151-104호</string>
     <string name="map_course_and_room">%1$s · %2$s</string>
+    <string name="map_room_generic_directions">%1$s에 도착하면 입구의 층별 안내판에서 %2$s 위치를 확인하세요.</string>
 </resources>

@@ -88,6 +88,19 @@ public final class CampusBuildingMapTest {
         try (ActivityScenario<RouteMapActivity> ignored =
                      ActivityScenario.launch(RouteMapActivity.mobileProgrammingRoomIntent(context))) {
             assertClassroomCard();
+            ignored.onActivity(activity -> {
+                int mapHeight = activity.findViewById(R.id.campus_map).getHeight();
+                int cardHeight = activity.findViewById(R.id.map_place_card).getHeight();
+                org.junit.Assert.assertTrue(Math.abs(mapHeight - cardHeight) <= 1);
+            });
+            if (InstrumentationRegistry.getArguments().containsKey("roomScreenshot")) {
+                android.graphics.Bitmap shot = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(
+                        new java.io.File(context.getExternalFilesDir(null), "room-guide.png"))) {
+                    shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+                } catch (java.io.IOException e) { throw new AssertionError(e); }
+                finally { shot.recycle(); }
+            }
             onView(withId(R.id.map_building_selection)).perform(click());
             onView(withId(android.R.id.message)).inRoot(isDialog()).check(matches(withText(containsString("151-102호"))));
             onView(withText(R.string.map_building_office)).check(doesNotExist());
@@ -105,7 +118,8 @@ public final class CampusBuildingMapTest {
 
     private static void assertClassroomCard() {
         onView(withId(R.id.map_building_selection)).check(matches(withText(containsString("AI기반모바일프로그래밍 · 151-102호"))));
-        onView(withId(R.id.map_place_photo)).check(matches(isDisplayed()));
+        onView(withId(R.id.map_room_directions)).check(matches(withText(containsString("1층 · 151-102호"))));
+        onView(withId(R.id.map_room_entrance)).check(matches(isDisplayed()));
     }
 
     private static void assertPublishedDetails() {

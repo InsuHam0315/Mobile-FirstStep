@@ -83,7 +83,7 @@ public final class RouteMapActivity extends SessionActivity {
     }
 
     public static Intent classroomIntent(Context context, String buildingId, String courseTitle, String room) {
-        return buildingIntent(context, buildingId).putExtra(EXTRA_CLASS_LABEL,
+        return buildingIntent(context, buildingId).putExtra(EXTRA_CLASS_ROOM, room).putExtra(EXTRA_CLASS_LABEL,
                 context.getString(R.string.map_course_and_room, courseTitle, room));
     }
 
@@ -118,6 +118,7 @@ public final class RouteMapActivity extends SessionActivity {
 
     private boolean following, followCenter, locationWanted, browseOnly;
     private static final String EXTRA_CLASS_LABEL = "firststep.campus_map.class_label";
+    private static final String EXTRA_CLASS_ROOM = "firststep.campus_map.class_room";
     private String classLabel;
     private boolean mapFirst, mobileRoom;
     private String pendingDialog;
@@ -322,7 +323,23 @@ public final class RouteMapActivity extends SessionActivity {
             selected.setText(getString(R.string.map_building_selection, building.name, classLabel == null ? detail : classLabel));
             selected.setOnClickListener(v -> showBuildingDetails());
             View photo = findViewById(R.id.map_place_photo);
-            photo.setVisibility(digitalHall ? View.VISIBLE : View.GONE);
+            boolean classroom = mobileRoom || classLabel != null;
+            android.widget.ScrollView card = findViewById(R.id.map_place_card);
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) card.getLayoutParams();
+            params.height = classroom ? 0 : LinearLayout.LayoutParams.WRAP_CONTENT;
+            params.weight = classroom ? 1f : 0f;
+            card.setLayoutParams(params);
+            card.scrollTo(0, 0);
+            findViewById(R.id.map_room_guide).setVisibility(classroom ? View.VISIBLE : View.GONE);
+            findViewById(R.id.map_room_entrance).setVisibility(classroom && digitalHall ? View.VISIBLE : View.GONE);
+            if (classroom) {
+                String room = getIntent().getStringExtra(EXTRA_CLASS_ROOM);
+                boolean is102 = digitalHall && (mobileRoom || "디지털정보관-102".equals(room));
+                String directions = is102 ? getString(R.string.map_mobile_directions)
+                        : getString(R.string.map_room_generic_directions, building.name, room == null ? detail : room);
+                ((TextView) findViewById(R.id.map_room_directions)).setText(directions);
+            }
+            photo.setVisibility(digitalHall && !classroom ? View.VISIBLE : View.GONE);
             photo.setOnClickListener(v -> showBuildingDetails());
             return;
         }
