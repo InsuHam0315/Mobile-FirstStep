@@ -1,0 +1,31 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pairs_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="#101A33">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="18dp">
+        <TextView style="@style/JourneyTitle" android:text="@string/pairs_title" android:accessibilityHeading="true"/>
+        <TextView style="@style/JourneyDetail" android:text="@string/pairs_rules" android:layout_marginTop="8dp"/>
+        <TextView android:id="@+id/pairs_score" style="@style/JourneyEyebrow" android:layout_marginTop="14dp"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView style="@style/JourneyDetail" android:layout_width="0dp" android:layout_weight="1" android:gravity="center" android:text="@string/pairs_names"/>
+            <TextView style="@style/JourneyDetail" android:layout_width="0dp" android:layout_weight="1" android:gravity="center" android:text="@string/pairs_services"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false">
+            <Button android:id="@+id/pairs_name_0" style="@style/CampusPairsCard"/>
+            <Button android:id="@+id/pairs_service_0" style="@style/CampusPairsCard"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false">
+            <Button android:id="@+id/pairs_name_1" style="@style/CampusPairsCard"/>
+            <Button android:id="@+id/pairs_service_1" style="@style/CampusPairsCard"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false">
+            <Button android:id="@+id/pairs_name_2" style="@style/CampusPairsCard"/>
+            <Button android:id="@+id/pairs_service_2" style="@style/CampusPairsCard"/>
+        </LinearLayout>
+        <TextView android:id="@+id/pairs_feedback" style="@style/JourneyDetail" android:accessibilityLiveRegion="polite" android:layout_marginVertical="8dp"/>
+        <Button android:id="@+id/pairs_hint" style="@style/GameCampusGlassSecondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/pairs_hint"/>
+        <Button android:id="@+id/pairs_postcard" style="@style/GameCampusGlassPrimary" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:text="@string/pairs_postcard"/>
+        <Button android:id="@+id/pairs_again" style="@style/GameCampusGlassSecondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/pairs_again"/>
+        <Button android:id="@+id/pairs_back" style="@style/GameCampusGlassSecondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/pairs_back"/>
+    </LinearLayout>
+</ScrollView>
