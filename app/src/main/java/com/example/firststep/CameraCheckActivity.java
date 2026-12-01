@@ -32,7 +32,7 @@ public final class CameraCheckActivity extends SessionActivity {
     private File photo;
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);if(!BuildConfig.DEBUG){finish();return;}
-        LinearLayout page=Ui.column(this);page.setBackgroundColor(Ui.PAPER);
+        LinearLayout page=Ui.column(this);
         int pad=Ui.dp(this,16);page.setPadding(pad,pad,pad,pad);setContentView(page);Ui.applyInsets(page);
         page.addView(Ui.text(this,"카메라 촬영 확인",25,Ui.INK,true));Ui.gap(page,8);
         page.addView(Ui.text(this,"연결된 카메라 입력을 촬영합니다. 가상 장면인지 실제 피사체인지 확인해 주세요. 탐방 기록에는 저장하지 않아요.",13,Ui.MUTED,false));Ui.gap(page,12);

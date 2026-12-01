@@ -1,12 +1,12 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/game_color_surface">
+    android:background="@drawable/backdrop_soft">
     <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
         android:tag="campus_artwork_backdrop" android:src="@drawable/game_reskin_artwork"
         android:scaleType="centerCrop" android:contentDescription="@null"
         android:importantForAccessibility="no" />
     <View android:layout_width="match_parent" android:layout_height="match_parent"
-        android:background="@drawable/game_campus_glass_scrim" android:importantForAccessibility="no" />
+        android:background="@drawable/backdrop_soft" android:importantForAccessibility="no" />
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/game_integration_entry_root" android:layout_width="match_parent"
     android:layout_height="match_parent" android:fillViewport="true">

@@ -1,7 +1,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/map_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/game_campus_map_background" android:orientation="vertical">
+    android:background="@drawable/backdrop_soft" android:orientation="vertical">
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <com.example.firststep.map.CampusMapView android:id="@+id/campus_map"
             android:layout_width="match_parent" android:layout_height="match_parent" />
@@ -29,11 +29,11 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_gravity="bottom" android:layout_marginHorizontal="8dp" android:layout_marginBottom="32dp"
             android:orientation="horizontal" android:gravity="center_vertical">
-            <Button android:id="@+id/map_info_button" style="@style/GameCampusMapControl"
+            <Button android:id="@+id/map_info_button" style="@style/GameCampusMapControl" android:textColor="@color/game_glass_text"
                 android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/map_information"
                 android:text="@string/map_info_symbol" android:backgroundTint="@color/game_campus_map_background" />
             <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
-            <Button android:id="@+id/map_frame_campus" style="@style/GameCampusMapControl"
+            <Button android:id="@+id/map_frame_campus" style="@style/GameCampusMapControl" android:textColor="@color/game_glass_text"
                 android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/map_frame_campus"
                 android:backgroundTint="@color/game_campus_map_background" />
             <Button android:id="@+id/map_location" style="@style/GameCampusMapLocation"

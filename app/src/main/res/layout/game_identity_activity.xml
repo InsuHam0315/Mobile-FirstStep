@@ -35,7 +35,7 @@
                             android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:text="@string/game_main_cancel_login" android:visibility="gone" />
                         <TextView android:id="@+id/game_main_welcome_status" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" style="@style/GameCampusGlassText"
+                            android:layout_height="wrap_content" android:textColor="#FFFFFF"
                             android:accessibilityLiveRegion="polite" android:textSize="14sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -52,8 +52,9 @@
                         android:accessibilityHeading="true" />
                     <LinearLayout android:id="@+id/my_page_overview" android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:orientation="vertical">
-                        <FrameLayout android:layout_width="88dp" android:layout_height="88dp"
-                            android:layout_gravity="center_horizontal" android:layout_marginTop="12dp">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp" android:gravity="center_vertical" android:orientation="horizontal">
+                        <FrameLayout android:layout_width="72dp" android:layout_height="72dp">
                             <ImageButton android:id="@+id/my_photo" android:layout_width="match_parent" android:layout_height="match_parent"
                                 android:background="@drawable/my_photo_circle" android:padding="0dp" android:scaleType="centerCrop"
                                 android:src="@drawable/my_profile_avatar" android:contentDescription="프로필 사진 변경" />
@@ -63,16 +64,18 @@
                         </FrameLayout>
                         <com.google.android.material.button.MaterialButton xmlns:app="http://schemas.android.com/apk/res-auto"
                             android:id="@+id/game_identity_begin_edit" style="@style/MyOverviewAction"
-                            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                            android:gravity="center" android:textAlignment="center" android:maxLines="4" android:singleLine="false"
-                            android:textSize="19sp" android:textStyle="bold" android:textColor="@color/my_page_ink"
+                            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp"
+                            android:gravity="start|center_vertical" android:textAlignment="viewStart" android:maxLines="4" android:singleLine="false"
+                            android:textSize="20sp" android:textStyle="bold" android:textColor="@color/my_page_ink"
                             android:minHeight="48dp" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/my_profile_edit_link" style="@style/MyOverviewAction"
-                            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                            android:gravity="start|center_vertical" android:text="@string/my_info_edit" android:drawableEnd="@drawable/my_profile_chevron" />
+                        </LinearLayout>
+                        <com.google.android.material.button.MaterialButton android:id="@+id/my_profile_edit_link" style="@style/PlainRow"
+                            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                            android:text="@string/my_info_edit" android:drawableEnd="@drawable/my_profile_chevron" android:drawableTint="@color/plain_soft" />
+                        <View style="@style/PlainRule" />
                         <LinearLayout
                             android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:orientation="vertical">
+                            android:layout_marginTop="12dp" android:orientation="vertical">
                             <include layout="@layout/visit_stamp_album"/>
                             <TextView android:id="@+id/my_library_stamp" style="@style/MyOverviewBody"
                                 android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -97,14 +100,14 @@
                             <Button android:id="@+id/student_visit_map" style="@style/MyOverviewAction"
                                 android:layout_width="match_parent" android:layout_height="wrap_content"
                                 android:text="@string/student_visit_map" android:visibility="gone" />
-                            <Button android:id="@+id/my_visit_start" style="@style/MyOverviewAction" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/my_start_tour" android:visibility="gone" />
+                            <Button android:id="@+id/my_visit_start" style="@style/GameCampusGlassPrimary" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="8dp" android:text="@string/my_start_tour" android:visibility="gone" />
                             <Button android:id="@+id/student_visit_retry" style="@style/MyOverviewAction"
                                 android:layout_width="match_parent" android:layout_height="wrap_content"
                                 android:text="@string/student_visit_retry" android:visibility="gone" />
                         </LinearLayout>
                         <LinearLayout
                             android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:orientation="vertical">
+                            android:layout_marginTop="12dp" android:orientation="vertical">
                             <TextView style="@style/MyOverviewHeading" android:layout_width="match_parent"
                                 android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold"
                                 android:text="@string/student_tour_history_heading" />

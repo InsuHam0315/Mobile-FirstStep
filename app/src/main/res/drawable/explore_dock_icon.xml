@@ -1,8 +1,0 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="44dp" android:height="40dp" android:viewportWidth="44" android:viewportHeight="40">
-    <path android:fillColor="@color/explore_dock_gold"
-        android:pathData="M15,3 Q22,-2 29,3 L39,12 Q46,20 39,28 L29,37 Q22,42 15,37 L5,28 Q-2,20 5,12 Z" />
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#15224A" android:strokeWidth="1.8"
-        android:pathData="M22,9a11,11 0,1 1,0 22a11,11 0,1 1,0 -22z" />
-    <path android:fillColor="#15224A" android:pathData="M28,14 L24,22 L16,26 L20,18 Z" />
-</vector>

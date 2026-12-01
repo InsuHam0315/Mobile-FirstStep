@@ -212,9 +212,7 @@ final class StudentCoursePanel {
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         picker.show();
         form.findViewById(R.id.picker_close).setOnClickListener(v -> picker.dismiss());
-        android.view.Window window = picker.getWindow();
-        window.setBackgroundDrawableResource(R.color.timetable_surface);
-        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+        com.example.firststep.game.ui.visual.PaperSheet.present(picker);
         int[] request = {0};
         Runnable search = () -> {
             int version = ++request[0];

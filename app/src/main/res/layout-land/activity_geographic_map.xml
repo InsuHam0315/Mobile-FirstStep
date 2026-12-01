@@ -3,7 +3,7 @@
     android:id="@+id/map_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/game_campus_map_background"
+    android:background="@drawable/backdrop_soft"
     android:orientation="vertical">
 
     <LinearLayout
@@ -20,10 +20,9 @@
                 android:id="@+id/campus_map"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@drawable/game_reskin_card"
-                android:clipToOutline="true" />
+                android:background="@drawable/game_reskin_tinted_card" />
         </FrameLayout>
-        <com.example.firststep.game.ui.visual.ArtworkGlassLayout
+        <LinearLayout
             android:layout_width="240dp"
             android:layout_height="match_parent"
             android:layout_marginTop="8dp" android:layout_marginBottom="8dp"
@@ -69,7 +68,7 @@
                         android:visibility="gone" />
                     <Button
                         android:id="@+id/map_building_selection"
-                        style="@style/GameCampusMapControl"
+                        style="@style/PlainRow" android:textSize="20sp" android:textStyle="bold" android:paddingStart="20dp" android:minHeight="52dp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:visibility="gone" />
@@ -82,56 +81,56 @@
 
                     <TextView
                         android:id="@+id/map_status"
-                        style="@style/GameCampusMapStatus"
+                        style="@style/GameCampusMapStatus" android:textColor="@color/plain_soft"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:visibility="gone" />
                     <TextView
                         android:id="@+id/map_facility_context"
-                        style="@style/GameCampusMapStatus"
+                        style="@style/GameCampusMapStatus" android:textColor="@color/plain_soft"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:accessibilityLiveRegion="polite"
                         android:visibility="gone" />
                     <Button
                         android:id="@+id/map_zoom_in"
-                        style="@style/GameCampusMapControl"
+                        style="@style/GameCampusGlassSecondary" android:minHeight="48dp" android:minWidth="0dp" android:textSize="15sp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/game_campus_map_zoom_in" />
                     <Button
                         android:id="@+id/map_zoom_out"
-                        style="@style/GameCampusMapControl"
+                        style="@style/GameCampusGlassSecondary" android:minHeight="48dp" android:minWidth="0dp" android:textSize="15sp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/game_campus_map_zoom_out" />
                     <Button
                         android:id="@+id/map_campus"
-                        style="@style/GameCampusMapControl"
+                        style="@style/GameCampusGlassSecondary" android:minHeight="48dp" android:minWidth="0dp" android:textSize="15sp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/game_campus_map_campus" />
                     <Button
                         android:id="@+id/map_retry"
-                        style="@style/GameCampusMapControl"
+                        style="@style/GameCampusGlassSecondary" android:minHeight="48dp" android:minWidth="0dp" android:textSize="15sp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/game_campus_map_retry" />
                     <Button
                         android:id="@+id/map_route"
-                        style="@style/GameCampusMapControl"
+                        style="@style/GameCampusGlassSecondary" android:minHeight="48dp" android:minWidth="0dp" android:textSize="15sp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/game_campus_map_route" />
                     <Button
                         android:id="@+id/map_back"
-                        style="@style/GameCampusMapControl"
+                        style="@style/GameCampusGlassSecondary" android:minHeight="48dp" android:minWidth="0dp" android:textSize="15sp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/game_campus_map_back" />
                 </LinearLayout>
             </ScrollView>
-        </com.example.firststep.game.ui.visual.ArtworkGlassLayout>
+        </LinearLayout>
     </LinearLayout>
 
     <include layout="@layout/game_main_navigation" android:visibility="gone" />

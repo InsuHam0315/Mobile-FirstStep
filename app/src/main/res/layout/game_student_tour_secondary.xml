@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.button.MaterialButton
     xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/GameSecondaryButton"
+    style="@style/PlainRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="6dp"
+    android:background="@drawable/plain_row_ruled"
     android:minHeight="@dimen/game_touch_min"
     android:singleLine="false" />

@@ -245,8 +245,7 @@ public final class StudentTourActivity extends SessionActivity {
         && (screen == Screen.OVERVIEW || screen == Screen.FIELD_INTRO || screen == Screen.LEARNING);
     findViewById(R.id.student_tour_backdrop).setVisibility(editorial ? View.GONE : View.VISIBLE);
     findViewById(R.id.student_tour_scrim).setVisibility(editorial ? View.GONE : View.VISIBLE);
-    scroll.setBackgroundColor(editorial ? ContextCompat.getColor(this, R.color.timetable_surface)
-        : android.graphics.Color.TRANSPARENT);
+    scroll.setBackgroundColor(android.graphics.Color.TRANSPARENT);
     content.removeAllViews();
     historyStatus = null;
     retrySave = null;
@@ -413,7 +412,7 @@ public final class StudentTourActivity extends SessionActivity {
   private MaterialButton storyLink(LinearLayout parent, int text, Runnable click) {
     MaterialButton link = (MaterialButton) getLayoutInflater().inflate(R.layout.student_story_link, parent, false);
     link.setText(text);
-    link.setTextColor(0xffbfd0ff);
+    link.setTextColor(0xfff7eedc);
     link.setTextSize(15);
     link.setAllCaps(false);
     link.setMinHeight(dp(48));

@@ -1,5 +1,5 @@
 <resources>
-    <color name="passport_stamp_ink">#213A70</color>
+    <color name="passport_stamp_ink">#F7EEDC</color>
     <string name="stamp_album_title">캠퍼스 방문 도장</string>
     <string name="stamp_album_empty">아직 첫 발자국 전</string>
     <string name="stamp_album_count">%1$d번째 발자국</string>

@@ -3,48 +3,77 @@
     android:visibility="gone" android:fillViewport="true">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingVertical="12dp">
-        <FrameLayout android:id="@+id/journey_banner" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="104dp" android:background="@drawable/journey_card">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical" android:paddingTop="10dp" android:paddingBottom="10dp" android:paddingStart="16dp" android:paddingEnd="92dp" android:orientation="vertical">
-                <TextView style="@style/JourneyEyebrow" android:text="@string/journey_with_kangrin"/>
-                <TextView style="@style/JourneyTitle" android:textSize="27sp" android:text="@string/journey_title"/>
-                <TextView android:id="@+id/journey_passport" style="@style/JourneyEyebrow" android:layout_marginTop="2dp" android:visibility="gone"/>
+        <FrameLayout android:id="@+id/journey_banner" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="4dp" android:paddingTop="12dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingEnd="72dp" android:orientation="vertical">
+                <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" android:textSize="30sp" android:textStyle="bold" android:text="@string/journey_title" android:accessibilityHeading="true"/>
+                <TextView android:id="@+id/journey_passport" style="@style/GameCampusGlassText" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" android:textSize="14sp" android:visibility="gone"/>
             </LinearLayout>
-            <ImageView android:id="@+id/journey_mascot" android:layout_width="76dp" android:layout_height="80dp"
-                android:layout_marginEnd="12dp" android:layout_gravity="end|center_vertical" android:scaleType="fitCenter"
+            <ImageView android:id="@+id/journey_mascot" android:layout_width="60dp" android:layout_height="64dp"
+                android:layout_gravity="end|bottom" android:scaleType="fitCenter"
                 android:src="@drawable/game_narration_kangrin" android:importantForAccessibility="no"/>
         </FrameLayout>
-        <Button android:id="@+id/camera_encounter_open" style="@style/JourneyAction"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:minHeight="48dp" android:text="@string/camera_encounter_open"/>
-        <include layout="@layout/explore_arcade_entry"/>
-        <LinearLayout android:id="@+id/journey_department_card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
-            android:paddingHorizontal="14dp" android:paddingVertical="10dp" android:orientation="vertical" android:background="@drawable/journey_card">
-            <TextView style="@style/JourneyEyebrow" android:text="@string/journey_department" />
-            <TextView android:id="@+id/student_explore_department" style="@style/JourneyTitle"/>
-            <TextView android:id="@+id/journey_dept_detail" style="@style/JourneyDetail"/>
-            <TextView android:id="@+id/journey_department_progress" style="@style/JourneyProgress" />
+        <LinearLayout android:id="@+id/journey_department_card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:paddingBottom="16dp" android:paddingHorizontal="4dp" android:orientation="vertical">
+            <View style="@style/PlainRule" android:layout_marginBottom="16dp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <ImageView android:id="@+id/journey_department_photo" android:layout_width="76dp" android:layout_height="76dp" android:layout_marginEnd="12dp"
+                    android:background="@drawable/paper_photo_clip" android:clipToOutline="true" android:scaleType="centerCrop"
+                    android:src="@drawable/campus_photo_digital_information_hall" android:importantForAccessibility="no" />
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView style="@style/PlainEyebrow" android:text="@string/journey_department" />
+                    <TextView android:id="@+id/student_explore_department" style="@style/PlainTitle"/>
+                    <TextView android:id="@+id/journey_dept_detail" style="@style/PlainDetail" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView android:id="@+id/journey_department_progress" style="@style/PlainProgress" android:layout_marginTop="10dp" />
+            <ProgressBar android:id="@+id/journey_department_bar" style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="6dp"
+                android:max="3" android:progressDrawable="@drawable/plain_progress" android:importantForAccessibility="no" />
             <Button android:id="@+id/student_explore_destination" style="@style/JourneyAction"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:visibility="gone"/>
             <Button android:id="@+id/journey_software_history" style="@style/GameCampusGlassQuiet"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
-                android:visibility="gone" android:text="@string/journey_software_record"/>
+                android:layout_marginTop="8dp" android:visibility="gone" android:text="@string/journey_software_record"/>
             <Button android:id="@+id/student_explore_choose" style="@style/JourneyAction"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/game_glass_choose" />
         </LinearLayout>
-        <LinearLayout android:id="@+id/journey_library_card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
-            android:paddingHorizontal="14dp" android:paddingVertical="10dp" android:orientation="vertical" android:background="@drawable/journey_card">
-            <TextView style="@style/JourneyEyebrow" android:text="@string/journey_facility"/>
-            <TextView style="@style/JourneyTitle" android:text="@string/journey_library_title"/>
-            <TextView android:id="@+id/journey_library_detail" style="@style/JourneyDetail" android:text="@string/journey_library_detail"/>
-            <TextView android:id="@+id/journey_library_progress" style="@style/JourneyProgress" />
+        <LinearLayout android:id="@+id/journey_library_card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:paddingBottom="16dp" android:paddingHorizontal="4dp" android:orientation="vertical">
+            <View style="@style/PlainRule" android:layout_marginBottom="16dp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <ImageView android:id="@+id/journey_library_photo" android:layout_width="76dp" android:layout_height="76dp" android:layout_marginEnd="12dp"
+                    android:background="@drawable/paper_photo_clip" android:clipToOutline="true" android:scaleType="centerCrop"
+                    android:src="@drawable/campus_photo_hwangryong_library" android:importantForAccessibility="no" />
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView style="@style/PlainEyebrow" android:text="@string/journey_facility" />
+                    <TextView android:text="@string/journey_library_title" style="@style/PlainTitle"/>
+                    <TextView android:id="@+id/journey_library_detail" style="@style/PlainDetail" android:text="@string/journey_library_detail"/>
+                </LinearLayout>
+            </LinearLayout>
+            <TextView android:id="@+id/journey_library_progress" style="@style/PlainProgress" android:layout_marginTop="10dp" />
+            <ProgressBar android:id="@+id/journey_library_bar" style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="6dp"
+                android:max="2" android:progressDrawable="@drawable/plain_progress" android:importantForAccessibility="no" />
             <Button android:id="@+id/journey_library_start" style="@style/JourneyAction" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/journey_library_start"/>
             <Button android:id="@+id/journey_library_history" style="@style/GameCampusGlassQuiet"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
-                android:visibility="gone" android:text="@string/journey_library_record"/>
+                android:layout_marginTop="8dp" android:visibility="gone" android:text="@string/journey_library_record"/>
         </LinearLayout>
-        <Button android:id="@+id/journey_more" style="?android:attr/borderlessButtonStyle" android:textColor="#E6EAFF" android:layout_width="match_parent"
+        <View style="@style/PlainRule" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <com.google.android.material.button.MaterialButton xmlns:app="http://schemas.android.com/apk/res-auto"
+                android:id="@+id/camera_encounter_open" style="@style/PlainRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/camera_encounter_open" app:icon="@drawable/my_profile_chevron" app:iconGravity="end" />
+            <View style="@style/PlainRule" />
+            <include layout="@layout/explore_arcade_entry"/>
+        </LinearLayout>
+        <View style="@style/PlainRule" />
+        <Button android:id="@+id/journey_more" style="@style/GameCampusGlassSecondary" android:layout_width="wrap_content" android:paddingStart="4dp"
             android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/journey_other"/>
         <LinearLayout android:id="@+id/journey_extras" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:visibility="gone">

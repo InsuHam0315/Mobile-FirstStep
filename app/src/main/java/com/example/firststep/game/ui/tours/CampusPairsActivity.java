@@ -96,7 +96,7 @@ public final class CampusPairsActivity extends SessionActivity {
             card.setEnabled(!solved);
             card.setText(solved ? getString(R.string.pairs_solved, label)
                     : selected ? getString(R.string.pairs_selected, label) : label);
-            card.setTextColor(solved ? 0xFFB5E6D3 : selected ? 0xFFFFDB89 : 0xFFFFFFFF);
+            card.setTextColor(solved ? 0xFFCFC7DA : selected ? 0xFFF7EEDC : 0xFFFFFFFF);
         }
         ((TextView) findViewById(R.id.pairs_score)).setText(getString(R.string.pairs_score, round.score(), round.attempts));
         TextView message = findViewById(R.id.pairs_feedback);

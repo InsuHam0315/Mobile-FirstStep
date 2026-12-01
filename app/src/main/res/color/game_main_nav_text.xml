@@ -1,4 +1,4 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_selected="true" android:color="@color/game_glass_text" />
-    <item android:color="@color/game_glass_muted" />
+    <item android:state_selected="true" android:color="@color/paper_ink" />
+    <item android:color="@color/paper_off_ink" />
 </selector>

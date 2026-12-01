@@ -52,8 +52,7 @@ final class Ui {
     b.setTextSize(15);
     b.setAllCaps(false);
     b.setTextColor(primary ? WHITE : INK);
-    GradientDrawable surface = bg(primary ? RUST : Color.argb(224, 26, 42, 74), dp(c, 28));
-    surface.setStroke(dp(c, 1), LINE);
+    GradientDrawable surface = bg(primary ? Color.rgb(75, 63, 158) : Color.argb(36, 255, 255, 255), dp(c, 10));
     b.setBackground(surface);
     b.setMinHeight(dp(c, 52));
     return b;
@@ -67,9 +66,7 @@ final class Ui {
   static LinearLayout card(Context c) {
     LinearLayout l = column(c);
     l.setPadding(dp(c, 20), dp(c, 20), dp(c, 20), dp(c, 20));
-    GradientDrawable surface = bg(Color.argb(224, 26, 42, 74), dp(c, 24));
-    surface.setStroke(dp(c, 1), LINE);
-    l.setBackground(surface);
+    l.setBackground(androidx.core.content.ContextCompat.getDrawable(c, R.drawable.game_reskin_card));
     return l;
   }
 

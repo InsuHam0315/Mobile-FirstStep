@@ -1,6 +1,6 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/pairs_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:background="#101A33">
+    android:fillViewport="true" android:background="@drawable/backdrop_soft">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:padding="18dp">
         <TextView style="@style/JourneyTitle" android:text="@string/pairs_title" android:accessibilityHeading="true"/>

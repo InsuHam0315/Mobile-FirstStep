@@ -65,6 +65,7 @@ public final class IdentityActivity extends SessionActivity {
   private List<String> collegeOptions = Collections.emptyList(), departmentOptions = Collections.emptyList();
   private boolean binding, entered, signInRequested, resumed, openingChild, progressActive;
   private int tab;
+  private int shownTab = -1;
   private SlidingTabRow navigation;
   private boolean returningFromMap;
   private String displayedOwner;
@@ -119,7 +120,6 @@ public final class IdentityActivity extends SessionActivity {
     returningFromMap = state == null
         ? getIntent().getIntExtra(SlidingTabRow.FROM_TAB, 0) == R.id.game_nav_map
         : state.getBoolean("returning_from_map");
-    findViewById(R.id.journey_banner).setClipToOutline(true);
     findViewById(R.id.camera_encounter_open).setOnClickListener(v -> {
       String uid = model.controller.state().getUid();
       if (uid != null) openChild(com.example.firststep.game.ui.tours.SoftwareFieldDiscoveryActivity.cameraIntent(this, uid));
@@ -191,7 +191,12 @@ public final class IdentityActivity extends SessionActivity {
       androidx.core.graphics.Insets bars = insets.getInsets(
           WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
               | WindowInsetsCompat.Type.ime());
-      view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+      // The tab bar paints to the screen edge, so it takes the gesture-area inset itself.
+      View tabs = findViewById(R.id.game_main_navigation);
+      boolean keyboard = insets.isVisible(WindowInsetsCompat.Type.ime());
+      boolean tabsFill = tabs.getVisibility() == View.VISIBLE && !keyboard;
+      view.setPadding(bars.left, bars.top, bars.right, tabsFill ? 0 : bars.bottom);
+      tabs.setPadding(0, 0, 0, tabsFill ? bars.bottom : 0);
       return insets;
     });
     findViewById(R.id.game_identity_welcome_kakao).setOnClickListener(v -> signInKakao());
@@ -203,6 +208,7 @@ public final class IdentityActivity extends SessionActivity {
     findViewById(R.id.game_identity_retry).setOnClickListener(v -> model.controller.retry());
     findViewById(R.id.my_profile_edit_link).setOnClickListener(v -> openEditor());
     findViewById(R.id.my_visit_start).setOnClickListener(v -> switchTab(EXPLORE));
+    findViewById(R.id.home_journey).setOnClickListener(v -> switchTab(EXPLORE));
     findViewById(R.id.game_identity_begin_edit).setOnClickListener(v -> openEditor());
     findViewById(R.id.game_identity_save).setOnClickListener(v -> save());
     findViewById(R.id.game_academic_retry).setOnClickListener(v -> model.loadCatalog());
@@ -402,11 +408,13 @@ public final class IdentityActivity extends SessionActivity {
     button.setText(label);
     ((TextView) findViewById(R.id.journey_library_progress)).setText(step >= 3 ? getString(R.string.journey_library_stamped)
         : getString(R.string.journey_library_progress, Math.max(0, step - 1)));
+    ((android.widget.ProgressBar) findViewById(R.id.journey_library_bar)).setProgress(step >= 3 ? 2 : Math.max(0, step - 1));
 
     visible(R.id.journey_passport, libraryJourney != null);
     if (libraryJourney == null || tab != EXPLORE) return;
     String department = model.choice.canonical().getDepartment();
     boolean software = CampusChoice.SOFTWARE_DEPARTMENT.equals(department);
+    visible(R.id.journey_department_photo, software);
     SoftwareFieldJourney.Stage officeStage = SoftwareFieldJourney.stage(this);
     SoftwareFieldJourney.Stage state = software ? officeStage : SoftwareFieldJourney.Stage.NONE;
     if (software) {
@@ -429,6 +437,8 @@ public final class IdentityActivity extends SessionActivity {
       ((TextView) findViewById(R.id.journey_department_progress)).setText(state == SoftwareFieldJourney.Stage.COMPLETE
           ? getString(R.string.journey_field_stamped) : getString(R.string.journey_field_progress, completedSteps));
       ((Button) findViewById(R.id.student_explore_destination)).setText(softwareLabel);
+      ((android.widget.ProgressBar) findViewById(R.id.journey_department_bar)).setProgress(
+          state == SoftwareFieldJourney.Stage.COMPLETE ? 3 : completedSteps);
     }
     boolean softwareInProgress = state != SoftwareFieldJourney.Stage.NONE && state != SoftwareFieldJourney.Stage.COMPLETE;
     boolean libraryFirst = !StudentTourActivity.supports(department) || (!softwareInProgress && (step == 1 || step == 2));
@@ -612,16 +622,35 @@ public final class IdentityActivity extends SessionActivity {
     renderPickers(draft, canEdit, ownerChanged);
     visible(R.id.game_identity_welcome, !entered);
     boolean showingHome = entered && tab == HOME;
-    visible(R.id.game_home_blurred_artwork, showingHome || (entered && tab == MY));
+    visible(R.id.game_home_blurred_artwork, entered);
     visible(R.id.game_main_dashboard, showingHome);
+    if (showingHome) {
+      boolean softwareHome = CampusChoice.SOFTWARE_DEPARTMENT.equals(model.choice.canonical().getDepartment());
+      String summary = getString(R.string.journey_title);
+      if (softwareHome) {
+        SoftwareFieldJourney.Stage reached = SoftwareFieldJourney.stage(this);
+        int done = reached == SoftwareFieldJourney.Stage.OFFICE || reached == SoftwareFieldJourney.Stage.INTRODUCTION ? 2
+            : reached == SoftwareFieldJourney.Stage.ARRIVED ? 1 : 0;
+        summary = getString(R.string.home_journey_software) + "\n" + (reached == SoftwareFieldJourney.Stage.COMPLETE
+            ? getString(R.string.journey_field_stamped) : getString(R.string.journey_field_progress, done));
+      }
+      ((Button) findViewById(R.id.home_journey)).setText(summary);
+    }
     visible(R.id.student_explore_tab, entered && tab == EXPLORE);
     boolean editor = tab == EDIT;
     visible(R.id.game_identity_root, entered && (tab == MY || editor));
+    int showing = entered ? tab : -1;
+    if (showing != shownTab) {
+      shownTab = showing;
+      int page = tab == HOME ? R.id.game_main_dashboard : tab == EXPLORE ? R.id.student_explore_tab : R.id.game_identity_root;
+      if (entered) com.example.firststep.game.ui.visual.Entrance.play(
+          (android.view.ViewGroup) ((android.view.ViewGroup) findViewById(page)).getChildAt(0));
+    }
     visible(R.id.my_page_overview, !editor);
     visible(R.id.my_page_title, editor);
     visible(R.id.my_footer_space, !editor);
     photos.bind(entered && tab == MY ? s.getUid() : null);
-    findViewById(R.id.game_identity_root).setBackgroundColor(editor ? android.graphics.Color.TRANSPARENT : 0xA8111938);
+    findViewById(R.id.game_identity_root).setBackgroundColor(android.graphics.Color.TRANSPARENT);
     int pageText = getColor(R.color.game_glass_text);
     for (int id : new int[] {R.id.my_page_title, R.id.game_identity_status, R.id.game_identity_logout, R.id.game_identity_reselect}) {
       ((TextView) findViewById(id)).setTextColor(pageText);
@@ -702,6 +731,7 @@ public final class IdentityActivity extends SessionActivity {
         : hasDepartment ? R.string.journey_preview_detail : R.string.journey_pick_hint);
     bindLibraryJourney(entered && (tab == EXPLORE || tab == MY) ? s.getUid() : null);
     navigation.selectTab(selectedTabId());
+    ViewCompat.requestApplyInsets(findViewById(R.id.game_identity_shell));
     ViewCompat.setStateDescription(findViewById(R.id.game_nav_home), tab == HOME ? getString(R.string.game_main_home) : null);
     ViewCompat.setStateDescription(findViewById(R.id.game_nav_my), tab == MY || editor ? getString(R.string.game_main_my) : null);
     back.setEnabled(entered);

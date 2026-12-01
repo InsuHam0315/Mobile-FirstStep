@@ -8,7 +8,7 @@
         android:visibility="gone" />
     <View android:id="@+id/game_guide_backdrop_scrim"
         android:layout_width="match_parent" android:layout_height="match_parent"
-        android:background="@drawable/game_campus_glass_scrim"
+        android:background="@drawable/backdrop_soft"
         android:importantForAccessibility="no" android:visibility="gone" />
     <LinearLayout
     android:id="@+id/game_guide_root"

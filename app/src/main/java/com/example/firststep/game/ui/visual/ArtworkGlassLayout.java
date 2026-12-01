@@ -8,7 +8,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RectF;
 import android.os.Handler;
 import android.os.Looper;
@@ -34,15 +33,12 @@ public final class ArtworkGlassLayout extends LinearLayout {
   private static boolean finished;
 
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-  private final Path clip = new Path();
-  private final RectF bounds = new RectF();
   private final RectF artworkBounds = new RectF();
   private final int[] hostPosition = new int[2];
   private final int[] viewPosition = new int[2];
   private final ViewTreeObserver.OnScrollChangedListener scrollListener = this::invalidate;
   private ViewTreeObserver scrollObserver;
   private final float radius;
-  private final int surfaceColor;
   private final int borderColor;
   private boolean surfaceVisible = true;
 
@@ -58,7 +54,6 @@ public final class ArtworkGlassLayout extends LinearLayout {
     super(context, attrs, defStyleAttr);
     Resources resources = context.getResources();
     radius = resources.getDimension(R.dimen.game_glass_radius);
-    surfaceColor = resources.getColor(R.color.game_glass_surface, context.getTheme());
     borderColor = resources.getColor(R.color.game_glass_border, context.getTheme());
     setWillNotDraw(false);
     setOutlineProvider(new ViewOutlineProvider() {
@@ -179,24 +174,11 @@ public final class ArtworkGlassLayout extends LinearLayout {
       drawArtwork(canvas);
       return;
     }
-    bounds.set(0, 0, getWidth(), getHeight());
-    clip.reset();
-    clip.addRoundRect(bounds, radius, radius, Path.Direction.CW);
-    int save = canvas.save();
-    canvas.clipPath(clip);
-    drawArtwork(canvas);
+    if (getLayoutParams() == null || getLayoutParams().width != LayoutParams.MATCH_PARENT) return;
+    float rule = getResources().getDisplayMetrics().density;
     paint.setStyle(Paint.Style.FILL);
-    paint.setColor(surfaceColor);
-    canvas.drawRoundRect(bounds, radius, radius, paint);
-    canvas.restoreToCount(save);
-    float stroke = getResources().getDisplayMetrics().density;
-    bounds.inset(stroke / 2f, stroke / 2f);
-    paint.setStyle(Paint.Style.STROKE);
-    paint.setStrokeWidth(stroke);
     paint.setColor(borderColor);
-    canvas.drawRoundRect(bounds, Math.max(0, radius - stroke / 2f),
-        Math.max(0, radius - stroke / 2f), paint);
-    paint.setStyle(Paint.Style.FILL);
+    canvas.drawRect(0, getHeight() - rule, getWidth(), getHeight(), paint);
   }
 
   private void drawArtwork(Canvas canvas) {

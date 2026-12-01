@@ -27,8 +27,8 @@ final class MapActionSheet {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(20), dp(20), dp(20), dp(16));
         GradientDrawable surface = new GradientDrawable();
-        surface.setColor(context.getColor(R.color.game_campus_map_background));
-        float r = dp(24);
+        surface.setColor(context.getColor(R.color.paper_white));
+        float r = dp(20);
         surface.setCornerRadii(new float[]{r,r,r,r,0,0,0,0});
         scroll.setBackground(surface);
         scroll.addView(body);
@@ -36,7 +36,7 @@ final class MapActionSheet {
         heading.setText(title);
         heading.setTextSize(21);
         heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        heading.setTextColor(context.getColor(R.color.game_glass_text));
+        heading.setTextColor(context.getColor(R.color.paper_ink));
         heading.setPadding(dp(8), 0, dp(8), dp(12));
         body.addView(heading);
         dialog.setContentView(scroll);
@@ -45,7 +45,7 @@ final class MapActionSheet {
     void message(String message) {
         TextView text = new TextView(context);
         text.setTextSize(16);
-        text.setTextColor(context.getColor(R.color.game_glass_muted));
+        text.setTextColor(context.getColor(R.color.paper_ink_soft));
         text.setText(message);
         text.setPadding(dp(8), 0, dp(8), dp(12));
         body.addView(text);
@@ -60,7 +60,7 @@ final class MapActionSheet {
         row.setAllCaps(false);
         row.setText(title);
         row.setTextSize(16);
-        row.setTextColor(context.getColor(R.color.game_glass_text));
+        row.setTextColor(context.getColor(R.color.paper_ink));
         row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         row.setPadding(dp(8), 0, dp(8), 0);
         row.setMinHeight(dp(48));

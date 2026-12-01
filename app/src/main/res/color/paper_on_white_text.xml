@@ -1,0 +1,4 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:color="@color/paper_off_ink" />
+    <item android:color="@color/paper_ink" />
+</selector>

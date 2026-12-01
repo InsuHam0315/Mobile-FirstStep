@@ -197,9 +197,9 @@ public final class CampusArcadeActivity extends SessionActivity {
         if (!owns()) { finish(); return; }
         body.removeAllViews();
         if (mode == MENU) {
-            label("공강에 한 판", 14, 0xffffcb65);
+            label("공강에 한 판", 14, 0xffcfc7da);
             label("강린의 캠퍼스 게임방", 28, Color.WHITE);
-            label("게임을 마치면 캠퍼스 건물 사진이 엽서로 남아요.", 15, 0xffcbd9eb);
+            label("게임을 마치면 캠퍼스 건물 사진이 엽서로 남아요.", 15, 0xffcfc7da);
             int columns = getResources().getConfiguration().screenWidthDp >= 340
                     && getResources().getConfiguration().fontScale <= 1.25f ? 2 : 1;
             String[] symbols = {"🧩", "✉", "⏱", "💡", "⚖", "🃏"};
@@ -217,7 +217,7 @@ public final class CampusArcadeActivity extends SessionActivity {
         }
         if (mode == ALBUM) {
             label("내 캠퍼스 엽서", 26, Color.WHITE);
-            label(count() + "장 수집 · 이 기기에 저장", 15, 0xffffcb65);
+            label(count() + "장 수집 · 이 기기에 저장", 15, 0xffcfc7da);
             List<Building> album = new ArrayList<>();
             for (Building entry : deck) if (progress.contains(entry.id)) album.add(entry);
             album.sort((a, b) -> Long.compare(progress.getLong(a.id, 0), progress.getLong(b.id, 0)));
@@ -229,17 +229,17 @@ public final class CampusArcadeActivity extends SessionActivity {
             button(body, "게임 고르기", this::goBack);
             return;
         }
-        label(done ? "캠퍼스 엽서" : "강린의 게임방", 14, 0xffffcb65);
+        label(done ? "캠퍼스 엽서" : "강린의 게임방", 14, 0xffcfc7da);
         label(done ? building.name : titles[mode], 26, Color.WHITE);
         if (done) {
             picture(building);
             label(message, 18, Color.WHITE);
-            label(building.detail, 16, 0xffcbd9eb);
+            label(building.detail, 16, 0xffcfc7da);
             button(body, "한 판 더", () -> newRound(mode));
             button(body, "다른 게임 고르기", this::goBack);
             return;
         }
-        label(actions[mode], 16, 0xffd9e5f4);
+        label(actions[mode], 16, 0xffffffff);
         switch (mode) {
             case PHOTO: photoPuzzle(); break;
             case MYSTERY: mystery(); break;
@@ -249,7 +249,7 @@ public final class CampusArcadeActivity extends SessionActivity {
             default: throw new IllegalStateException("Unknown game");
         }
         if (!message.isEmpty()) {
-            TextView feedback = label(message, 16, 0xffffcf78);
+            TextView feedback = label(message, 16, 0xfff7eedc);
             feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         }
         button(body, "게임 목록", this::goBack);
@@ -275,7 +275,7 @@ public final class CampusArcadeActivity extends SessionActivity {
                 tile.setImageBitmap(scraps[tiles[cell]]);
                 tile.setScaleType(ImageView.ScaleType.FIT_XY);
                 tile.setPadding(dp(3), dp(3), dp(3), dp(3));
-                tile.setBackgroundColor(cell == selection ? 0xffffc758 : 0xff273653);
+                tile.setBackgroundColor(cell == selection ? 0xfff7eedc : 0x24ffffff);
                 tile.setSelected(cell == selection);
                 tile.setContentDescription((cell + 1) + "번 칸, 원본 " + (tiles[cell] / 2 == 0 ? "위" : "아래")
                         + (tiles[cell] % 2 == 0 ? " 왼쪽" : " 오른쪽") + " 사진 조각");
@@ -296,9 +296,9 @@ public final class CampusArcadeActivity extends SessionActivity {
     }
 
     private void mystery() {
-        label("강린의 의뢰", 16, 0xffffcb65);
+        label("강린의 의뢰", 16, 0xffcfc7da);
         label(story[1], 21, Color.WHITE);
-        if (hint) label(story[2], 17, 0xffaee8db);
+        if (hint) label(story[2], 17, 0xfff7eedc);
         else button(body, "두 번째 단서 펼치기", () -> { hint = true; render(); });
         for (int index : offers) button(body, deck.get(index).name, () -> {
             if (index == position) win("의뢰 해결! 단서의 주인공을 찾았어요.");
@@ -308,7 +308,7 @@ public final class CampusArcadeActivity extends SessionActivity {
     }
 
     private void speed() {
-        label("경유지 " + steps + " / " + tiles.length, 17, 0xffffcb65);
+        label("경유지 " + steps + " / " + tiles.length, 17, 0xffcfc7da);
         Integer[] entries = new Integer[tiles.length];
         for (int i = 0; i < entries.length; i++) entries[i] = tiles[i];
         Arrays.sort(entries, (a, b) -> Integer.compare(Integer.parseInt(deck.get(a).number), Integer.parseInt(deck.get(b).number)));
@@ -327,7 +327,7 @@ public final class CampusArcadeActivity extends SessionActivity {
     }
 
     private void pipes() {
-        label("왼쪽 위 입구 → 오른쪽 아래 출구  ·  회전 " + moves + "회", 16, 0xffffcb65);
+        label("왼쪽 위 입구 → 오른쪽 아래 출구  ·  회전 " + moves + "회", 16, 0xffcfc7da);
         for (int r = 0; r < 3; r++) {
             LinearLayout line = row();
             for (int c = 0; c < 3; c++) {
@@ -350,7 +350,7 @@ public final class CampusArcadeActivity extends SessionActivity {
         int load = 0;
         for (int i = 0; i < LOADS.length; i++) if ((mask & (1 << i)) != 0) load += LOADS[i];
         final int total = load;
-        label("가상의 짐 무게  ·  목표 " + target + "칸 / 가방 속 " + total + "칸", 18, 0xffffcb65);
+        label("가상의 짐 무게  ·  목표 " + target + "칸 / 가방 속 " + total + "칸", 18, 0xffcfc7da);
         for (int i = 0; i < LOADS.length; i++) {
             final int item = i;
             boolean packed = (mask & (1 << i)) != 0;
@@ -394,16 +394,16 @@ public final class CampusArcadeActivity extends SessionActivity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.arcade_cover);
-        card.setPadding(dp(14), dp(11), dp(14), dp(11));
+        card.setPadding(0, dp(11), 0, dp(11));
         LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -1, 1);
-        layout.setMargins(dp(2), dp(6), dp(2), dp(2));
+        layout.setMargins(0, dp(6), dp(12), dp(2));
         line.addView(card, layout);
         card.setMinimumHeight(dp(112));
-        card.addView(text(symbol, 24, 0xffffcf78));
+        card.addView(text(symbol, 24, 0xfff7eedc));
         TextView name = text(title + "   ›", 18, Color.WHITE);
         name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         card.addView(name);
-        card.addView(text(subtitle, 14, 0xffd2e2ee));
+        card.addView(text(subtitle, 14, 0xffcfc7da));
         card.setFocusable(true);
         card.setOnClickListener(v -> open.run());
         card.setContentDescription(title + ". " + subtitle);
@@ -439,7 +439,8 @@ public final class CampusArcadeActivity extends SessionActivity {
         button.setTextColor(Color.WHITE);
         button.setTextSize(16);
         button.setMinHeight(dp(48));
-        button.setBackgroundTintList(ColorStateList.valueOf(0xff30466c));
+        button.setBackgroundResource(R.drawable.plain_button);
+        button.setStateListAnimator(null);
         if (parent == body) parent.addView(button, new LinearLayout.LayoutParams(-1, -2));
         else parent.addView(button, new LinearLayout.LayoutParams(0, dp(66), 1));
         button.setOnClickListener(v -> { if (owns()) action.run(); else finish(); });

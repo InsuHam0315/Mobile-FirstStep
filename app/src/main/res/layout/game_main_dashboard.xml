@@ -8,26 +8,31 @@
         android:paddingTop="24dp" android:paddingBottom="16dp">
         <TextView android:id="@+id/student_home_title" style="@style/GameCampusGlassText"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/student_home_default_title" android:textSize="28sp"
+            android:layout_marginTop="2dp" android:text="@string/student_home_default_title" android:textSize="30sp"
             android:textStyle="bold" android:accessibilityHeading="true" />
         <include layout="@layout/student_next_class" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/student_home_search" style="@style/GameCampusGlassPrimary"
+        <com.google.android.material.button.MaterialButton android:id="@+id/student_home_search" style="@style/PaperRow"
+            android:background="@drawable/plain_field" android:textColor="@color/plain_soft" app:iconTint="@color/plain_soft" android:paddingStart="16dp"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="32dp" app:icon="@drawable/game_demo_hub_search_icon"
-            app:iconSize="22dp" app:iconGravity="textStart" app:iconPadding="8dp"
-            app:iconTint="@color/game_glass_control_text" android:text="@string/student_home_search" />
+            android:layout_marginTop="18dp" app:icon="@drawable/game_demo_hub_search_icon"
+            android:text="@string/student_home_search" />
 
-        <TextView style="@style/GameCampusGlassText" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginTop="20dp"
-            android:text="@string/student_home_campus_life" android:textSize="20sp"
-            android:textStyle="bold" android:accessibilityHeading="true" />
+        <TextView style="@style/PaperLabel" android:layout_marginTop="28dp"
+            android:text="@string/student_home_campus_life" android:accessibilityHeading="true" />
         <com.example.firststep.game.ui.home.CampusBulletinView
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:layout_marginTop="6dp" />
+            android:orientation="vertical" android:layout_marginTop="4dp" />
 
-        <Button android:id="@+id/timetable_manage" style="@style/GameCampusGlassQuiet"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:text="@string/timetable_register" />
+        <TextView style="@style/PaperLabel" android:layout_marginTop="24dp"
+            android:text="@string/home_journey_label" android:accessibilityHeading="true" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/home_journey" style="@style/PlainRow"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:paddingTop="12dp" android:paddingBottom="12dp"
+            android:text="@string/journey_title" app:icon="@drawable/my_profile_chevron" app:iconGravity="end" />
+        <View style="@style/PlainRule" />
+        <Button android:id="@+id/timetable_manage" style="@style/GameCampusGlassSecondary"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:layout_marginTop="8dp" android:paddingStart="4dp" android:text="@string/timetable_register" />
         <LinearLayout android:id="@+id/timetable_sync_row"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:gravity="center_vertical" android:orientation="horizontal"

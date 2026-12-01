@@ -1,26 +1,26 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/bus_pdf_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="#111D43" android:orientation="vertical">
+    android:background="@drawable/backdrop_soft" android:orientation="vertical">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             style="@style/GameCampusGlassText" android:paddingStart="16dp" android:paddingEnd="8dp"
             android:text="@string/student_home_bus" android:textSize="20sp" android:accessibilityHeading="true" />
-        <Button android:id="@+id/bus_pdf_close" style="@style/GameCampusProfileAction"
+        <Button android:id="@+id/bus_pdf_close" style="@style/GameCampusGlassSecondary"
             android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/campus_web_close" />
     </LinearLayout>
     <TextView android:id="@+id/bus_pdf_state" style="@style/GameCampusGlassText"
         android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
         android:accessibilityLiveRegion="polite" android:padding="12dp" android:text="@string/campus_bulletin_loading" />
-    <Button android:id="@+id/bus_pdf_retry" style="@style/GameCampusProfileAction" android:visibility="gone"
+    <Button android:id="@+id/bus_pdf_retry" style="@style/GameCampusGlassSecondary" android:visibility="gone"
         android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center"
         android:text="@string/campus_web_retry" />
     <WebView android:id="@+id/bus_pdf_page" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:visibility="invisible" />
     <LinearLayout android:id="@+id/bus_pdf_navigation" android:visibility="invisible" android:orientation="horizontal"
         android:layout_width="match_parent" android:layout_height="wrap_content">
-        <Button android:id="@+id/bus_pdf_prev" style="@style/GameCampusProfileAction" android:layout_weight="1"
+        <Button android:id="@+id/bus_pdf_prev" style="@style/GameCampusGlassSecondary" android:layout_weight="1"
             android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/bus_pdf_prev" />
-        <Button android:id="@+id/bus_pdf_next" style="@style/GameCampusProfileAction" android:layout_weight="1"
+        <Button android:id="@+id/bus_pdf_next" style="@style/GameCampusGlassSecondary" android:layout_weight="1"
             android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/bus_pdf_next" />
     </LinearLayout>
 </LinearLayout>

@@ -1,21 +1,19 @@
 <resources>
     <color name="game_reskin_muted">#DFE7FA</color>
     <color name="game_reskin_paper">#E01A2A4A</color>
-    <color name="game_reskin_tinted">#C21C2D53</color>
+    <color name="game_reskin_tinted">#24FFFFFF</color>
     <color name="game_reskin_line">#66FFFFFF</color>
     <color name="game_reskin_link">#EAA400</color>
     <color name="game_reskin_disabled_fill">#D11C2946</color>
     <color name="game_reskin_disabled_text">#C3CDE3</color>
     <dimen name="game_reskin_identity_hero_height">196dp</dimen>
     <dimen name="game_reskin_campus_hero_height">168dp</dimen>
-    <dimen name="game_reskin_card_corner">24dp</dimen>
+    <dimen name="game_reskin_card_corner">10dp</dimen>
     <dimen name="game_reskin_control_space">8dp</dimen>
 
     <style name="GameSecondaryButton" parent="GameActionButton">
-        <item name="backgroundTint">@color/game_reskin_secondary_tint</item>
+        <item name="android:background">@drawable/plain_button</item>
         <item name="android:textColor">@color/game_reskin_secondary_text</item>
-        <item name="strokeWidth">1dp</item>
-        <item name="strokeColor">@color/game_reskin_line</item>
     </style>
     <style name="GameMapButton" parent="GameSecondaryButton">
         <item name="android:textSize">14sp</item>

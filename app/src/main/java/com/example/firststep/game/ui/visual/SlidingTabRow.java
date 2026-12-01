@@ -21,8 +21,8 @@ public final class SlidingTabRow extends LinearLayout {
 
   public SlidingTabRow(Context context, AttributeSet attrs) {
     super(context, attrs);
-    paint.setColor(context.getColor(R.color.game_ksnu_blue));
-    inset = 3 * getResources().getDisplayMetrics().density;
+    paint.setColor(context.getColor(R.color.paper_ink));
+    inset = 4 * getResources().getDisplayMetrics().density;
     setWillNotDraw(false);
   }
 
@@ -69,10 +69,9 @@ public final class SlidingTabRow extends LinearLayout {
     float left = first.getLeft() + fraction * (second.getLeft() - first.getLeft()) + inset;
     float right = first.getRight() + fraction * (second.getRight() - first.getRight()) - inset;
     // The raised compass stays above the track; the pill follows the common baseline.
-    float top = getChildAt(0).getTop() + inset;
-    float bottom = getChildAt(0).getBottom() - inset;
-    float radius = (bottom - top) / 2;
-    canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
+    float density = getResources().getDisplayMetrics().density;
+    float middle = (left + right) / 2;
+    canvas.drawRect(middle - 14 * density, 0, middle + 14 * density, 3 * density, paint);
   }
 
   private void stopSlide() {

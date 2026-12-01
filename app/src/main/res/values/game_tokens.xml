@@ -1,6 +1,6 @@
 <resources>
     <style name="Theme.FirstStep.GamePreview" parent="Theme.FirstStep">
-        <item name="android:windowBackground">@color/game_color_surface</item>
+        <item name="android:windowBackground">@drawable/backdrop_soft</item>
         <item name="android:statusBarColor">@color/game_color_surface</item>
         <item name="android:navigationBarColor">@color/game_color_surface</item>
         <item name="colorPrimary">@color/game_color_action</item>
@@ -19,11 +19,13 @@
     <style name="GameActionButton" parent="Widget.MaterialComponents.Button">
         <item name="cornerRadius">@dimen/game_shape_action_corner</item>
         <item name="android:textSize">@dimen/game_text_body</item>
-        <item name="backgroundTint">@color/game_reskin_primary_tint</item>
-        <item name="android:textColor">@color/game_reskin_primary_text</item>
+        <item name="android:background">@drawable/paper_button_blue</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">@color/paper_on_blue_text</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:stateListAnimator">@null</item>
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="android:stateListAnimator">@animator/press_scale</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:minHeight">@dimen/game_touch_min</item>
     </style>

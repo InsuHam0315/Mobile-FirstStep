@@ -1,4 +1,3 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#EE192441"/><corners android:radius="18dp"/>
-    <stroke android:width="1dp" android:color="#58698A"/>
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:gravity="bottom" android:height="1dp"><shape><solid android:color="@color/plain_rule"/></shape></item>
+</layer-list>

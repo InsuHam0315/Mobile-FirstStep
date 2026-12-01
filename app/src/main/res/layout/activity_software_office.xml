@@ -5,7 +5,7 @@
         android:scaleType="centerCrop" android:src="@drawable/game_reskin_artwork"
         android:importantForAccessibility="no" />
     <View android:layout_width="match_parent" android:layout_height="match_parent"
-        android:background="@drawable/game_campus_glass_scrim" android:importantForAccessibility="no" />
+        android:background="@drawable/backdrop_soft" android:importantForAccessibility="no" />
     <ScrollView
         android:id="@+id/software_office_root"
         android:layout_width="match_parent"

@@ -37,15 +37,18 @@
         <Button
             android:id="@+id/field_discovery_back"
             style="@style/GameCampusGlassSecondary"
+            android:textColor="#FFFFFF"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/field_discovery_back" />
         <Button android:id="@+id/field_more_hint" style="@style/GameCampusGlassSecondary"
+            android:textColor="#FFFFFF"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="@string/field_more_hint" android:visibility="gone" />
         <TextView
             android:id="@+id/field_discovery_title"
             style="@style/GameCampusGlassText"
+            android:textColor="#FFFFFF"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -64,6 +67,7 @@
         <TextView
             android:id="@+id/field_discovery_hint"
             style="@style/GameCampusGlassText"
+            android:textColor="#FFFFFF"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:accessibilityLiveRegion="polite"
@@ -92,6 +96,7 @@
             <Button
                 android:id="@+id/field_look_manual"
                 style="@style/GameCampusGlassSecondary"
+            android:textColor="#FFFFFF"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/field_look_manual"
@@ -124,71 +129,70 @@
                 android:layout_weight="1" />
             <Button
                 android:id="@+id/field_dialogue_skip"
-                style="@style/GameCampusGlassQuiet"
+                style="@style/GameCampusGlassSecondary"
+            android:textColor="#FFFFFF"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
+                android:minHeight="48dp"
                 android:text="@string/field_dialogue_skip" />
         </LinearLayout>
-        <TextView
-            android:id="@+id/field_dialogue_name"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginBottom="-14dp"
-            android:background="@drawable/field_dialogue_name"
-            android:elevation="2dp"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="5dp"
-            android:text="@string/field_dialogue_name"
-            android:textColor="#1F2A6B"
-            android:textSize="15sp"
-            android:textStyle="bold" />
         <LinearLayout
             android:id="@+id/field_dialogue_box"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/field_dialogue_box"
+            android:background="@drawable/paper_card"
             android:clickable="true"
             android:focusable="true"
             android:orientation="vertical"
             android:paddingHorizontal="18dp"
-            android:paddingTop="22dp"
+            android:paddingTop="14dp"
             android:paddingBottom="10dp">
+            <TextView
+                android:id="@+id/field_dialogue_name"
+                style="@style/CardEyebrow"
+                android:text="@string/field_dialogue_name" />
             <TextView
                 android:id="@+id/field_dialogue_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:accessibilityLiveRegion="polite"
-                android:lineSpacingExtra="4dp"
+                android:lineSpacingExtra="5dp"
+                android:lineBreakWordStyle="phrase"
                 android:minHeight="78dp"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/paper_ink"
                 android:textSize="18sp" />
             <TextView
                 android:id="@+id/field_dialogue_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityLiveRegion="polite"
-                android:textColor="#D5DDF0"
+                android:textColor="@color/paper_ink_soft"
                 android:textSize="13sp"
                 android:visibility="gone" />
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="end|center_vertical"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <Button
                     android:id="@+id/field_dialogue_replay"
-                    style="@style/GameCampusGlassQuiet"
+                    style="@style/PaperRow"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:text="@string/field_dialogue_replay" />
+                    android:minHeight="48dp"
+                    android:paddingStart="0dp"
+                    android:text="@string/field_dialogue_replay"
+                    android:textColor="@color/paper_ink_soft"
+                    android:textSize="14sp" />
+                <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
                 <Button
                     android:id="@+id/field_dialogue_next"
                     style="@style/GameCampusGlassPrimary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:minWidth="112dp"
                     android:text="@string/field_dialogue_next" />
             </LinearLayout>
         </LinearLayout>

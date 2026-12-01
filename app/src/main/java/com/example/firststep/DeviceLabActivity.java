@@ -26,7 +26,7 @@ public final class DeviceLabActivity extends SessionActivity implements SensorEv
         ScrollView scroll = new ScrollView(this);
         LinearLayout page = Ui.column(this);
         int padding = Ui.dp(this, 24);
-        page.setPadding(padding,padding,padding,padding);page.setBackgroundColor(Ui.PAPER);
+        page.setPadding(padding,padding,padding,padding);
         scroll.addView(page);setContentView(scroll);Ui.applyInsets(scroll);
         page.addView(Ui.label(this,"DEVICE LAB · 개발용"));Ui.gap(page,12);
         page.addView(Ui.text(this,"직접 보고 확인하기",28,Ui.INK,true));Ui.gap(page,12);

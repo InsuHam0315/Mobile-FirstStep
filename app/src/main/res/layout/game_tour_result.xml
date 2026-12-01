@@ -12,7 +12,7 @@
             android:text="@string/game_tour_result_title" android:textColor="@color/game_color_text"
             android:textSize="24sp" android:textStyle="bold" android:accessibilityHeading="true" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:background="@drawable/game_discovery_step_idle" android:paddingStart="12dp" android:paddingEnd="12dp"
+            android:paddingStart="12dp" android:paddingEnd="12dp"
             android:paddingTop="6dp" android:paddingBottom="6dp" android:text="@string/game_discovery_demo_mode"
             android:textColor="@color/game_color_text" android:textStyle="bold" />
     </LinearLayout>
@@ -43,19 +43,19 @@
         android:layout_marginTop="18dp" android:gravity="center_vertical" android:orientation="horizontal">
         <TextView android:layout_width="0dp" android:layout_height="wrap_content"
         android:layout_weight="1" android:gravity="center"
-        android:layout_marginEnd="6dp" android:background="@drawable/game_discovery_step_idle"
+        android:layout_marginEnd="6dp"
         android:drawableStart="@drawable/game_demo_hub_check_icon" android:drawablePadding="2dp"
         android:minHeight="42dp" android:paddingStart="5dp" android:paddingEnd="5dp"
         android:text="@string/game_discovery_step_find" android:textColor="@color/game_color_text" android:textStyle="bold" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content"
         android:layout_weight="1.35" android:gravity="center"
-        android:layout_marginEnd="6dp" android:background="@drawable/game_discovery_step_idle"
+        android:layout_marginEnd="6dp"
         android:drawableStart="@drawable/game_demo_hub_check_icon" android:drawablePadding="2dp"
         android:minHeight="42dp" android:paddingStart="5dp" android:paddingEnd="5dp"
         android:text="@string/game_guide_section_department" android:textColor="@color/game_color_text" android:textStyle="bold" />
         <TextView android:id="@+id/game_tour_result_quiz_step" android:layout_width="0dp" android:layout_height="wrap_content"
         android:layout_weight="1" android:gravity="center"
-        android:layout_marginEnd="0dp" android:background="@drawable/game_discovery_step_idle"
+        android:layout_marginEnd="0dp"
         android:drawableStart="@drawable/game_demo_hub_check_icon" android:drawablePadding="2dp"
         android:minHeight="42dp" android:paddingStart="5dp" android:paddingEnd="5dp"
         android:text="@string/game_demo_hub_quiz" android:textColor="@color/game_color_text" android:textStyle="bold" />

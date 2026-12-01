@@ -22,7 +22,7 @@
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="wrap_content"
-            android:textColor="#F5D289"
+            android:textColor="@color/plain_soft"
             android:textStyle="bold"
             android:textSize="15sp"/>
         <ImageButton
@@ -38,7 +38,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="132dp"
-        android:background="@drawable/journey_card"
+        android:background="@drawable/paper_photo_clip"
         android:clipToOutline="true">
         <ImageView
             android:id="@+id/story_photo"
@@ -102,7 +102,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:textColor="#BFCFFF"
+        android:textColor="@color/plain_soft"
         android:textSize="15sp"
         android:textStyle="bold"/>
     <TextView

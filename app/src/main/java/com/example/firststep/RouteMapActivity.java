@@ -599,9 +599,7 @@ public final class RouteMapActivity extends SessionActivity {
         dialog.show();
         if ("search".equals(mode)) {
             android.view.Window window = dialog.getWindow();
-            window.setBackgroundDrawableResource(R.color.timetable_surface);
-            window.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+            com.example.firststep.game.ui.visual.PaperSheet.present(dialog);
         }
     }
 

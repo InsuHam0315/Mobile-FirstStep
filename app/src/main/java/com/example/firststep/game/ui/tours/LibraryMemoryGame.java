@@ -124,8 +124,8 @@ final class LibraryMemoryGame {
                     : string(R.string.memory_access_back, label);
             card.setContentDescription(done ? string(R.string.memory_access_matched, description) : description);
             card.setClickable(!done);
-            card.setBackgroundTintList(ColorStateList.valueOf(faceUp ? 0xffe4ecff : 0xff30447b));
-            card.setTextColor(faceUp ? 0xff17284a : 0xffffffff);
+            card.setBackgroundTintList(ColorStateList.valueOf(faceUp ? 0xfff7eedc : 0xff4b3f9e));
+            card.setTextColor(faceUp ? 0xff2b2542 : 0xffffffff);
         }
         progress.setText(string(R.string.memory_progress, Integer.bitCount(matched), attempts));
         List<String> hints = new ArrayList<>();

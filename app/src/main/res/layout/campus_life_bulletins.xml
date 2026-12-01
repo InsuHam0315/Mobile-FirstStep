@@ -1,16 +1,18 @@
 <merge xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/student_home_canteen" style="@style/CampusBulletinCard"
+        android:id="@+id/student_home_canteen" style="@style/PlainRow"
         android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingTop="12dp" android:paddingBottom="12dp"
         android:text="@string/campus_bulletin_lunch" app:icon="@drawable/campus_life_canteen" />
+    <View style="@style/PlainRule" />
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/student_home_calendar" style="@style/CampusBulletinCard"
+        android:id="@+id/student_home_calendar" style="@style/PlainRow"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="6dp" android:text="@string/campus_bulletin_calendar"
-        app:icon="@drawable/campus_life_calendar" />
+        android:paddingTop="12dp" android:paddingBottom="12dp"
+        android:text="@string/campus_bulletin_calendar" app:icon="@drawable/campus_life_calendar" />
+    <View style="@style/PlainRule" />
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/student_home_bus" style="@style/CampusBulletinCard"
+        android:id="@+id/student_home_bus" style="@style/PlainRow"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="6dp" android:minHeight="48dp"
         android:text="@string/student_home_bus" app:icon="@drawable/campus_life_bus" />
 </merge>

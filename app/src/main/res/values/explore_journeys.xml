@@ -12,9 +12,11 @@
         <item name="android:textColor">#D7E1FF</item>
     </style>
     <style name="JourneyAction" parent="@android:style/Widget.Material.Button.Borderless">
-        <item name="android:background">@drawable/explore_journey_action</item>
-        <item name="android:backgroundTint">@color/explore_action_fill</item>
-        <item name="backgroundTint">@color/explore_action_fill</item>
+        <item name="android:background">@drawable/paper_button_journey</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:stateListAnimator">@animator/press_scale</item>
         <item name="android:textColor">@color/explore_action_text</item>
         <item name="android:paddingStart">12dp</item>
         <item name="android:paddingEnd">12dp</item>
@@ -45,7 +47,7 @@
     <string name="journey_pick_hint">내 학과를 선택하면 학과별 코스를 볼 수 있어요.</string>
     <style name="JourneyEyebrow" parent="@style/GameCampusGlassText">
         <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">13sp</item><item name="android:textColor">#F5CD78</item>
+        <item name="android:textSize">13sp</item><item name="android:textColor">@color/plain_soft</item>
     </style>
     <style name="JourneyTitle" parent="JourneyTitleBase" />
     <style name="JourneyTitleBase" parent="@style/GameCampusGlassText">

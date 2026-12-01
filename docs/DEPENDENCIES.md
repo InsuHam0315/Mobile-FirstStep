@@ -21,5 +21,6 @@
 
 - **Firestore 규칙 테스트**는 Node.js의 Firebase JS SDK 13.2.0, Rules Unit Testing 6.0.0, Firebase CLI 15.35.0을 사용합니다. 설치 버전은 잠금 파일로 재현할 수 있습니다. [테스트 패키지](../firebase/package.json) · [잠금 파일](../firebase/package-lock.json) · [실행 방법](FIREBASE_SETUP_KO.md)
 - **이전 Python 서버**의 FastAPI, SQLAlchemy, DB 드라이버 등은 서버 의존성 파일에 고정되어 있습니다. 현재 앱 런처의 Google·카카오 로그인은 Android Firebase SDK를 직접 사용합니다. [서버 의존성](../backend/requirements.txt) · [현재 인증 구성](../app/src/main/java/com/example/firststep/game/composition/identity/FirebaseIdentityRuntime.java)
+- **글꼴**은 Pretendard 1.3.9(Regular·SemiBold·Bold, SIL Open Font License 1.1)를 앱에 포함합니다. [글꼴 파일](../app/src/main/res/font) · [원본 저장소](https://github.com/orioncactus/pretendard)
 
 배포 시 실제 산출물에 포함된 라이브러리의 LICENSE·NOTICE와 해당 SDK 약관을 확인합니다.

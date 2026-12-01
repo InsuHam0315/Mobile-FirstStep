@@ -39,7 +39,7 @@ final class StudentTourVideoPlayer {
     play.setText(office.videoLabel);
     play.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
     play.setIconResource(R.drawable.game_guide_icon_play);
-    play.setIconTint(android.content.res.ColorStateList.valueOf(0xffffd481));
+    play.setIconTint(android.content.res.ColorStateList.valueOf(0xfff7eedc));
     play.setTextColor(0xffdae5ff);
     play.setMinHeight(dp(48));
     play.setOnClickListener(ignored -> load());

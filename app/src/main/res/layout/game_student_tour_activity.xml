@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/game_color_surface">
+    android:background="@drawable/backdrop_soft">
 
     <ImageView
         android:id="@+id/student_tour_backdrop"
@@ -17,7 +17,7 @@
         android:id="@+id/student_tour_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/game_campus_glass_scrim"
+        android:background="@drawable/backdrop_soft"
         android:importantForAccessibility="no" />
 
     <ScrollView

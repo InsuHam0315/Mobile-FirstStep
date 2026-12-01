@@ -7,4 +7,4 @@
     android:paddingStart="8dp"
     android:paddingEnd="8dp"
     android:textAllCaps="false"
-    android:textColor="#BFD0FF" />
+    android:textColor="@color/paper_white" />

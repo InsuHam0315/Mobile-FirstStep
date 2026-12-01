@@ -16,9 +16,8 @@ public final class GameVisuals {
     button.setLetterSpacing(0);
     button.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.game_touch_min));
     button.setTextColor(ContextCompat.getColorStateList(context,
-        primary ? R.color.game_reskin_primary_text : R.color.game_reskin_secondary_text));
-    button.setBackgroundResource(R.drawable.game_reskin_action_background);
-    ViewCompat.setBackgroundTintList(button, ContextCompat.getColorStateList(context,
-        primary ? R.color.game_reskin_primary_tint : R.color.game_reskin_secondary_tint));
+        primary ? R.color.paper_on_blue_text : R.color.game_reskin_secondary_text));
+    ViewCompat.setBackgroundTintList(button, null);
+    button.setBackgroundResource(primary ? R.drawable.paper_button_blue : R.drawable.plain_button);
   }
 }
