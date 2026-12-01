@@ -58,6 +58,8 @@
     </style>
     <string name="home_journey_label">탐방</string>
     <string name="home_journey_software">소프트웨어학과 탐방</string>
+    <color name="nav_bar">#B80F0C20</color>
+    <color name="nav_idle">#9A93AB</color>
     <color name="plain_rule">#33FFFFFF</color>
     <color name="plain_field">#24FFFFFF</color>
     <color name="plain_soft">#CFC7DA</color>

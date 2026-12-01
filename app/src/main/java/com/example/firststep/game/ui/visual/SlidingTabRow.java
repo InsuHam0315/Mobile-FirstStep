@@ -21,7 +21,7 @@ public final class SlidingTabRow extends LinearLayout {
 
   public SlidingTabRow(Context context, AttributeSet attrs) {
     super(context, attrs);
-    paint.setColor(context.getColor(R.color.paper_ink));
+    paint.setColor(context.getColor(R.color.paper_white));
     inset = 4 * getResources().getDisplayMetrics().density;
     setWillNotDraw(false);
   }

@@ -1,8 +1,8 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/game_main_navigation" android:layout_width="match_parent"
-    android:layout_height="wrap_content" android:background="@color/paper_white" android:elevation="10dp">
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/paper_line_lip"
+    android:layout_height="wrap_content" android:background="@color/nav_bar">
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/plain_rule"
         android:importantForAccessibility="no" />
     <com.example.firststep.game.ui.visual.SlidingTabRow android:id="@+id/game_nav_row"
         android:layout_width="match_parent" android:layout_height="wrap_content"
