@@ -115,6 +115,12 @@ public final class StudentTourActivity extends SessionActivity {
     return screenIntent(context, department, Screen.LEARNING);
   }
 
+  /** Opens the department quiz directly, keeping any answers already saved for it. */
+  public static Intent softwareQuizIntent(Context context) {
+    return learningIntent(context, StudentTourCatalog.departmentNameForId("software"))
+        .putExtra(EXTRA_LEARNING_ENTRY, ENTRY_QUIZ);
+  }
+
   private static Intent screenIntent(Context context, String department, Screen screen) {
     return intent(context, department).putExtra(EXTRA_SCREEN, screen.name());
   }

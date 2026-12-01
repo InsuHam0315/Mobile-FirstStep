@@ -428,7 +428,7 @@ public final class SoftwareFieldDiscoveryActivity extends SessionActivity {
     if (cameraEncounter) {
       new com.example.firststep.game.tours.CampusJourneyStore(this, encounterOwner).collectCameraStamp();
       android.widget.Toast.makeText(this, R.string.camera_stamp_collected, android.widget.Toast.LENGTH_SHORT).show();
-      startActivity(StudentTourActivity.intent(this));
+      startActivity(StudentTourActivity.softwareQuizIntent(this));
     } else if (encounterAuth != null) {
       setResult(RESULT_OK);
     } else {
