@@ -120,12 +120,12 @@ public final class StudentWeekView extends LinearLayout {
             for (int d = 0; d < dayCount; d++) {
                 lanes[d] = Math.max(1, lanes[d]);
                 units += lanes[d];
-                TextView day = label(DAYS[d], 13, true);
+                TextView day = label(getResources().getStringArray(R.array.week_days)[d], 13, true);
                 day.setGravity(Gravity.CENTER);
                 addView(day);
             }
             for (int p = 1; p <= periods; p++) {
-                TextView hour = label(p + "교시\n" + (8 + p) + "시", 10, false);
+                TextView hour = label(getResources().getString(R.string.week_period, p, 8 + p), 10, false);
                 hour.setTextColor(0xffd2dcf3);
                 hour.setGravity(Gravity.CENTER_VERTICAL);
                 addView(hour);

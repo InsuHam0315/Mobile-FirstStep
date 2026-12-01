@@ -206,6 +206,9 @@ public final class IdentityActivity extends SessionActivity {
     findViewById(R.id.game_identity_logout).setOnClickListener(v -> model.controller.logout());
     findViewById(R.id.game_identity_welcome_cancel).setOnClickListener(v -> model.controller.logout());
     findViewById(R.id.game_identity_retry).setOnClickListener(v -> model.controller.retry());
+    Button language = findViewById(R.id.my_language);
+    language.setText(AppLanguage.label(this));
+    language.setOnClickListener(v -> AppLanguage.toggle(this));
     findViewById(R.id.my_profile_edit_link).setOnClickListener(v -> openEditor());
     findViewById(R.id.my_visit_start).setOnClickListener(v -> switchTab(EXPLORE));
     findViewById(R.id.home_journey).setOnClickListener(v -> switchTab(EXPLORE));

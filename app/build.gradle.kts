@@ -77,6 +77,8 @@ android {
         }
     }
     buildFeatures { buildConfig = true }
+    // English covers the main screens only for now; untranslated strings fall back to Korean.
+    lint { disable += "MissingTranslation" }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_11

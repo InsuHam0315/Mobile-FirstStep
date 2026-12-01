@@ -2,4 +2,6 @@
 <resources>
     <string name="my_profile_summary">%1$s 님\n%2$s</string>
     <string name="my_profile_open">%1$s, 프로필 수정</string>
+    <string name="my_language_switch">언어 전환, 한국어 또는 영어</string>
+    <string name="my_photo_change">프로필 사진 변경</string>
 </resources>

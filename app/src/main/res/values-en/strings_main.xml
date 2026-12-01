@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English for the main screens only (sign-in, home, map, explore, my page, Kangrin encounter, sheets).
+     Department content, quizzes, mini games and the building list still fall back to Korean.
+     Building and department names are working translations, not the university's official English names. -->
+<resources>
+    <string name="app_name">FirstStep</string>
+
+    <!-- Sign-in and welcome -->
+    <string name="game_welcome_brand">Kunsan National University Campus Tour</string>
+    <string name="game_welcome_tagline">Your first campus adventure starts here.</string>
+    <string name="game_welcome_login">Sign in with Google</string>
+    <string name="game_welcome_guest">Look around as a guest</string>
+    <string name="game_welcome_guest_note">Department guides and practice</string>
+    <string name="game_welcome_guest_debug_note">Department guides and tour demo</string>
+    <string name="game_main_brand">Kunsan National University</string>
+    <string name="game_main_heading">Campus Tour\nFirstStep</string>
+    <string name="game_main_cancel_login">Cancel sign-in</string>
+    <string name="game_main_kakao">Sign in with Kakao</string>
+    <string name="game_main_kakao_unavailable">Kakao sign-in isn\'t available. Please use Google sign-in.</string>
+    <string name="game_main_optional">You\'ll need to sign in again after 15 minutes of inactivity or after closing FirstStep from recent apps.</string>
+    <string name="game_main_unconfigured">Sign-in isn\'t available right now. Please try again shortly.</string>
+    <string name="game_identity_title">Account and first profile</string>
+    <string name="game_identity_tagline">Your first step on campus</string>
+    <string name="game_identity_home_title">FirstStep Home</string>
+    <string name="game_identity_home_intro">Browse the campus map, facility information and the Software Department guide.</string>
+    <string name="game_identity_home_campus">Explore the campus</string>
+    <string name="game_identity_home_campus_demo">You can start a tour demo from the department guide. Demo records are kept separately on this device.</string>
+    <string name="game_identity_home_profile">My profile</string>
+    <string name="game_identity_home_back">Home</string>
+    <string name="game_identity_live">Account sign-in</string>
+    <string name="game_identity_fake">Mock sign-in and profile test · not a real account connection</string>
+    <string name="game_identity_emulator">Local Firebase emulator test · real sign-in was not checked</string>
+    <string name="game_identity_notice">Only the profile for each account is checked. Existing or sample tour records are not imported or uploaded to this account. The details you enter do not prove enrolment at the university.</string>
+    <string name="game_identity_unconfigured">Sign-in needs to be set up for this app.</string>
+    <string name="game_identity_logged_out">Choose how to sign in.</string>
+    <string name="game_identity_auth_busy">Handling your account request. You can cancel by signing out.</string>
+    <string name="game_identity_loading">Checking this account\'s profile on the server.</string>
+    <string name="game_identity_saving">Saving your profile to the server and confirming it.</string>
+    <string name="game_identity_complete">This is your account profile, confirmed by the server.</string>
+    <string name="game_identity_pending">Your profile hasn\'t been confirmed yet. Your entries are kept so you can try again.</string>
+    <string name="game_identity_cached">This is a temporary profile left on this account. It isn\'t treated as complete until the server confirms it.</string>
+    <string name="game_identity_form_help">Please enter your name, student number and department. Leading zeros in the student number are kept. The department is typed in and no official list is assumed.</string>
+    <string name="game_identity_collision">This account was already registered with a different sign-in method. Please use the method you used before.</string>
+    <string name="game_identity_provider_unavailable">Kakao sign-in isn\'t available. Try again shortly or use Google sign-in.</string>
+    <string name="game_identity_canceled">Request cancelled.</string>
+    <string name="game_identity_no_credential">No usable Google account was found. Tap Continue with Google again and choose or add an account on the Google screen.</string>
+    <string name="game_identity_denied">Server access was denied. Check this account\'s permissions and the Firestore rules.</string>
+    <string name="game_identity_unavailable">The network or sign-in service isn\'t available. Check your connection and try again.</string>
+    <string name="game_identity_failed">Sign-in couldn\'t be completed. If you already have an account, use the sign-in method you used before.</string>
+    <string name="game_identity_login">Continue with Google</string>
+    <string name="game_identity_reselect">Choose another Google account</string>
+    <string name="game_identity_logout">Sign out / cancel sign-in</string>
+    <string name="game_identity_save">Save profile</string>
+    <string name="game_identity_retry">Try again</string>
+    <string name="game_identity_name">Name (required, up to 80 characters)</string>
+    <string name="game_identity_student">Student number (required, up to 40 characters)</string>
+    <string name="game_identity_department">Department (required, up to 120 characters)</string>
+    <string name="game_identity_profile">Name: %1$s\nStudent number: %2$s\nDepartment: %3$s</string>
+    <string name="game_identity_back">Close</string>
+    <string name="game_identity_login_heading">Sign in</string>
+    <string name="game_identity_login_info">About sign-in</string>
+    <string name="game_identity_login_unavailable_heading">Sign-in isn\'t available</string>
+
+    <!-- Tabs and home -->
+    <string name="game_main_home">Home</string>
+    <string name="game_main_map">Map</string>
+    <string name="game_main_my">My Page</string>
+    <string name="student_nav_tour">Explore</string>
+    <string name="student_nav_my">My</string>
+    <string name="game_main_greeting">Shall we walk the campus today?</string>
+    <string name="game_main_choose">Choose college and department</string>
+    <string name="game_main_choice_empty">Start with whichever of the seven majors interests you.</string>
+    <string name="game_main_guide">More department materials</string>
+    <string name="game_main_unsupported">A guide for this combination isn\'t ready yet. You won\'t be moved to another department.</string>
+    <string name="game_main_browse">Explore the campus</string>
+    <string name="game_main_college">College</string>
+    <string name="game_main_profile_optional">You can fill in your profile later. Leading zeros in the student number are saved as typed.</string>
+    <string name="game_main_local_note">Your college and department choice is saved on this device. The pre-sign-in profile and the account profile are kept separately.</string>
+    <string name="game_main_guest_note">The pre-sign-in profile is saved on this device only.</string>
+    <string name="game_main_account_note">Your account name, student number and department are applied after the server confirms them when you tap Save.</string>
+    <string name="game_main_edit">Edit profile</string>
+    <string name="game_main_save">Save profile and department</string>
+    <string name="game_main_local_saving">Saving your choice on this device.</string>
+    <string name="game_main_local_saved">Your choice is saved on this device.</string>
+    <string name="game_main_local_failed">Couldn\'t save on this device. Please try again.</string>
+    <string name="game_main_profile_help">Enter your name, student number and department to save your account profile.</string>
+    <string name="student_tour_selected">Start the %1$s experience</string>
+    <string name="student_tour_browse_all">Browse major tours</string>
+    <string name="student_tour_history_heading">My experience records</string>
+    <string name="student_tour_history_guest">Sign in to see your experience records on other devices too.</string>
+    <string name="student_record_refresh">Reload records</string>
+    <string name="student_record_empty">Your first department experience will be recorded here.</string>
+    <string name="student_record_loading">Loading your records.</string>
+    <string name="student_record_offline">Couldn\'t check your account records. Connect and try again.</string>
+    <string name="student_record_pending">Saved on this device. Waiting to sync with your account.</string>
+    <string name="student_record_done">First completion by department</string>
+    <string name="student_record_row">%1$s · Quiz %2$d/%3$d</string>
+    <string name="student_home_default_title">Kunsan National University FirstStep</string>
+    <string name="student_home_search">Search buildings and classrooms</string>
+    <string name="student_home_campus_life">Campus life</string>
+    <string name="student_home_canteen">Student cafeteria menu</string>
+    <string name="student_home_bus">Commuter bus timetable</string>
+    <string name="student_home_calendar">Undergraduate academic calendar</string>
+    <string name="student_home_link_unavailable">Couldn\'t open the university website.</string>
+    <string name="student_home_personal">My campus</string>
+    <string name="student_home_department_info">View the %1$s guide</string>
+    <string name="student_explore_department_info">About the department</string>
+    <string name="student_explore_destination">Start the Digital Information Hall tour</string>
+    <string name="student_explore_not_selected">No department selected.</string>
+    <string name="student_explore_unavailable">The %1$s tour is coming soon.</string>
+    <string name="student_home_office">Find the department office</string>
+    <string name="student_home_software_tour">Software Department tour with Kangrin</string>
+    <string name="student_home_resume_tour">Continue Software Department online learning</string>
+    <string name="student_home_saved_one">Saved facility · %1$s</string>
+    <string name="student_home_saved_many">Saved facilities · %1$s and %2$d more</string>
+    <string name="student_explore_intro">Find the facilities you use and your classrooms, then start a department tour.</string>
+    <string name="home_journey_label">Explore</string>
+    <string name="home_journey_software">Software Department tour</string>
+    <string name="game_glass_choose">Choose my department</string>
+    <string name="campus_bulletin_lunch">Today\'s cafeteria lunch</string>
+    <string name="campus_bulletin_calendar">Upcoming academic dates</string>
+    <string name="campus_bulletin_loading">Loading…</string>
+    <string name="campus_bulletin_no_lunch">No lunch menu is posted for today</string>
+    <string name="campus_bulletin_no_event">No dates left in this academic year</string>
+    <string name="campus_bulletin_unavailable">Can\'t load this right now · see the official page</string>
+    <string name="campus_bulletin_cached">%1$s\nLast checked content</string>
+    <string name="student_saved_heading">Saved places</string>
+
+    <!-- Explore -->
+    <string name="journey_passport">My visit stamps: %1$d</string>
+    <string name="journey_with_kangrin">With Kangrin</string>
+    <string name="journey_change_department">Change department in profile</string>
+    <string name="journey_field_progress">%1$d / 3 steps · Department office visit stamp</string>
+    <string name="journey_library_progress">%1$d / 2 missions · Hwangryong Library visit stamp</string>
+    <string name="journey_field_stamped">Department office visit stamp earned</string>
+    <string name="journey_library_stamped">Hwangryong Library visit stamp earned</string>
+    <string name="journey_open_preview">Major preview</string>
+    <string name="journey_title">Campus Tour</string>
+    <string name="journey_department">My department tour</string>
+    <string name="journey_facility">Campus tour for everyone</string>
+    <string name="journey_library_title">Hwangryong Library</string>
+    <string name="journey_library_detail">Meet Kangrin at Hwangryong Library and find the services students can use on the guide signs.</string>
+    <string name="journey_replay">Tour again</string>
+    <string name="journey_software_recap">You found the Software Department office, room 151-104, on the first floor of the Digital Information Hall with Kangrin.</string>
+    <string name="journey_library_recap">You looked at the guide signs on site and checked the services available at Hwangryong Library.</string>
+    <string name="journey_library_start">Start the library tour</string>
+    <string name="journey_library_resume">Continue finding the library signs</string>
+    <string name="journey_library_floor">Check the library services</string>
+    <string name="journey_library_record">View library visit record</string>
+    <string name="journey_software_route">Kangrin vanished in front of the Digital Information Hall. Find Kangrin and walk to the department office together.</string>
+    <string name="journey_software_arrived">Continue finding Kangrin</string>
+    <string name="journey_software_intro">Continue the department intro</string>
+    <string name="journey_software_office">Continue finding the office sign</string>
+    <string name="journey_software_resume">Continue the Digital Information Hall tour</string>
+    <string name="journey_software_record">View Digital Information Hall visit record</string>
+    <string name="journey_preview_detail">Preview your major online with Kangrin.</string>
+    <string name="journey_other">More tour activities</string>
+    <string name="journey_less">Fewer tour activities</string>
+    <string name="journey_pick_hint">Choose your department to see its course.</string>
+    <string name="arcade_kicker">A quick game between classes</string>
+    <string name="arcade_title">Kangrin\'s Campus Arcade</string>
+    <string name="arcade_teaser">From photo puzzles to light paths, pick a game and collect campus postcards.</string>
+    <string name="arcade_open">Open 6 mini games</string>
+    <string name="camera_encounter_open">Find Kangrin with the camera</string>
+    <string name="camera_stamp_name">Kangrin found</string>
+    <string name="camera_stamp_collected">You have the Kangrin stamp in your collection.</string>
+
+    <!-- Kangrin encounter -->
+    <string name="field_discovery_title">Find Kangrin</string>
+    <string name="field_discovery_target">Catch Kangrin</string>
+    <string name="field_camera_starting">Opening the camera.</string>
+    <string name="field_camera_denied">Allow camera access to look for Kangrin in the view around you.</string>
+    <string name="field_camera_unavailable">Couldn\'t open the camera view. Try again or look for Kangrin without the camera.</string>
+    <string name="field_camera_retry">Reopen camera</string>
+    <string name="field_camera_settings">Open camera permission settings</string>
+    <string name="field_camera_alternative">Find Kangrin without the camera</string>
+    <string name="field_discovery_back">Back to Explore</string>
+    <string name="field_arrival_title">Arrived at the Digital Information Hall</string>
+    <string name="field_arrival_choice">How would you like to look for Kangrin? The camera only shows a live view; no photos or videos are saved.</string>
+    <string name="field_arrival_camera">Use the camera</string>
+    <string name="field_more_hint">Hint</string>
+    <string name="field_next_hint">Next hint</string>
+    <string name="field_office_hint_one">Go in through the glass doors of the Digital Information Hall and find the Software Department on the first-floor directory.</string>
+    <string name="field_office_hint_two">Walk past the classrooms and look at the Software Department office sign. You can also enter just the three digits after ‘151-’.</string>
+    <string name="field_office_stamp">Digital Information Hall visit stamp</string>
+    <string name="library_discovery_title">Find Kangrin at Hwangryong Library</string>
+    <string name="field_summon_hint">Kangrin is hiding. Shake your phone hard or cover the top of the screen with your hand to call Kangrin.</string>
+    <string name="field_summon_fallback">Looking without the camera. Shake your phone or cover the top of the screen with your hand to call Kangrin.</string>
+    <string name="field_summon_hint_shake">Shake your phone quickly and firmly two or three times.</string>
+    <string name="field_summon_hint_cover">Cover the sensor next to the camera at the very top of the screen with a finger for about a second. It works better somewhere bright.</string>
+    <string name="field_summon_manual_hint">Shaking and the light sensor aren\'t available on this device. Tap the button to call Kangrin.</string>
+    <string name="field_look_manual">Call Kangrin with the button</string>
+    <string name="field_look_found">Kangrin appeared! Tap Kangrin on the screen.</string>
+    <string name="field_dialogue_name">Kangrin</string>
+    <string name="field_dialogue_next">Next</string>
+    <string name="field_dialogue_continue">Continue</string>
+    <string name="field_dialogue_replay">Listen again</string>
+    <string name="field_dialogue_skip">Skip</string>
+    <string-array name="field_dialogue_software">
+        <item>You found me! I\'m Kangrin. This is the Digital Information Hall.</item>
+        <item>The Software Department is on the first floor of this building.</item>
+        <item>Computer and Information Engineering is on the third floor, and Nursing is on the fourth.</item>
+        <item>The Software Department describes its teaching as building practical software skills through communication, convergence and sharing.</item>
+        <item>Now let\'s find the Software Department office on the first floor together!</item>
+    </string-array>
+    <string-array name="field_dialogue_camera">
+        <item>You found me! I\'m Kangrin, your friend for the campus tour.</item>
+        <item>The Software Department is on the first floor of the Digital Information Hall.</item>
+        <item>Computer and Information Engineering is on the third floor, and Nursing is on the fourth.</item>
+        <item>The Software Department describes its teaching as building practical software skills through communication, convergence and sharing.</item>
+        <item>Now let\'s take the Software Department quiz together!</item>
+    </string-array>
+    <string-array name="field_dialogue_library">
+        <item>You found me! I\'m Kangrin. This is Hwangryong Library.</item>
+        <item>For team projects or presentation practice, look for the group study rooms and the presentation room on the second floor.</item>
+        <item>You can check where things are in the building at the first-floor information desk.</item>
+        <item>By the way, something is on my mind. Could you do me a favour?</item>
+    </string-array>
+
+    <!-- Map -->
+    <string name="game_campus_map_loading">Loading the map · mission points appear after they are checked on site.</string>
+    <string name="game_campus_map_zoom_in">Zoom in</string>
+    <string name="game_campus_map_zoom_out">Zoom out</string>
+    <string name="game_campus_map_campus">Campus</string>
+    <string name="game_campus_map_location">My location</string>
+    <string name="game_campus_map_retry">Reload</string>
+    <string name="game_campus_map_route">Tour order</string>
+    <string name="game_campus_map_back">Back</string>
+    <string name="map_field_entrance">Entrance</string>
+    <string name="map_field_destination">Digital Information Hall glass-door entrance</string>
+    <string name="map_field_details">The orange pin is the Digital Information Hall entrance, checked on site. When you reach the outside of the glass doors, your location is checked and Find Kangrin opens.</string>
+    <string name="map_office_revisit_description">Location of the Digital Information Hall. The orange pin is the glass-door entrance. The Software Department office is room 151-104 on the first floor.</string>
+    <string name="map_browse_description">Map around Kunsan National University. Drag to move and use the zoom buttons.</string>
+    <string name="map_field_description">Digital Information Hall tour map. The orange pin is the glass-door entrance and the blue dot is your location.</string>
+    <string name="map_field_waiting">%1$s\nOnce you arrive within %2$dm of the Digital Information Hall glass doors, you can choose how to find Kangrin.</string>
+    <string name="map_field_permission">The tour needs your precise location. Tap ‘My location’ and allow access.</string>
+    <string name="map_field_distance">%1$dm in a straight line to the glass doors · accuracy about %2$dm\nFind Kangrin starts once you are within %3$dm of the entrance, allowing for location error.</string>
+    <string name="map_field_weak">Location accuracy about %1$dm · please wait outside the glass doors until the signal settles.</string>
+    <string name="map_field_stale">Waiting for a recent location. Outdoors, tap ‘My location’ to check again.</string>
+    <string name="map_field_mock">Arrival is checked with a real device location. Turn off mock location and tap ‘My location’.</string>
+    <string name="map_toolbar_roadmap">Campus roadmap</string>
+    <string name="map_mission_action_hint">%1$s\n\nPlease confirm arrival and start the mission from the course screen.</string>
+    <string name="map_first_search">Search campus</string>
+    <string name="map_frame_campus">Show whole campus</string>
+    <string name="map_loading_failed">Couldn\'t load the map. Check your network connection.</string>
+    <string name="map_facility_guide">Facility guide</string>
+    <string name="map_place_dismiss">Close place details</string>
+    <string name="map_digital_photo">Photo of the Digital Information Hall glass-door entrance</string>
+    <string name="map_first_description">Building map of Kunsan National University. Tap a pin or search for a building, facility or classroom. Pinch with two fingers to zoom.</string>
+    <string name="map_mobile_room">AI-Based Mobile Programming · Room 151-102</string>
+    <string name="map_mobile_directions">1st floor · Room 151-102\nGo in through the glass doors at the top of the steps in the photo. Look for the room 102 sign on the same floor.</string>
+    <string name="map_digital_both_rooms">AI-Based Mobile Programming · Room 151-102\nSoftware Department office · Room 151-104</string>
+    <string name="map_room_generic_directions">When you reach %1$s, check the floor directory at the entrance for %2$s.</string>
+    <string name="map_building_photo">Exterior photo of %1$s</string>
+    <string name="map_information">About this map</string>
+    <string name="map_information_details">Map by NAVER Map\nBuilding markers include location data from OpenStreetMap contributors (ODbL 1.0). Tap the NAVER logo on the map for the legend and legal notices.</string>
+    <string name="map_information_copyright">OpenStreetMap copyright and terms</string>
+    <string name="map_provider_missing">The NAVER Map connection is still being prepared in this version.</string>
+    <string name="map_provider_auth_failed">Couldn\'t connect to NAVER Map. Please reload the map shortly.</string>
+    <string name="map_search_count">%1$d results</string>
+    <string name="map_search_locations">Buildings and facilities · %1$d</string>
+    <string name="map_search_retry">Reset search</string>
+    <string name="map_building_number">Bldg. %1$s</string>
+    <string name="map_facility_lookup">Find a facility</string>
+    <string name="map_facility_context_loading">Loading the selected facility.</string>
+    <string name="map_facility_context_unverified">The location of %1$s can\'t be shown on this map yet.</string>
+    <string name="map_facility_context_unavailable">Couldn\'t find the selected facility. Please choose it again from Find a facility.</string>
+    <string name="map_building_lookup">Find a building or room</string>
+    <string name="map_building_query">Building or facility name, number, room</string>
+    <string name="map_building_empty">No buildings match.</string>
+    <string name="map_software_destination_details">%1$s\n\nOn the campus plan, the Digital Information Hall sits between the gymnasium and tennis courts and Hwangryong Library. The orange pin is the glass-door entrance. Inside, check the first-floor directory.</string>
+    <string name="map_official_tour">University campus tour</string>
+    <string name="map_building_office">Department office</string>
+    <string name="map_link_unavailable">Couldn\'t open the link.</string>
+    <string name="map_dialog_close">Close</string>
+    <string name="map_building_category_label">Search category</string>
+    <string-array name="map_building_categories">
+        <item>All</item>
+        <item>Library</item>
+        <item>Dining</item>
+    </string-array>
+    <string name="campus_web_back">Back</string>
+    <string name="campus_web_close">Close</string>
+    <string name="campus_web_error">Couldn\'t load this. Check your internet connection.</string>
+    <string name="campus_web_retry">Try again</string>
+    <string name="campus_web_blocked">This link can\'t be opened in the app.</string>
+    <string name="campus_web_file">This attachment can\'t be shown in the app.</string>
+    <string name="bus_pdf_page_count">Page %1$d / %2$d</string>
+    <string name="bus_pdf_error">Couldn\'t show the timetable. Check your internet connection and try again.</string>
+    <string name="bus_pdf_prev">Previous page</string>
+    <string name="bus_pdf_next">Next page</string>
+
+    <!-- My page -->
+    <string name="my_profile_summary">%1$s\n%2$s</string>
+    <string name="my_profile_open">%1$s, edit profile</string>
+    <string name="my_info_edit">Edit my info</string>
+    <string name="my_profile_placeholder">My profile</string>
+    <string name="my_start_tour">Start exploring</string>
+    <string name="my_logout">Sign out</string>
+    <string name="my_language_switch">Switch language, Korean or English</string>
+    <string name="my_photo_change">Change profile photo</string>
+    <string name="stamp_album_title">Campus visit stamps</string>
+    <string name="stamp_album_empty">No footsteps yet</string>
+    <string name="stamp_album_count">Footstep no. %1$d</string>
+    <string name="stamp_album_office">Digital Information Hall</string>
+    <string name="stamp_album_library">Hwangryong Library</string>
+    <string name="stamp_album_central">Central Library</string>
+    <string name="stamp_album_blank">Empty stamp slot %1$d</string>
+    <string name="stamp_album_earned_description">Footstep no. %1$d, %2$s, %3$s</string>
+    <string name="stamp_album_page">Page %1$d / %2$d</string>
+    <string name="stamp_album_previous">Previous page</string>
+    <string name="stamp_album_next">Next page</string>
+    <string name="hwangryong_visit_row">Hwangryong Library · Visit stamp\n%1$s</string>
+    <string name="hwangryong_map_revisit">See Hwangryong Library on the map</string>
+    <string name="central_library_previous_visit">Central Library · Earlier tour record\n%1$s</string>
+    <string name="central_library_previous_map">See Central Library on the map</string>
+    <string name="student_visit_heading">Recent visits</string>
+    <string name="student_visit_empty">No places visited yet.</string>
+    <string name="student_visit_loading">Checking your visit records.</string>
+    <string name="student_visit_guest">Sign in to see your account\'s visit records.</string>
+    <string name="student_visit_row">Digital Information Hall · Room 151-104\nSoftware Department · 1st floor\nFirst visit · %1$s</string>
+    <string name="student_visit_map">See it on the map</string>
+    <string name="student_visit_synced">Saved to your account</string>
+    <string name="student_visit_pending">Saved on this device · waiting to sync</string>
+    <string name="student_visit_offline">Couldn\'t check your account\'s visit records. We\'ll check again once connected.</string>
+    <string name="student_visit_cached">This record is saved on this device. The latest record is checked once connected.</string>
+    <string name="student_visit_retry">Retry sync</string>
+    <string name="game_academic_college">College · Graduate school</string>
+    <string name="game_academic_department">Department · Graduate school name</string>
+    <string name="game_academic_loading">Loading the 2027 department list.</string>
+    <string name="game_academic_error">Couldn\'t load the department list. Your existing details are kept.</string>
+    <string name="game_academic_retry">Reload department list</string>
+    <string name="game_academic_choose_parent">Choose a college or graduate school first.</string>
+    <string name="game_academic_choose_child">Choose a department in the selected college.</string>
+    <string name="game_academic_choose_school">Choose the graduate school. Specific majors are not registered.</string>
+    <string name="game_academic_legacy">Your existing details are kept. Please choose your college and department again from the 2027 list.</string>
+    <string name="game_academic_alias">Your earlier Software Department choice is shown under its 2027 name. Existing records aren\'t changed until you save.</string>
+    <string name="game_academic_ready">Official 2027 department list · you can save the selected combination.</string>
+    <string name="game_academic_clear">Clear department choice</string>
+    <string name="game_academic_empty">Nothing to choose from. Your existing details are kept.</string>
+
+    <!-- Timetable -->
+    <string name="timetable_heading">My timetable</string>
+    <string name="timetable_register">Add classes to timetable</string>
+    <string name="timetable_manage">Manage timetable</string>
+    <string name="timetable_term">2026 academic year, 2nd semester</string>
+    <string name="timetable_search">Search course, professor or classroom</string>
+    <string name="timetable_course">AI-Based Mobile Programming</string>
+    <string name="timetable_schedule">Tue·Thu 11:00–13:00 · Periods 3–4</string>
+    <string name="timetable_room">Digital Information Hall · Room 151-102</string>
+    <string name="timetable_empty_search">No matching classes.</string>
+    <string name="timetable_add">Add to my timetable</string>
+    <string name="timetable_remove">Remove from timetable</string>
+    <string name="timetable_next">Next class · %1$s</string>
+    <string name="timetable_current">In class · ends %1$s</string>
+    <string name="timetable_ended">Registered class · regular lectures have ended</string>
+    <string name="timetable_location">Find the classroom</string>
+    <string name="timetable_class_preview">Visit my classroom in advance</string>
+    <string name="timetable_class_empty">Find the classrooms for your registered classes ahead of time.</string>
+    <string name="timetable_common">Checklist of often-used facilities</string>
+    <string name="timetable_common_details">Central Library · Student Center 1</string>
+    <string name="timetable_preview_count">%1$d / %2$d places checked</string>
+    <string name="timetable_check_here">I checked the door sign</string>
+    <string name="timetable_check_public">I found the facility</string>
+    <string name="timetable_undo_check">Undo visit check</string>
+    <string name="timetable_open_map">View map</string>
+    <string name="timetable_common_start">Open facility checklist</string>
+    <string name="timetable_class_start">Find classroom</string>
+    <string name="timetable_close">Close</string>
+    <string name="timetable_room_guide">Go in through the entrance of the Digital Information Hall (building 151) and find the room 102 sign on the first floor.</string>
+    <string name="timetable_library">Central Library</string>
+    <string name="timetable_dining">Student Center 1</string>
+    <string name="timetable_library_guide">Find the entrance of the Central Library and the loans and returns desk.</string>
+    <string name="timetable_dining_guide">Find the student cafeteria in Student Center 1.</string>
+    <string name="timetable_done_marker">%1$s · visit checked</string>
+    <string name="timetable_loading">Loading timetable…</string>
+    <string name="timetable_error">Couldn\'t load the class list. Please reopen Manage timetable.</string>
+    <string name="timetable_refine">Open classes · first %1$d sections</string>
+    <string name="timetable_registered_list">My timetable · %1$d sections</string>
+    <string name="timetable_registered_mark">Registered · %1$s</string>
+    <string name="timetable_section">Section %1$s</string>
+    <string name="timetable_no_room">No classroom information</string>
+    <string name="timetable_no_schedule">No upcoming class to show among your registered classes.</string>
+    <string name="timetable_no_pin">This classroom\'s map location hasn\'t been confirmed yet.</string>
+    <string name="timetable_select_room">Choose a class and classroom</string>
+    <string name="timetable_no_visit_room">None of your registered classes has an on-campus classroom to visit in advance.</string>
+    <string name="timetable_result_count">Results · %1$d sections</string>
+    <string name="timetable_enrolled_short">In my timetable</string>
+    <string name="timetable_unpublished_time">Class time not set</string>
+    <string name="timetable_conflicting_times">Class time needs checking</string>
+    <string name="timetable_countdown">In %1$d min · %2$s starts</string>
+    <string name="timetable_today_done">Classes done for today</string>
+    <string name="timetable_today_free">No classes scheduled today</string>
+    <string name="timetable_sync_saved">Timetable saved to your account</string>
+    <string name="timetable_sync_pending">Syncing timetable with your account…</string>
+    <string name="timetable_sync_offline">Offline · the timetable syncs once connected</string>
+    <string name="timetable_sync_error">Couldn\'t sync the timetable with your account</string>
+    <string name="timetable_sync_retry">Try again</string>
+    <string name="student_week_heading">My timetable · %1$d sections</string>
+    <string name="student_week_conflict">Class time needs checking</string>
+    <string name="student_week_pending">Class time not set</string>
+    <!-- Messages moved out of code -->
+    <string name="location_need_permission">Precise location access is needed.</string>
+    <string name="location_no_device">Location isn\'t available on this device.</string>
+    <string name="location_checking">Checking your location. Please wait a moment outdoors.</string>
+    <string name="location_turn_on">Please turn on location on your device.</string>
+    <string name="location_unavailable">Location isn\'t available. Check the permission and location settings.</string>
+    <string name="location_received">Location received.</string>
+    <string name="location_stopped">Location updates stopped. Check your location settings.</string>
+    <string name="map_status_waiting">Waiting for a recent location.</string>
+    <string name="map_status_emulator">Emulator location · virtual coordinates</string>
+    <string name="map_status_mock">Mock location · test coordinates</string>
+    <string name="map_status_current">Current location</string>
+    <string name="map_status_fix">%1$s\nLat %2$.6f · Lng %3$.6f · accuracy about %4$dm</string>
+    <string name="map_status_stale">Waiting for a recent location · the old location marker was cleared.</string>
+    <string name="map_status_no_permission">You can browse the map without location access.</string>
+    <string name="photo_title">Profile photo</string>
+    <string name="photo_change">Change photo</string>
+    <string name="photo_delete">Delete photo</string>
+    <string name="photo_pick">Choose from gallery</string>
+    <string name="photo_delete_confirm">Delete the profile photo from your account?</string>
+    <string name="photo_cancel">Cancel</string>
+    <string name="photo_delete_short">Delete</string>
+    <string name="photo_failed">Couldn\'t process the profile photo. Check your connection and the photo.</string>
+    <string name="week_period">P%1$d\n%2$d:00</string>
+    <string-array name="week_days"><item>Mon</item><item>Tue</item><item>Wed</item><item>Thu</item><item>Fri</item><item>Sat</item><item>Sun</item></string-array>
+</resources>

@@ -714,13 +714,13 @@ public final class RouteMapActivity extends SessionActivity {
             if(map==null || !resumed || request != fieldLocationRequest)return;
             if(fix==null){map.current(null);showStatus(message);return;}
             long age=android.os.SystemClock.elapsedRealtime()-fix.getElapsedRealtimeNanos()/1000000;
-            if(!fix.hasAccuracy()||age<0||age>10000){map.current(null);showStatus("최신 위치를 기다리고 있어요.");return;}
+            if(!fix.hasAccuracy()||age<0||age>10000){map.current(null);showStatus(getString(R.string.map_status_waiting));return;}
             map.current(fix);if(followCenter)map.center(fix.getLatitude(),fix.getLongitude());
             boolean emulator=android.os.Build.HARDWARE.contains("ranchu")||android.os.Build.HARDWARE.contains("goldfish");
-            String origin=emulator?"에뮬레이터 위치 · 가상 좌표":fix.isFromMockProvider()?"모의 위치 · 시험용 좌표":"현재 위치";
+            String origin=emulator?getString(R.string.map_status_emulator):fix.isFromMockProvider()?getString(R.string.map_status_mock):getString(R.string.map_status_current);
             if (mapFirst) { locationFeedback = false; renderStatus(""); }
-            else showStatus(String.format(java.util.Locale.KOREA,"%s\n위도 %.6f · 경도 %.6f · 정확도 약 %dm",origin,fix.getLatitude(),fix.getLongitude(),Math.round(fix.getAccuracy())));
-            handler.removeCallbacksAndMessages(null);handler.postDelayed(()->{if(map!=null){map.current(null);showStatus("최신 위치 수신 대기 중 · 오래된 위치 표시는 지웠어요.");}},Math.max(0,10000-age));
+            else showStatus(getString(R.string.map_status_fix,origin,fix.getLatitude(),fix.getLongitude(),Math.round(fix.getAccuracy())));
+            handler.removeCallbacksAndMessages(null);handler.postDelayed(()->{if(map!=null){map.current(null);showStatus(getString(R.string.map_status_stale));}},Math.max(0,10000-age));
         });location.start();
     }
     private void resumeFieldLocation() {
@@ -853,7 +853,7 @@ public final class RouteMapActivity extends SessionActivity {
             if (LocationController.hasPermission(this)) startFieldLocation();
             else showStatus(getString(R.string.map_field_permission));
         } else if (LocationController.hasPermission(this)) locate();
-        else showStatus("위치 권한 없이도 지도를 둘러볼 수 있어요.");
+        else showStatus(getString(R.string.map_status_no_permission));
     }
 
     @Override protected void onPause() {

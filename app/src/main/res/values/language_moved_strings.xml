@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="location_need_permission">정확한 위치 권한이 필요합니다.</string>
+    <string name="location_no_device">이 기기에서 위치를 사용할 수 없어요.</string>
+    <string name="location_checking">현재 위치를 확인하고 있어요. 실외에서 잠시 기다려 주세요.</string>
+    <string name="location_turn_on">기기의 위치 기능을 켜 주세요.</string>
+    <string name="location_unavailable">위치를 사용할 수 없습니다. 권한과 위치 설정을 확인해 주세요.</string>
+    <string name="location_received">위치를 수신했습니다.</string>
+    <string name="location_stopped">위치 수신이 중단됐습니다. 위치 설정을 확인해 주세요.</string>
+    <string name="map_status_waiting">최신 위치를 기다리고 있어요.</string>
+    <string name="map_status_emulator">에뮬레이터 위치 · 가상 좌표</string>
+    <string name="map_status_mock">모의 위치 · 시험용 좌표</string>
+    <string name="map_status_current">현재 위치</string>
+    <string name="map_status_fix">%1$s\n위도 %2$.6f · 경도 %3$.6f · 정확도 약 %4$dm</string>
+    <string name="map_status_stale">최신 위치 수신 대기 중 · 오래된 위치 표시는 지웠어요.</string>
+    <string name="map_status_no_permission">위치 권한 없이도 지도를 둘러볼 수 있어요.</string>
+    <string name="photo_title">프로필 사진</string>
+    <string name="photo_change">사진 변경</string>
+    <string name="photo_delete">사진 삭제</string>
+    <string name="photo_pick">갤러리에서 선택</string>
+    <string name="photo_delete_confirm">계정에서 프로필 사진을 삭제할까요?</string>
+    <string name="photo_cancel">취소</string>
+    <string name="photo_delete_short">삭제</string>
+    <string name="photo_failed">프로필 사진을 처리하지 못했어요. 연결과 사진을 확인해 주세요.</string>
+    <string name="week_period">%1$d교시\n%2$d시</string>
+    <string-array name="week_days"><item>월</item><item>화</item><item>수</item><item>목</item><item>금</item><item>토</item><item>일</item></string-array>
+</resources>

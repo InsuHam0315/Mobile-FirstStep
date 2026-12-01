@@ -21,7 +21,10 @@ public final class IntroSpeech implements AutoCloseable {
   private final Context context;
   private final String testMode;
 
+  private final Locale language;
+
   public IntroSpeech(Context context, String testMode, Consumer<String> status) {
+    language = com.example.firststep.game.ui.identity.AppLanguage.english(context) ? Locale.ENGLISH : Locale.KOREAN;
     this.status = status;
     this.context = context;
     this.testMode = testMode;
@@ -40,7 +43,7 @@ public final class IntroSpeech implements AutoCloseable {
                 if (gate.accepts(initToken)) deliver(initToken, R.string.game_intro_speech_2);
                 return;
               }
-              ready = tts.setLanguage(Locale.KOREAN) >= TextToSpeech.LANG_AVAILABLE;
+              ready = tts.setLanguage(language) >= TextToSpeech.LANG_AVAILABLE;
               if (ready) configureKangrinVoice();
               if (!ready && gate.accepts(initToken))
                 deliver(initToken, R.string.game_intro_speech_3);
@@ -64,7 +67,7 @@ public final class IntroSpeech implements AutoCloseable {
     Voice selected = null;
     if (voices != null) {
       for (Voice voice : voices) {
-        if (!Locale.KOREAN.getLanguage().equals(voice.getLocale().getLanguage())) continue;
+        if (!language.getLanguage().equals(voice.getLocale().getLanguage())) continue;
         String name = voice.getName().toLowerCase(Locale.ROOT);
         boolean explicitlyMale = name.matches(".*(?:^|[-_ ])(?:male|boy)(?:$|[-_ ]).*" );
         if (!explicitlyMale) continue;

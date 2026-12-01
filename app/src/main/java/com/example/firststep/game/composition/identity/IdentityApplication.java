@@ -13,6 +13,7 @@ public final class IdentityApplication extends Application {
   @Override
   public void onCreate() {
     super.onCreate();
+    com.example.firststep.game.ui.identity.AppLanguage.apply(this);
     inactivity = new AndroidSessionInactivity(this);
     try {
       // Leave FirebaseAuth lazy so it can recover the result after the redirect Activity stores it.

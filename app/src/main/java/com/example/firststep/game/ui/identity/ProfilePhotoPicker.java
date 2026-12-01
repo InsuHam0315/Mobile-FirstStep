@@ -76,15 +76,15 @@ final class ProfilePhotoPicker {
   private void choose() {
     String owner = observedUid;
     if (owner == null || !owner.equals(currentUid.get())) return;
-    String[] actions = hasPhoto ? new String[]{"사진 변경", "사진 삭제"} : new String[]{"갤러리에서 선택"};
-    new AlertDialog.Builder(activity).setTitle("프로필 사진").setItems(actions, (dialog, which) -> {
+    String[] actions = hasPhoto ? new String[]{activity.getString(R.string.photo_change), activity.getString(R.string.photo_delete)} : new String[]{activity.getString(R.string.photo_pick)};
+    new AlertDialog.Builder(activity).setTitle(R.string.photo_title).setItems(actions, (dialog, which) -> {
       if (!owner.equals(currentUid.get())) return;
       if (which == 0) {
         pickerUid = owner;
         picker.launch("image/*");
       } else {
-        new AlertDialog.Builder(activity).setMessage("계정에서 프로필 사진을 삭제할까요?")
-            .setNegativeButton("취소", null).setPositiveButton("삭제", (d, w) -> save(owner, null)).show();
+        new AlertDialog.Builder(activity).setMessage(R.string.photo_delete_confirm)
+            .setNegativeButton(R.string.photo_cancel, null).setPositiveButton(R.string.photo_delete_short, (d, w) -> save(owner, null)).show();
       }
     }).show();
   }
@@ -111,7 +111,7 @@ final class ProfilePhotoPicker {
   }
 
   private void notifyError() {
-    Toast.makeText(activity, "프로필 사진을 처리하지 못했어요. 연결과 사진을 확인해 주세요.", Toast.LENGTH_SHORT).show();
+    Toast.makeText(activity, R.string.photo_failed, Toast.LENGTH_SHORT).show();
   }
 
   private static byte[] thumbnail(ContentResolver resolver, Uri uri) throws IOException {
